@@ -374,7 +374,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.11";
+var BUILD = "2026-12-21.12";
 /* Capture diagnostics (param name/length/time only — never SMS content)
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
@@ -444,7 +444,7 @@ function validateDB(d){
     if(c.statementDay!=null&&(!isNum(c.statementDay)||c.statementDay%1!==0||c.statementDay<1||c.statementDay>31))return "statement day malformed";
     if(c.dueDay!=null&&(!isNum(c.dueDay)||c.dueDay%1!==0||c.dueDay<1||c.dueDay>31))return "due day malformed";
     if(!strOk(c.nickname,80)||!strOk(c.colour,40)||!strOk(c.network,40))return "card fields malformed";
-    if((c.sampleCard!=null&&typeof c.sampleCard!=="boolean")||(c.cycleAssumed!=null&&typeof c.cycleAssumed!=="boolean"))return "card flags malformed";
+    if((c.sampleCard!=null&&typeof c.sampleCard!=="boolean")||(c.cycleAssumed!=null&&typeof c.cycleAssumed!=="boolean")||(c.datesConfirmed!=null&&typeof c.datesConfirmed!=="boolean"))return "card flags malformed";
   }
   var txnIds={};
   for(var j=0;j<d.txns.length;j++){var t=d.txns[j];
@@ -487,8 +487,15 @@ function normalizeDB(d){
   d.cards.forEach(function(c){c.bank=cap(c.bank,60)||"Card";c.last4=cap(c.last4,10)||"????";
     c.nickname=cap(c.nickname,80)||(c.bank+" \u2022\u2022"+c.last4);
     c.colour=CARD_COLOURS.indexOf(c.colour)>-1?c.colour:"#2a2a3d"; /* allowlist: imported colour can never inject CSS */
-    c.network=cap(c.network,40);c.statementDay=c.statementDay||28;c.dueDay=c.dueDay||18;
-    if(c.limitPaise===undefined)c.limitPaise=null;c.sampleCard=!!c.sampleCard;c.cycleAssumed=!!c.cycleAssumed});
+    c.network=cap(c.network,40);
+    /* Dates count ONLY when the user explicitly saved them (datesConfirmed).
+       Legacy cards predate the flag and their days may be old defaults
+       (28/18) that a save of any other field silently "confirmed" — so
+       migration treats every pre-flag card as not provided and drops the
+       days entirely. WhatFor never shows a pay-by it was not given. */
+    c.datesConfirmed=c.datesConfirmed===true&&c.statementDay>=1&&c.statementDay<=31&&c.dueDay>=1&&c.dueDay<=31;
+    if(!c.datesConfirmed){c.statementDay=null;c.dueDay=null}
+    if(c.limitPaise===undefined)c.limitPaise=null;c.sampleCard=!!c.sampleCard;c.cycleAssumed=!c.datesConfirmed});
   var SOURCES=["automation","sms","manual","demo","test","statement"];
   d.txns.forEach(function(t){t.items=(t.items||[]).map(normItem);
     t.tags=(t.tags||[]).filter(isStr).map(function(x){return x.slice(0,40)});
@@ -578,7 +585,7 @@ function ensureCard(bank,last4){
   /* Same last-4 under a generic/unknown bank: adopt it instead of duplicating. */
   if(last4!=="????"){var g=DB.cards.find(function(x){return !x.sampleCard&&x.last4===last4&&(canonBank(x.bank)==="Card"||bank==="Card")});
     if(g){if(bank!=="Card"&&canonBank(g.bank)==="Card"){g.bank=bank;g.nickname=bank+" \u2022\u2022"+last4}return g}}
-  c={id:uid(),bank:bank,nickname:bank+" \u2022\u2022"+last4,last4:last4,limitPaise:null,statementDay:28,dueDay:18,colour:CARD_COLOURS[DB.cards.length%CARD_COLOURS.length],network:"",cycleAssumed:true,sampleCard:false};
+  c={id:uid(),bank:bank,nickname:bank+" \u2022\u2022"+last4,last4:last4,limitPaise:null,statementDay:null,dueDay:null,datesConfirmed:false,colour:CARD_COLOURS[DB.cards.length%CARD_COLOURS.length],network:"",cycleAssumed:true,sampleCard:false};
   DB.cards.push(c); return c;
 }
 function txnStatus(t){
@@ -922,15 +929,26 @@ function clampedDate(y,m,day){
   var last=new Date(y,m+1,0).getDate();
   return new Date(y,m,Math.min(day,last));
 }
+/* The one gate for every due/pay-by/cycle number: both days must have
+   been explicitly provided by the user. No dates -> no cycle maths at
+   all (cycleRange returns null), so no screen can invent a due date. */
+function hasConfirmedDates(card){
+  return !!card&&card.datesConfirmed===true&&
+    card.statementDay>=1&&card.statementDay<=31&&card.dueDay>=1&&card.dueDay<=31;
+}
+function datesPrompt(card){
+  return '<button class="sectlink" data-edit-card="'+esc(card.id)+'">Set statement &amp; due dates to see pay-by — '+esc(cardLabel(card))+' <span aria-hidden="true">›</span></button>';
+}
 function cycleRange(card,refDate,offset){
+  if(!hasConfirmedDates(card))return null;
   /* offset 0 = current (open) cycle, -1 = previous (billed) cycle.
      Statement day may be 29-31: clamped to month-end, never silently 28.
      Due date = first due-day strictly after the statement (cycle end):
      stmt 10 / due 18 -> due 18th of the SAME month, not a month late. */
   offset=offset||0;
   var now=refDate||new Date();
-  var sd=Math.min(31,Math.max(1,card.statementDay||28));
-  var dueDay=Math.min(31,Math.max(1,card.dueDay||18));
+  var sd=Math.min(31,Math.max(1,card.statementDay));
+  var dueDay=Math.min(31,Math.max(1,card.dueDay));
   var stmtThis=clampedDate(now.getFullYear(),now.getMonth(),sd);
   var end;
   if(now<=new Date(stmtThis.getFullYear(),stmtThis.getMonth(),stmtThis.getDate(),23,59,59))end=stmtThis;
@@ -944,14 +962,15 @@ function cycleRange(card,refDate,offset){
   var payBy=new Date(due);payBy.setDate(payBy.getDate()-2);
   var stmtDay=new Date(end.getFullYear(),end.getMonth(),end.getDate());
   if(payBy<=stmtDay)payBy=new Date(Math.min(due.getTime(),stmtDay.getTime()+86400000));
-  return {start:start,end:endOfDay,statement:end,due:due,payBy:payBy,assumed:!!card.cycleAssumed};
+  return {start:start,end:endOfDay,statement:end,due:due,payBy:payBy,assumed:false};
 }
 function txnsInRange(card,r){
   return DB.txns.filter(function(t){return t.cardId===card.id&&new Date(t.date)>=r.start&&new Date(t.date)<=r.end});
 }
-function txnsInCycle(card,offset){return txnsInRange(card,cycleRange(card,null,offset||0))}
+function txnsInCycle(card,offset){var r=cycleRange(card,null,offset||0);return r?txnsInRange(card,r):DB.txns.filter(function(t){return t.cardId===card.id})}
 function cycleTotals(card,offset){
   var r=cycleRange(card,null,offset||0);
+  if(!r)return null; /* no user-provided dates -> no cycle totals, ever */
   var list=txnsInRange(card,r);
   var spend=0,lab=0,refunds=0,paidInCycle=0;
   list.forEach(function(t){
@@ -973,6 +992,7 @@ function cycleTotals(card,offset){
     unexplained:Math.max(0,spend-lab),pct:spend?Math.round(lab/spend*100):100};
 }
 function billDue(card){
+  if(!hasConfirmedDates(card))return null;
   /* The bill actually coming due: previous cycle if anything is still
      outstanding on it (it must not vanish after statement day). */
   var prev=cycleTotals(card,-1);
@@ -1225,6 +1245,9 @@ function viewToday(){
   var expl=explainedOf(monthTxns);
   var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy});
   var totalDue=dues.reduce(function(a,x){return a+x.tot.outstanding},0);
+  /* Cards with spends but no user-provided statement/due days: no
+     total-due, no pay-by — just the prompt to provide the real days. */
+  var noDateCards=DB.cards.filter(function(c){return !hasConfirmedDates(c)&&DB.txns.some(function(t){return t.cardId===c.id})});
   var rec=findRecoveryBackup();
   /* One banner at a time, in priority order — never a stack. The
      wrong-copy rescue outranks everything: nothing else matters
@@ -1245,15 +1268,25 @@ function viewToday(){
     '<button class="btn primary" id="loadSample">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
     return h;
   }
-  /* Mission control: what needs you, in order. */
-  h+='<section class="mission"><div class="k">'+(totalDue>0?"Total due across "+dues.length+" card"+(dues.length>1?"s":""):"Nothing due")+'</div>'+
-     '<div class="big">'+fmt(totalDue)+'</div>';
+  /* Mission control: what needs you, in order. Total-due/pay-by only
+     ever come from user-provided statement/due days; without them the
+     headline is this month's net spend, never an invented due date. */
   if(dues.length){
     var nx=dues[0];
-    h+='<div class="rowline"><span>Next pay-by — '+esc(cardLabel(nx.c))+'</span><b>'+dstrShort(nx.r.payBy.toISOString())+' · '+fmt(nx.tot.outstanding)+'</b></div>';
+    h+='<section class="mission"><div class="k">Total due across '+dues.length+' card'+(dues.length>1?'s':'')+'</div>'+
+       '<div class="big">'+fmt(totalDue)+'</div>'+
+       '<div class="rowline"><span>Next pay-by — '+esc(cardLabel(nx.c))+'</span><b>'+dstrShort(nx.r.payBy.toISOString())+' · '+fmt(nx.tot.outstanding)+'</b></div>'+
+       '<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>';
+  }else if(noDateCards.length){
+    h+='<section class="mission"><div class="k">'+monthName(new Date().toISOString())+' net spend</div>'+
+       '<div class="big">'+fmt(monthSpend)+'</div>';
+  }else{
+    h+='<section class="mission"><div class="k">Nothing due</div>'+
+       '<div class="big">'+fmt(totalDue)+'</div>'+
+       '<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>';
   }
-  h+='<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>'+
-     '<div class="rowline"><span>Explained this month</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
+  h+='<div class="rowline"><span>Explained this month</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
+  noDateCards.forEach(function(c){h+=datesPrompt(c)});
   if(un.length)h+='<button class="btn primary block" data-goto="inbox" style="margin-top:14px">Name '+un.length+' waiting spend'+(un.length>1?"s":"")+' — 3 seconds each</button>';
   else h+='<p class="small green" style="margin:12px 0 0">Every spend has a name. Nothing waiting.</p>';
   h+='</section>';
@@ -1265,7 +1298,7 @@ function viewToday(){
     h+='<h2>Coming due</h2>';
     dues.forEach(function(x){
       h+='<button class="txn" data-card="'+esc(x.c.id)+'"><span class="dot" style="background:'+esc(x.c.colour)+'"></span><span class="grow"><span class="title">'+esc(cardLabel(x.c))+'</span>'+
-      '<div class="meta">Pay by <b class="gold">'+dstr(x.r.payBy.toISOString())+'</b> · due '+dstrShort(x.r.due.toISOString())+(x.billed?" · bill generated "+dstrShort(x.r.statement.toISOString()):" · current cycle")+(x.r.assumed?' · <span class="amber">assumed cycle</span>':"")+'<br>'+x.tot.pct+'% explained'+(x.tot.unexplained?' · <span class="amber">'+fmt(x.tot.unexplained)+' unexplained</span>':"")+(x.tot.paid?' · '+fmt(x.tot.paid)+' paid':"")+'</div>'+
+      '<div class="meta">Pay by <b class="gold">'+dstr(x.r.payBy.toISOString())+'</b> · due '+dstrShort(x.r.due.toISOString())+(x.billed?" · bill generated "+dstrShort(x.r.statement.toISOString()):" · current cycle")+'<br>'+x.tot.pct+'% explained'+(x.tot.unexplained?' · <span class="amber">'+fmt(x.tot.unexplained)+' unexplained</span>':"")+(x.tot.paid?' · '+fmt(x.tot.paid)+' paid':"")+'</div>'+
       '<div class="bar"><i style="width:'+x.tot.pct+'%"></i></div></span>'+
       '<span class="amt">'+fmt(x.tot.outstanding)+'</span></button>';
     });
@@ -1383,6 +1416,19 @@ function viewCards(){
   var h='<h1>Cards</h1><p class="sub">Cards appear by themselves when an SMS pop-up arrives. Tap one for its Statement Killer.</p>';
   if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add a card manually</button>';
   DB.cards.forEach(function(c){
+    var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
+    if(!hasConfirmedDates(c)){
+      /* No user-provided statement/due days: show the spends, never a
+         due date, outstanding-by-cycle, or utilisation derived from
+         assumed days. */
+      var cardNet=netOf(cardTxns);var expl=explainedOf(cardTxns);
+      h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-label="'+esc(cardLabel(c))+', '+esc(fmt(cardNet))+' net spend">'+
+        bankCardFace(c)+
+        '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Net spend</span><b class="money" style="font-size:20px">'+fmt(cardNet)+'</b></div>'+
+        '<span class="duechip">'+expl.pct+'% explained</span>'+
+        '</button>'+datesPrompt(c);
+      return;
+    }
     var tot=cycleTotals(c);var prev=cycleTotals(c,-1);
     var owed=prev.outstanding+tot.outstanding;
     var due=billDue(c);
@@ -1393,7 +1439,6 @@ function viewCards(){
       (util!=null?'<div class="bar" style="background:rgba(255,255,255,.18)" role="img" aria-label="'+util+' percent of limit used"><i style="width:'+util+'%"></i></div><div class="small" style="color:#cfc9dd">'+util+'% of '+fmt(c.limitPaise)+' limit</div>':"")+
       '<span class="duechip">'+(due?"Pay by "+dstrShort(due.r.payBy.toISOString())+" · "+fmt(due.tot.outstanding):"Nothing due")+'</span>'+
       '<span class="duechip" style="margin-left:6px">'+tot.pct+'% explained this cycle</span>'+
-      (c.cycleAssumed?'<div class="small" style="color:#e8c476;margin-top:8px">Statement/due days assumed — tap to confirm yours</div>':"")+
       '</button>';
   });
   h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add a card manually</button>'+
@@ -1401,13 +1446,36 @@ function viewCards(){
   return h;
 }
 function viewCardDetail(c){
+  var h='<button class="btn sm ghost" data-goto="cards">← All cards</button>';
+  h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+bankCardFace(c)+'</div>';
+  if(!hasConfirmedDates(c)){
+    /* Statement Killer without invented dates: every spend on the
+       card, in human language, plus the prompt for the real days. */
+    var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id})
+      .slice().sort(function(a,b){return new Date(b.date)-new Date(a.date)});
+    var expl=explainedOf(cardTxns);
+    var refunds=cardTxns.reduce(function(a,t){return a+(t.type==="refund"?t.amountPaise:0)},0);
+    h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Every spend on this card, in human language — you don’t need the bank’s version.</p>'+
+       datesPrompt(c);
+    h+='<section class="chartcard"><div class="ringwrap">'+ringSVG(expl.pct,84,expl.pct>=90?"#5fd68a":expl.pct>=50?"#ffb35c":"#ff7a7a","Explained "+expl.pct+" percent")+
+       '<div class="grow"><div style="font-size:24px;font-weight:750" class="money">'+fmt(netOf(cardTxns))+'</div><div class="small">Net spend'+(refunds?" · after "+fmt(refunds)+" refunds":"")+'<br>'+
+       (expl.unexplained?'<span class="amber">'+fmt(expl.unexplained)+' still unexplained</span>':'<span class="green">Fully explained — statement unnecessary</span>')+'</div></div></div></section>';
+    h+='<div class="card flat"><div class="kv"><span>Total spends</span><b>'+fmt(expl.gross)+'</b></div>'+
+       (refunds?'<div class="kv"><span>Refunds</span><b class="green">−'+fmt(refunds)+'</b></div>':"")+
+       (c.limitPaise?'<div class="kv"><span>Credit limit</span><b>'+fmt(c.limitPaise)+'</b></div>':"")+
+       '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
+    if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(expl.unexplained)+'</button>';
+    h+='<h2>All spends, translated</h2>';
+    h+=cardTxns.length?cardTxns.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
+    h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export human statement (CSV)</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card details</button></div>';
+    h+='<p class="small" style="margin-top:10px">Paying the bill happens in your bank / CRED / BBPS app — WhatFor’s job is making sure you know what every rupee was for before you pay it.</p>';
+    return h;
+  }
   var r=cycleRange(c);var tot=cycleTotals(c);
   var prev=cycleTotals(c,-1);var pr=prev.range;
   var owed=prev.outstanding+tot.outstanding;
   var util=c.limitPaise?Math.round(owed/c.limitPaise*100):null;
-  var h='<button class="btn sm ghost" data-goto="cards">← All cards</button>';
-  h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+bankCardFace(c)+'</div>';
-  h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Cycle '+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'. This is the statement, in human language — you don’t need the bank’s version.'+(c.cycleAssumed?' <span class="amber">Statement/due days are assumed ('+c.statementDay+'/'+c.dueDay+') — edit the card to confirm yours.</span>':"")+'</p>';
+  h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Cycle '+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'. This is the statement, in human language — you don’t need the bank’s version.</p>';
   if(prev.list.length||prev.outstanding>0){
     h+='<div class="card" style="border-color:#6b551f"><b>Previous bill</b> <span class="small">'+dstr(pr.start.toISOString())+' → '+dstr(pr.end.toISOString())+' · generated '+dstrShort(pr.statement.toISOString())+'</span>'+
        '<div class="kv"><span>Bill total (net of refunds)</span><b>'+fmt(prev.net)+'</b></div>'+
@@ -1615,16 +1683,20 @@ function viewInsights(){
 
   /* --- Cards: utilisation + which card carries what --- */
   if(DB.cards.length){
-    h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div><div class="chartsub">Outstanding, limit used, and how much of this cycle is explained.</div>';
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div><div class="chartsub">Net spend per card, and how much of it is explained.</div>';
     DB.cards.forEach(function(c){
-      var tot=cycleTotals(c);var prev=cycleTotals(c,-1);var owed=prev.outstanding+tot.outstanding;
-      var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
-      var cardNet=netOf(DB.txns.filter(function(t){return t.cardId===c.id}));
+      var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
+      var cardNet=netOf(cardTxns);
+      var confirmed=hasConfirmedDates(c);
+      var tot=confirmed?cycleTotals(c):null;
+      var owed=confirmed?cycleTotals(c,-1).outstanding+tot.outstanding:null;
+      var util=confirmed&&c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
+      var pct=confirmed?tot.pct:explainedOf(cardTxns).pct;
       h+='<button class="rankrow" data-drill-card="'+esc(c.id)+'"><span class="dot" style="background:'+esc(c.colour)+';margin-top:0"></span>'+
          '<span class="grow"><span class="nm">'+esc(cardLabel(c))+(c.sampleCard?' <span class="pill sample">Sample</span>':"")+'</span>'+
-         '<span class="mt" style="display:block">'+fmt(owed)+' outstanding · '+tot.pct+'% explained · '+fmt(cardNet)+' all-time net</span>'+
-         (util!=null?'<span class="bar" style="display:block;margin:7px 0 2px"><i style="display:block;height:100%;width:'+util+'%;background:'+(util>=80?"var(--red)":util>=50?"var(--amber)":"var(--gold)")+'"></i></span><span class="mt">'+util+'% of '+fmt(c.limitPaise)+' limit</span>':'<span class="mt" style="display:block">Add a limit in Edit card to see utilisation</span>')+
-         '</span><span class="am">'+fmtShort(owed)+'</span></button>';
+         '<span class="mt" style="display:block">'+(confirmed?fmt(owed)+' outstanding · '+pct+'% explained this cycle · ':'')+fmt(cardNet)+' all-time net'+(confirmed?"":" · "+pct+'% explained')+'</span>'+
+         (util!=null?'<span class="bar" style="display:block;margin:7px 0 2px"><i style="display:block;height:100%;width:'+util+'%;background:'+(util>=80?"var(--red)":util>=50?"var(--amber)":"var(--gold)")+'"></i></span><span class="mt">'+util+'% of '+fmt(c.limitPaise)+' limit</span>':confirmed?'<span class="mt" style="display:block">Add a limit in Edit card to see utilisation</span>':'<span class="mt" style="display:block">Set statement &amp; due dates to see pay-by</span>')+
+         '</span><span class="am">'+fmtShort(confirmed?owed:cardNet)+'</span></button>';
     });
     h+='</section>';
   }
@@ -2204,8 +2276,9 @@ function csvCell(v){
   return '"'+str.replace(/"/g,'""')+'"';
 }
 function humanCSV(card){
-  var list=card?DB.txns.filter(function(t){var pr=cycleRange(card,null,-1);var cr=cycleRange(card,null,0);
-    return t.cardId===card.id&&new Date(t.date)>=pr.start&&new Date(t.date)<=cr.end}):DB.txns;
+  var list=card?(hasConfirmedDates(card)?DB.txns.filter(function(t){var pr=cycleRange(card,null,-1);var cr=cycleRange(card,null,0);
+    return t.cardId===card.id&&new Date(t.date)>=pr.start&&new Date(t.date)<=cr.end})
+    :DB.txns.filter(function(t){return t.cardId===card.id})):DB.txns;
   var rows=[["Date","What it was for","Merchant","Card","Category","Amount (INR)","Type","Person"].join(",")];
   list.slice().sort(function(a,b){return new Date(a.date)-new Date(b.date)}).forEach(function(t){
     var c=cardById(t.cardId);
@@ -2225,8 +2298,9 @@ function openAddCard(){
   openSheet('<h2 style="margin-top:2px">Add a card</h2><p class="sub">Only bank + last 4 — never the full number.</p>'+
    '<label class="f">Bank</label><input type="text" id="acBank" placeholder="HDFC">'+
    '<label class="f">Last 4 digits</label><input type="text" id="acLast4" placeholder="1234" maxlength="4" inputmode="numeric">'+
-   '<div class="grid2"><div><label class="f">Statement day (1–31)</label><input type="number" id="acStmt" min="1" max="31" value="28"></div>'+
-   '<div><label class="f">Due day (1–31)</label><input type="number" id="acDue" min="1" max="31" value="18"></div></div>'+
+   '<div class="grid2"><div><label class="f">Statement day (1–31, optional)</label><input type="number" id="acStmt" min="1" max="31" placeholder="e.g. 5"></div>'+
+   '<div><label class="f">Due day (1–31, optional)</label><input type="number" id="acDue" min="1" max="31" placeholder="e.g. 25"></div></div>'+
+   '<p class="small">From your bank statement. Leave both blank if you don’t know — WhatFor won’t guess a pay-by date.</p>'+
    '<button class="btn primary block" id="acSave" style="margin-top:14px">Add card</button>'+
    '<button class="btn ghost block" id="acCancel">Cancel</button>');
   document.getElementById("acCancel").onclick=function(){requestCloseSheet()};
@@ -2234,11 +2308,12 @@ function openAddCard(){
     var bank=document.getElementById("acBank").value.trim();
     var last4=document.getElementById("acLast4").value.trim();
     if(!bank||!/^\d{4}$/.test(last4)){toast("Bank + exactly 4 digits, please");return}
-    var sd=+document.getElementById("acStmt").value,dd=+document.getElementById("acDue").value;
-    if(!(sd>=1&&sd<=31&&sd%1===0)||!(dd>=1&&dd<=31&&dd%1===0)){toast("Statement and due days must be whole numbers 1–31");return}
+    var sdRaw=document.getElementById("acStmt").value.trim(),ddRaw=document.getElementById("acDue").value.trim();
+    var sd=+sdRaw,dd=+ddRaw;
+    if((!sdRaw)!==(!ddRaw)){toast("Enter both statement and due days, or leave both blank");return}
+    if(sdRaw&&(!(sd>=1&&sd<=31&&sd%1===0)||!(dd>=1&&dd<=31&&dd%1===0))){toast("Statement and due days must be whole numbers 1–31");return}
     var c=ensureCard(bank,last4);
-    c.statementDay=sd;c.dueDay=dd;
-    c.cycleAssumed=false;
+    if(sdRaw){c.statementDay=sd;c.dueDay=dd;c.datesConfirmed=true;c.cycleAssumed=false}
     save();SHEET.dirty=false;closeSheet(true);UI.tab="cards";UI.cardDetail=c.id;render();toast("Card added ✓");
   };
 }
@@ -2250,9 +2325,9 @@ function openCardEdit(id){
    '<div><label class="f">Last 4</label><input type="text" id="ceLast4" value="'+esc(c.last4)+'" maxlength="4" inputmode="numeric"></div></div>'+
    '<label class="f">Nickname</label><input type="text" id="ceNick" value="'+esc(c.nickname||"")+'">'+
    '<label class="f">Credit limit (₹, optional — for utilisation)</label><input type="text" id="ceLimit" inputmode="decimal" value="'+(c.limitPaise?c.limitPaise/100:"")+'" placeholder="2,00,000">'+
-   '<div class="grid2"><div><label class="f">Statement day (1–31)</label><input type="number" id="ceStmt" min="1" max="31" value="'+c.statementDay+'"></div>'+
-   '<div><label class="f">Due day (1–31)</label><input type="number" id="ceDue" min="1" max="31" value="'+c.dueDay+'"></div></div>'+
-   (c.cycleAssumed?'<p class="small amber">These days were assumed — set your real statement/due days and Save to confirm.</p>':"")+
+   '<div class="grid2"><div><label class="f">Statement day (1–31)</label><input type="number" id="ceStmt" min="1" max="31" placeholder="e.g. 5" value="'+(hasConfirmedDates(c)?c.statementDay:"")+'"></div>'+
+   '<div><label class="f">Due day (1–31)</label><input type="number" id="ceDue" min="1" max="31" placeholder="e.g. 25" value="'+(hasConfirmedDates(c)?c.dueDay:"")+'"></div></div>'+
+   (hasConfirmedDates(c)?'<p class="small">Pay-by dates use these days, from your statement. Clear both to hide pay-by again.</p>':'<p class="small amber">Not set — no pay-by date is shown for this card. Enter both days from your bank statement and Save to see one.</p>')+
    '<label class="f">Colour</label><div class="chips">'+CARD_COLOURS.map(function(col){
      return '<button type="button" class="chip swatch" data-colour="'+col+'" aria-pressed="'+(col===c.colour)+'" aria-label="Card colour '+(COLOUR_NAMES[col]||col)+'" title="'+(COLOUR_NAMES[col]||col)+'" style="background:'+col+';width:44px;height:44px;padding:0;border-radius:50%"></button>'}).join("")+'</div>'+
    '<button class="btn primary block" id="ceSave" style="margin-top:12px">Save card</button>'+
@@ -2279,10 +2354,12 @@ function openCardEdit(id){
     var lim=document.getElementById("ceLimit").value;
     c.limitPaise=lim?parseAmt(lim):null;
     if(lim&&!c.limitPaise){toast("Limit must be a valid amount");return}
-    var sd2=+document.getElementById("ceStmt").value,dd2=+document.getElementById("ceDue").value;
-    if(!(sd2>=1&&sd2<=31&&sd2%1===0)||!(dd2>=1&&dd2<=31&&dd2%1===0)){toast("Statement and due days must be whole numbers 1–31");return}
-    c.statementDay=sd2;c.dueDay=dd2;
-    c.cycleAssumed=false;
+    var sdRaw2=document.getElementById("ceStmt").value.trim(),ddRaw2=document.getElementById("ceDue").value.trim();
+    var sd2=+sdRaw2,dd2=+ddRaw2;
+    if((!sdRaw2)!==(!ddRaw2)){toast("Enter both statement and due days, or leave both blank");return}
+    if(sdRaw2&&(!(sd2>=1&&sd2<=31&&sd2%1===0)||!(dd2>=1&&dd2<=31&&dd2%1===0))){toast("Statement and due days must be whole numbers 1–31");return}
+    if(sdRaw2){c.statementDay=sd2;c.dueDay=dd2;c.datesConfirmed=true;c.cycleAssumed=false}
+    else{c.statementDay=null;c.dueDay=null;c.datesConfirmed=false;c.cycleAssumed=true}
     c.colour=colour;save();SHEET.dirty=false;closeSheet(true);render();toast("Card saved ✓");
   };
   var mergeBtn=document.getElementById("ceMerge");
@@ -2406,7 +2483,7 @@ function loadSample(){
      sample limit can never overwrite a real one. */
   function sampleCard(bank,last4,limit){
     var c={id:uid(),bank:bank,nickname:bank+" ••"+last4+" (SAMPLE)",last4:last4,limitPaise:limit||null,
-      statementDay:28,dueDay:18,colour:CARD_COLOURS[DB.cards.length%CARD_COLOURS.length],network:"",cycleAssumed:true,sampleCard:true};
+      statementDay:null,dueDay:null,datesConfirmed:false,colour:CARD_COLOURS[DB.cards.length%CARD_COLOURS.length],network:"",cycleAssumed:true,sampleCard:true};
     DB.cards.push(c);return c;
   }
   var hdfc=sampleCard("HDFC","1234",20000000);
@@ -2496,6 +2573,7 @@ function bind(){
   document.querySelectorAll("[data-txn]").forEach(function(b){b.onclick=function(){openTxnDetail(b.dataset.txn)}});
   document.querySelectorAll("[data-pop]").forEach(function(b){b.onclick=function(){openPop(b.dataset.pop)}});
   document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
+  document.querySelectorAll("[data-edit-card]").forEach(function(b){b.onclick=function(){openCardEdit(b.dataset.editCard)}});
   document.querySelectorAll("[data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.querySelectorAll("[data-deltxn]").forEach(function(b){b.onclick=function(){deleteTxnWithUndo(b.dataset.deltxn)}});
   document.querySelectorAll("[data-delplan]").forEach(function(b){b.onclick=function(){
