@@ -203,6 +203,82 @@ html[data-hatch-size="large"] #widget .wv{font-size:48px;line-height:52px}
   #widget .wl{color:#55536b}
   #widget .wt{color:#8a6420}
 }
+
+/* ===== Design system v2 (2026-12-21): CRED mission-control, Apple legibility ===== */
+:root{--bg:#0a0a0f;--bg2:#101018;--card:#15151f;--card2:#1c1c29;--line:#262637;--text:#f5f2ea;--muted:#a8a4ba;--faint:#76728c;--r:20px}
+body{font-size:16px;-webkit-font-smoothing:antialiased}
+.wrap{padding-left:18px;padding-right:18px}
+h1{font-size:31px;letter-spacing:-.2px}
+h2{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:26px 2px 10px;font-weight:750}
+h2.plain{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text)}
+.money,.popamt,.stat .v,.txn .amt{font-family:var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.popamt{font-weight:750}
+.card{border-radius:var(--r);padding:18px;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.btn{border-radius:15px;min-height:50px}
+.btn.primary{box-shadow:0 8px 22px rgba(201,155,69,.25)}
+.btn:active,.chip:active,.txn:active,.bankcard:active{transform:scale(.985)}
+.btn,.chip,.txn,.bankcard{transition:transform .12s ease,border-color .15s ease}
+@media(prefers-reduced-motion:reduce){.btn,.chip,.txn,.bankcard{transition:none}.btn:active,.chip:active,.txn:active,.bankcard:active{transform:none}}
+.appbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
+.appbar .date{font-size:13px;color:var(--muted);font-weight:650;letter-spacing:.4px}
+.gearbtn{min-height:44px;padding:0 15px;gap:7px;border-radius:999px;font-size:13.5px;font-weight:680;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.gearbtn:active{color:var(--gold)}
+nav.tabs{background:rgba(10,10,15,.9)}
+nav.tabs .ic{display:flex;line-height:0}
+nav.tabs button{gap:3px;font-size:10.5px;letter-spacing:.3px}
+nav.tabs button.on{color:var(--gold)}
+.fab{display:flex;align-items:center;justify-content:center}
+.mission{border-radius:26px;padding:22px 20px;margin:12px 0;position:relative;overflow:hidden;border:1px solid #3a3454;
+ background:radial-gradient(130% 170% at 90% -30%,#57451c 0%,transparent 55%),radial-gradient(110% 150% at -15% 115%,#262152 0%,transparent 55%),linear-gradient(160deg,#1d1b2e,#11111b)}
+.mission .k{font-size:11.5px;letter-spacing:2px;text-transform:uppercase;color:var(--gold);font-weight:750}
+.mission .big{font-size:42px;font-weight:760;letter-spacing:-1px;line-height:1.05;margin:8px 0 4px;font-variant-numeric:tabular-nums}
+.mission .rowline{display:flex;justify-content:space-between;gap:12px;font-size:13.5px;color:#d8d3c4;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.mission .rowline b{color:var(--text);font-variant-numeric:tabular-nums}
+.chartcard{background:linear-gradient(165deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:var(--r);padding:18px;margin:12px 0;box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.charthead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:6px}
+.charthead .t{font-weight:720;font-size:16px}
+.charthead .v{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chartsub{font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 10px}
+.donutwrap{display:flex;gap:16px;align-items:center}
+.legend{flex:1;min-width:0}
+.legend button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;padding:7px 2px;min-height:40px;text-align:left;font-size:14px;color:var(--text)}
+.legend .sw{flex:0 0 11px;width:11px;height:11px;border-radius:3.5px}
+.legend .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend .pc{color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums}
+.legend .am{font-weight:680;font-variant-numeric:tabular-nums}
+.cols{display:flex;align-items:flex-end;gap:3px;height:104px;margin-top:12px}
+.cols button{flex:1;min-width:0;background:none;border:none;padding:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;gap:6px}
+.cols .col{border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,var(--gold),var(--gold2));min-height:3px}
+.cols .col.dim{background:#33334a}
+.cols .col.today{background:linear-gradient(180deg,#ffe1a1,var(--gold));box-shadow:0 0 0 1px rgba(232,196,118,.5)}
+.cols .cl{font-size:10px;color:var(--faint);text-align:center;white-space:nowrap;overflow:hidden}
+.stackbar{display:flex;height:16px;border-radius:99px;overflow:hidden;margin:12px 0 4px;background:#262637}
+.stackbar i{display:block;height:100%}
+.rankrow{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;border-bottom:1px solid #222233;padding:11px 2px;min-height:48px;text-align:left;color:var(--text)}
+.rankrow:last-child{border-bottom:none}
+.rankrow .rk{flex:0 0 22px;color:var(--faint);font-weight:750;font-size:13px}
+.rankrow .grow{min-width:0}
+.rankrow .nm{font-weight:650;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rankrow .mt{font-size:12px;color:var(--muted);margin-top:2px}
+.rankrow .am{font-weight:720;font-variant-numeric:tabular-nums;white-space:nowrap}
+.minirow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.ministat{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px}
+.ministat .v{font-size:22px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.ministat .l{font-size:12px;color:var(--muted);margin-top:3px;line-height:1.35}
+.ringwrap{display:flex;align-items:center;gap:14px}
+.bankcard{border-radius:24px;padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.45);margin:14px 0}
+.bankcard:before{content:"";position:absolute;inset:0;background:radial-gradient(90% 130% at 110% -20%,rgba(255,255,255,.22),transparent 55%),linear-gradient(115deg,transparent 40%,rgba(255,255,255,.07) 50%,transparent 60%);pointer-events:none}
+.bankcard .chipic{width:38px;height:28px;border-radius:6px;background:linear-gradient(145deg,#e8c476,#b98d3e);position:relative;margin:16px 0 10px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.bankcard .chipic:after{content:"";position:absolute;inset:7px 5px;border:1px solid rgba(60,40,5,.55);border-radius:3px}
+.bankcard .num{font-family:ui-monospace,Menlo,monospace;font-size:19px;letter-spacing:2.5px;margin:0}
+.bankcard .duechip{display:inline-block;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:700;margin-top:12px}
+.txn{border-radius:18px;padding:15px 16px}
+.txn .title{font-size:16px}
+.answer{border-radius:20px;padding:18px}
+.quickchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.quickchips::-webkit-scrollbar{display:none}
+.quickchips .chip{flex:0 0 auto;min-height:40px;font-size:13.5px}
+.sectlink{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;color:var(--gold);font-weight:680;font-size:14.5px;min-height:48px;padding:6px 2px;text-align:left}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -210,7 +286,7 @@ html[data-hatch-size="large"] #widget .wv{font-size:48px;line-height:52px}
 <body>
 <div id="widget" aria-hidden="true"></div>
 <div id="app" class="wrap"></div>
-<button class="fab" id="fab" aria-label="Add or capture a spend">+</button>
+<button class="fab" id="fab" aria-label="Add or capture a spend"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="WhatFor panel"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -219,7 +295,7 @@ html[data-hatch-size="large"] #widget .wv{font-size:48px;line-height:52px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-20.2";
+var BUILD = "2026-12-21.1";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
 var CATEGORIES = ["Groceries","Food & dining","Shopping","Electronics","Travel","Fuel","Health","Bills & utilities","Subscriptions","Entertainment","Gifts","Home","Kids","Work","Fees & interest","Other"];
 var CAT_HINTS = [
@@ -392,7 +468,7 @@ function findRecoveryBackup(){
 }
 function save(){
   try{localStorage.setItem(LS_KEY,JSON.stringify(DB));SAVE_FAILED=false;return true}
-  catch(e){SAVE_FAILED=true;toast("⚠ Could NOT save \u2014 storage is full or blocked. Export your data from Settings now; this change may be lost.");return false}
+  catch(e){SAVE_FAILED=true;toast("Could NOT save \u2014 storage is full or blocked. Export your data from Settings now; this change may be lost.");return false}
 }
 function cardById(id){return DB.cards.find(function(c){return c.id===id})}
 function txnById(id){return DB.txns.find(function(t){return t.id===id})}
@@ -630,8 +706,15 @@ function queueAttention(rawText,source){
 }
 
 /* ---------- UI state ---------- */
-var UI={tab:"today",search:"",fCard:"",fMonth:"",cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{}};
-var TABS=[["today","Today","◎"],["inbox","Inbox","▤"],["timeline","Timeline","⌕"],["cards","Cards","▭"],["insights","Insights","◔"]];
+var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{}};
+var ICONS={
+ today:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>',
+ inbox:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v9h-4.6l-1.6 2.6h-3.6L8.6 14.5H4z"/><path d="M4 14.5v3A1.5 1.5 0 0 0 5.5 19h13A1.5 1.5 0 0 0 20 17.5v-3"/></svg>',
+ timeline:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 20.5 20.5"/></svg>',
+ cards:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M6.5 15h4"/></svg>',
+ insights:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.5 20V10M10 20V4.5M15.5 20v-8M21 20H3"/></svg>',
+ gear:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.68.8 1.2 1.5 1.51.62.27 1.33.13 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.05c.31.7.83 1.26 1.51 1.5H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>'};
+var TABS=[["today","Today"],["inbox","Inbox"],["timeline","Timeline"],["cards","Cards"],["insights","Insights"]];
 function unlabelled(){return DB.txns.filter(function(t){return txnStatus(t)!=="labelled"&&(t.type==="spend"||t.type==="emi"||t.type==="fee")})}
 function toast(msg,actionLabel,actionFn){
   var el=document.getElementById("toast");
@@ -680,7 +763,7 @@ function actionLocked(key){
 function navigate(tab,fromGoto){
   UI.tab=tab;
   UI.cardDetail=""; /* ← All cards and the Cards tab always land on the list */
-  if(tab==="timeline"&&fromGoto){UI.search="";UI.fCard="";UI.fMonth=""}
+  if(tab==="timeline"&&fromGoto){UI.search="";UI.fCard="";UI.fMonth="";UI.fDay=""}
   if(tab==="inbox"&&fromGoto)UI.inboxSkip=0;
   render();window.scrollTo(0,0);
 }
@@ -692,7 +775,7 @@ function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(f
    appear in that icon. Warn on its first screen until a pop lands here. */
 function standaloneWarning(){
   if(!isStandalone()||hasAutomationCapture()||DB.flags.standaloneWarnDismissed)return "";
-  return '<section class="splitwarn" role="alert"><div class="k">⚠ Wrong copy of WhatFor</div>'+
+  return '<section class="splitwarn" role="alert"><div class="k">Wrong copy of WhatFor</div>'+
    '<h1>This icon is a separate copy — SMS pops land in Safari, so labels won’t appear here.</h1>'+
    '<p>You labelled that spend in the Safari pop-up, and it is safe there. This full-screen icon keeps its own separate storage, which is why it looks empty. Fix it once:</p>'+
    '<ol class="setup-list">'+
@@ -814,7 +897,7 @@ function setupCard(){
    (DB.flags.automationDone?'<p class="small green" style="margin:6px 0">✓ First trigger works — a real SMS popped. Keep going: copy it for <b>debited</b>, <b>charged</b> and <b>credited</b> (step 5) so every bank wording is covered, then tap Later to hide this card.</p>':"")+
    '<p class="sub" style="color:#d8d3c4">After this, a card SMS opens WhatFor straight into <b>“What was it for?”</b> — amount and merchant pre-filled, card auto-created, no pasting ever again. Apple does not let any app create this trigger for you, so follow this top to bottom and do not skip: you will build <b>one</b> automation first (for the word <b>spent</b>), test it, then copy it for the other bank words. <b>iOS 27 is the main path below</b> — that is your phone; the older layout is kept underneath each step.</p>'+
    '<div class="fork"><div class="wrong"><div class="tag">✕ Wrong screen — Actions</div>'+
-   '<div class="mock">⌕ message</div><div class="mock dim">Send Message</div><div class="mock dim">Find Message</div><div class="mock dim">Delete Messages</div>'+
+   '<div class="mock">Search: message</div><div class="mock dim">Send Message</div><div class="mock dim">Find Message</div><div class="mock dim">Delete Messages</div>'+
    '<p>You searched <b>Actions</b>. None of these is correct — do not tap any of them.</p></div>'+
    '<div class="right"><div class="tag">✓ Right screen — Automation</div>'+
    '<div class="mock hit">◷ Automation</div><div class="mock">When I receive a message…</div><div class="mock">Message contains <b>spent</b></div>'+
@@ -914,9 +997,9 @@ function setupCard(){
    '<button class="btn ghost block" id="setupLater" style="margin-top:10px">Later — show me the app first</button></section>';
 }
 function installCard(){
-  if(isStandalone()||DB.flags.installDismissed||DB.flags.automationDone||DB.flags.safariBannerSeen)return "";
+  if(isStandalone()||DB.flags.installDismissed||DB.flags.automationDone||DB.flags.safariBannerSeen||!DB.flags.setupDismissed)return "";
   return '<section class="card installbar"><img src="data:image/png;base64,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" alt="" width="46" height="46" style="border-radius:12px">'+
-   '<div class="grow"><b style="font-size:16px">⚠ Adding to Home Screen? “Open as Web App” must be OFF.</b>'+
+   '<div class="grow"><b style="font-size:16px">Adding to Home Screen? “Open as Web App” must be OFF.</b>'+
    '<div class="small" style="margin-top:5px">Why: SMS pops open WhatFor in Safari, and iOS gives a web-app icon separate storage — leave it on and your labels will never appear in the icon.</div>'+
    '<ol class="setup-list" style="margin-top:8px"><li>In Safari tap <b>Share</b> (the square with an arrow) → <b>Add to Home Screen</b>.</li>'+
    '<li>Turn <b>Open as Web App OFF</b>. Do not skip this.</li>'+
@@ -925,51 +1008,64 @@ function installCard(){
 }
 function viewToday(){
   var un=unlabelled();
-  var now=new Date();
-  var mk=monthKey(now.toISOString());
-  var monthSpend=DB.txns.filter(function(t){return monthKey(t.date)===mk&&t.type!=="payment"})
-    .reduce(function(a,t){return a+(t.type==="refund"?-t.amountPaise:t.amountPaise)},0);
+  var mk=monthKey(new Date().toISOString());
+  var monthSpend=monthNet(mk);
+  var monthTxns=DB.txns.filter(function(t){return monthKey(t.date)===mk});
+  var expl=explainedOf(monthTxns);
   var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy});
+  var totalDue=dues.reduce(function(a,x){return a+x.tot.outstanding},0);
   var rec=findRecoveryBackup();
-  var h=(rec?'<section class="splitwarn" role="alert"><div class="k">↩ Your spends were found</div>'+
+  /* One banner at a time, in priority order — never a stack. */
+  var banner="";
+  if(rec)banner='<section class="splitwarn" role="alert"><div class="k">Your spends were found</div>'+
     '<p>An earlier version set your saved data aside instead of loading it. WhatFor found <b>'+rec.data.txns.length+' transactions on '+rec.data.cards.length+' cards</b> kept safe on this phone. Restore them?</p>'+
     '<button class="btn primary block" id="restoreBackup">Restore my spends</button>'+
-    '<button class="btn ghost block" id="dismissRecovery" style="margin-top:8px">Not now — keep the empty app</button></section>':"")
-    +(DB.flags.storageWarn&&!rec?'<section class="splitwarn" role="alert"><div class="k">⚠ Saved data protected</div><p>'+esc(DB.flags.storageWarn)+'</p><button class="btn ghost block" id="storageWarnDismiss">Got it — hide this</button></section>':"")
-    +standaloneWarning()+safariSavedBanner()+installCard()+setupCard();
-  h+='<h1>'+(DB.txns.length?"What was it for?":"Your statement,<br>translated into things.")+'</h1>';
-  h+='<p class="sub">'+(DB.txns.length?"Merchant is metadata. The thing you bought is the headline.":"Spend on a card → the SMS pops this app → you name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.")+'</p>';
-  h+='<div class="stats"><div class="stat"><div class="v">'+fmtShort(monthSpend)+'</div><div class="l">Spent this month (net of refunds)</div></div>'+
-     '<div class="stat"><div class="v '+(un.length?"amber":"green")+'">'+un.length+'</div><div class="l">Waiting to be named</div></div>'+
-     '<div class="stat"><div class="v">'+DB.cards.length+'</div><div class="l">Cards tracked</div></div></div>'+
-     (DB.flags.sampleLoaded?'<p class="small amber">Totals above include SAMPLE data. Clear it from Settings when you’re done exploring.</p>':"");
-  if(un.length)h+='<button class="btn primary block" data-goto="inbox">Name '+un.length+' spend'+(un.length>1?"s":"")+' — 3 seconds each</button>';
+    '<button class="btn ghost block" id="dismissRecovery" style="margin-top:8px">Not now — keep the empty app</button></section>';
+  else if(DB.flags.storageWarn)banner='<section class="splitwarn" role="alert"><div class="k">Saved data protected</div><p>'+esc(DB.flags.storageWarn)+'</p><button class="btn ghost block" id="storageWarnDismiss">Got it — hide this</button></section>';
+  else banner=standaloneWarning()||safariSavedBanner()||setupCard()||installCard();
+  var h=banner;
+  if(!DB.txns.length){
+    h+='<h1>Your statement,<br>translated into things.</h1>'+
+    '<p class="sub">Spend on a card → the SMS pops this app → you name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.</p>'+
+    '<div class="card empty"><div class="big">Nothing here yet — good.</div><p class="small">No signup, no card form, no setup wizard. Your first SMS pop-up creates your card automatically.<br><br>Want to see the Amazon problem solved first?</p>'+
+    '<button class="btn primary" id="loadSample">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
+    return h;
+  }
+  /* Mission control: what needs you, in order. */
+  h+='<section class="mission"><div class="k">'+(totalDue>0?"Total due across "+dues.length+" card"+(dues.length>1?"s":""):"Nothing due")+'</div>'+
+     '<div class="big">'+fmt(totalDue)+'</div>';
+  if(dues.length){
+    var nx=dues[0];
+    h+='<div class="rowline"><span>Next pay-by — '+esc(cardLabel(nx.c))+'</span><b>'+dstrShort(nx.r.payBy.toISOString())+' · '+fmt(nx.tot.outstanding)+'</b></div>';
+  }
+  h+='<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>'+
+     '<div class="rowline"><span>Explained this month</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
+  if(un.length)h+='<button class="btn primary block" data-goto="inbox" style="margin-top:14px">Name '+un.length+' waiting spend'+(un.length>1?"s":"")+' — 3 seconds each</button>';
+  else h+='<p class="small green" style="margin:12px 0 0">Every spend has a name. Nothing waiting.</p>';
+  h+='</section>';
+  if(DB.flags.sampleLoaded)h+='<p class="small amber">Numbers above include SAMPLE data — clear it from Settings when you’re done exploring.</p>';
+  var daily=dailyCols(14);
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Last 14 days</span><span class="v">'+fmt(daily.total)+'</span></div>'+
+     '<div class="chartsub">Net spend per day, refunds subtracted. Tap a day to see its things.</div>'+daily.html+'</section>';
   if(dues.length){
     h+='<h2>Coming due</h2>';
     dues.forEach(function(x){
-      h+='<button class="txn" data-card="'+esc(x.c.id)+'"><span class="dot" style="background:'+esc(x.c.colour)+'"></span><span class="grow"><span class="title">'+esc(cardLabel(x.c))+' · '+fmt(x.tot.outstanding)+'</span>'+
-      '<div class="meta">'+(x.billed?"Bill generated "+dstrShort(x.r.statement.toISOString()):"Current cycle so far")+' · Pay by <b class="gold">'+dstr(x.r.payBy.toISOString())+'</b> (due '+dstrShort(x.r.due.toISOString())+')'+(x.r.assumed?' <span class="amber">(assumed cycle — edit card to confirm)</span>':"")+' · '+x.tot.pct+'% explained'+(x.tot.paid?' · '+fmt(x.tot.paid)+' paid':'')+(x.tot.unexplained?' · <span class="amber">'+fmt(x.tot.unexplained)+' unexplained</span>':"")+'</div>'+
-      '<div class="bar"><i style="width:'+x.tot.pct+'%"></i></div></span></button>';
+      h+='<button class="txn" data-card="'+esc(x.c.id)+'"><span class="dot" style="background:'+esc(x.c.colour)+'"></span><span class="grow"><span class="title">'+esc(cardLabel(x.c))+'</span>'+
+      '<div class="meta">Pay by <b class="gold">'+dstr(x.r.payBy.toISOString())+'</b> · due '+dstrShort(x.r.due.toISOString())+(x.billed?" · bill generated "+dstrShort(x.r.statement.toISOString()):" · current cycle")+(x.r.assumed?' · <span class="amber">assumed cycle</span>':"")+'<br>'+x.tot.pct+'% explained'+(x.tot.unexplained?' · <span class="amber">'+fmt(x.tot.unexplained)+' unexplained</span>':"")+(x.tot.paid?' · '+fmt(x.tot.paid)+' paid':"")+'</div>'+
+      '<div class="bar"><i style="width:'+x.tot.pct+'%"></i></div></span>'+
+      '<span class="amt">'+fmt(x.tot.outstanding)+'</span></button>';
     });
   }
-  var waitingPlans=DB.plans.filter(function(p){return p.status==="waiting"});
+  var waitingPlans=DB.plans.filter(function(pl){return pl.status==="waiting"});
   if(waitingPlans.length){
-    h+='<h2>Planning to buy — auto-labels when it lands</h2>';
-    waitingPlans.forEach(function(p){h+='<div class="card flat row between"><div class="grow"><b>'+esc(p.itemName)+'</b><div class="small">~'+fmt(p.expectedAmountPaise)+(p.merchant?" · "+esc(p.merchant):"")+'</div></div><button class="btn sm ghost" data-delplan="'+esc(p.id)+'">Remove</button></div>'});
-    h+='<button class="btn block" id="planQuickAdd">+ Plan another purchase</button>';
-  }else if(DB.txns.length){
-    h+='<button class="btn block" id="planQuickAdd" style="margin-top:12px">+ Plan a purchase — it labels itself when charged</button>';
-  }
-  if(DB.txns.length){
-    h+='<h2>Recent things</h2>'+DB.txns.slice(0,8).map(txnRow).join("");
-    h+='<button class="btn block" data-goto="timeline">Search everything you bought</button>';
+    h+='<h2>Planning to buy</h2><p class="small" style="margin:-4px 2px 8px">These label themselves when the charge lands.</p>';
+    waitingPlans.forEach(function(pl){h+='<div class="card flat row between"><div class="grow"><b>'+esc(pl.itemName)+'</b><div class="small">~'+fmt(pl.expectedAmountPaise)+(pl.merchant?" · "+esc(pl.merchant):"")+'</div></div><button class="btn sm ghost" data-delplan="'+esc(pl.id)+'">Remove</button></div>'});
+    h+='<button class="sectlink" id="planQuickAdd">Plan another purchase <span aria-hidden="true">›</span></button>';
   }else{
-    h+='<div class="card empty"><div class="big">Nothing here yet — good.</div><p class="small">No signup, no card form, no setup wizard. Your first SMS pop-up creates your card automatically.<br><br>Want to see the Amazon problem solved first?</p>'+
-    '<button class="btn primary" id="loadSample">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap.</p></div>';
+    h+='<button class="sectlink" id="planQuickAdd">Plan a purchase — it labels itself when charged <span aria-hidden="true">›</span></button>';
   }
-  h+='<hr class="sep"><div class="row" style="flex-wrap:wrap"><button class="btn sm ghost" id="openSettings">Settings · export / import</button>'+
-     (DB.flags.sampleLoaded?'<button class="btn sm ghost" id="clearSample">Clear SAMPLE data</button>':"")+'</div>'+
-     '<p class="small" style="margin-top:8px">Everything lives on this phone only. WhatFor never pays bills, moves money, or touches your card controls — it remembers what things were for.</p>';
+  h+='<h2>Recent things</h2>'+DB.txns.slice(0,4).map(txnRow).join("")+
+     '<button class="sectlink" data-goto="timeline">Search everything you bought <span aria-hidden="true">›</span></button>';
   return h;
 }
 
@@ -987,28 +1083,35 @@ function attentionHtml(){
 function viewInbox(){
   var un=unlabelled();
   var h='<h1>Inbox</h1><p class="sub">Spends waiting for a name. One at a time, 3 seconds each.</p>';
-  if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox. 🎉</div><p class="small">Every spend has a name. Your statement has nothing left to hide.</p></div>'+attentionHtml();
+  if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox.</div><p class="small">Every spend has a name. Your statement has nothing left to hide.</p></div>'+duplicatesHtml()+attentionHtml();
   var total=un.length;var idx=Math.min(UI.inboxSkip,total-1);var t=un[idx];var c=cardById(t.cardId);
   var doneCount=DB.txns.filter(function(x){return (x.type==="spend"||x.type==="emi"||x.type==="fee")&&txnStatus(x)==="labelled"}).length;
   h+='<div class="row between" style="margin:14px 0 6px"><span class="small">'+(idx+1)+' of '+total+' waiting · '+doneCount+' already named</span><span class="small">'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'% named</span></div>'+
      '<div class="progress"><i style="width:'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'%"></i></div>';
-  h+='<section class="hero" style="margin-top:16px"><div class="k">'+esc(t.merchantClean)+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+'</div>'+
+  h+='<section class="mission" style="margin-top:16px"><div class="k">'+esc(t.merchantClean)+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+'</div>'+
      '<div class="popamt" style="margin:10px 0 4px">'+fmt(t.amountPaise)+'</div><p class="sub" style="color:#d8d3c4">What was it for?</p>'+
-     (t.duplicateFlag?'<p class="amber" style="font-size:13.5px">⚠ Same amount + merchant on this card within 48 hours — possible duplicate charge.</p>':"")+
+     (t.duplicateFlag?'<p class="amber" style="font-size:13.5px">Same amount + merchant on this card within 48 hours — possible duplicate charge.</p>':"")+
      '<button class="btn primary block" data-pop="'+esc(t.id)+'">Name it</button>'+
      '<div class="grid2" style="margin-top:8px"><button class="btn" id="inboxSkip">Skip for now</button><button class="btn ghost danger" data-deltxn="'+esc(t.id)+'">Not mine / delete</button></div></section>';
   if(total>1){var rest=un.filter(function(x){return x.id!==t.id});
     h+='<h2>Also waiting</h2>'+rest.slice(0,10).map(txnRow).join("")+
     (rest.length>10?'<p class="small">Showing 10 of '+rest.length+' also waiting — Skip cycles through all of them.</p>':"")}
-  h+=attentionHtml();
+  h+=duplicatesHtml()+attentionHtml();
   return h;
+}
+function duplicatesHtml(){
+  var dups=DB.txns.filter(function(t){return t.duplicateFlag});
+  if(!dups.length)return "";
+  var h='<h2>Possible duplicates</h2><p class="small" style="margin:-4px 2px 8px">Same amount + merchant + card within 48 hours. Real double charge, or two genuine buys? Open one to delete the copy — Undo is offered.</p>';
+  return h+dups.map(txnRow).join("");
 }
 var MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
 function searchTxns(q){
   var tokens=q.toLowerCase().split(/\s+/).filter(Boolean);
   return DB.txns.filter(function(t){
     if(UI.fCard&&t.cardId!==UI.fCard)return false;
-    if(UI.fMonth&&monthKey(t.date)!==UI.fMonth)return false
+    if(UI.fMonth&&monthKey(t.date)!==UI.fMonth)return false;
+    if(UI.fDay&&isoDate(t.date)!==UI.fDay)return false;
     if(!tokens.length)return true;
     var c=cardById(t.cardId);var d=new Date(t.date);
     var st=txnStatus(t);
@@ -1024,12 +1127,14 @@ function viewTimeline(){
   var months=[];DB.txns.forEach(function(t){var k=monthKey(t.date);if(months.indexOf(k)<0)months.push(k)});months.sort().reverse();
   if(UI.fCard&&!cardById(UI.fCard))UI.fCard="";
   if(UI.fMonth&&months.indexOf(UI.fMonth)<0)UI.fMonth="";
-  var h='<h1>Timeline</h1><p class="sub">Search the thing, not the merchant. Try “amazon”, “headphones”, “hdfc gifts”, “amazon november”.</p>';
-  h+='<div style="margin:14px 0 8px"><input type="search" id="searchBox" placeholder="What are you looking for?" value="'+esc(UI.search)+'" autocomplete="off"></div>';
+  var h='<h1>Timeline</h1><p class="sub">Search the thing, not the merchant.</p>';
+  h+='<div style="margin:14px 0 4px"><input type="search" id="searchBox" placeholder="amazon · headphones · hdfc gifts" value="'+esc(UI.search)+'" autocomplete="off"></div>';
+  h+='<div class="quickchips">'+[["Unnamed","unlabelled"],["Amazon","amazon"],["Refunds","refund"],["Duplicates","duplicate"]].map(function(q){return '<button class="chip'+(UI.search===q[1]?" on":"")+'" data-quick="'+q[1]+'">'+q[0]+'</button>'}).join("")+
+     (UI.fDay?'<button class="chip on" id="clearDay">'+esc(UI.fDay)+' ×</button>':"")+'</div>';
   h+='<div class="grid2"><select id="fCard" aria-label="Filter by card"><option value="">All cards</option>'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+(UI.fCard===c.id?" selected":"")+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'+
      '<select id="fMonth" aria-label="Filter by month"><option value="">All months</option>'+months.map(function(k){var p=k.split("-");var lab=new Date(+p[0],+p[1]-1,1).toLocaleDateString("en-IN",{month:"long",year:"numeric"});return '<option value="'+esc(k)+'"'+(UI.fMonth===k?" selected":"")+'>'+lab+'</option>'}).join("")+'</select></div>';
   var res=searchTxns(UI.search).slice().sort(function(a,b){return new Date(b.date)-new Date(a.date)});
-  if(UI.search||UI.fCard||UI.fMonth){
+  if(UI.search||UI.fCard||UI.fMonth||UI.fDay){
     /* Item-level answer: when the search matches specific items inside a
        split, sum only those items — never the whole charge. Refunds net. */
     var tokens=UI.search.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1055,19 +1160,27 @@ function viewTimeline(){
   }
   return h;
 }
+function bankCardFace(c,extra){
+  return '<div class="bank">'+esc(c.bank)+(c.network?" · "+esc(c.network):"")+(c.sampleCard?' <span class="pill sample">Sample</span>':"")+'</div>'+
+   '<div class="chipic" aria-hidden="true"></div><div class="num">•••• '+esc(c.last4)+'</div>'+
+   (c.nickname&&c.nickname.indexOf(c.last4)<0?'<div class="nick" style="margin-top:4px">'+esc(c.nickname)+'</div>':"")+(extra||"");
+}
 function viewCards(){
-  var h='<h1>Cards</h1><p class="sub">Cards appear here by themselves when an SMS pop-up arrives. Tap one for its Statement Killer.</p>';
+  var h='<h1>Cards</h1><p class="sub">Cards appear by themselves when an SMS pop-up arrives. Tap one for its Statement Killer.</p>';
   if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add a card manually</button>';
   DB.cards.forEach(function(c){
-    var tot=cycleTotals(c);var r=cycleRange(c);
-    var prev=cycleTotals(c,-1);
+    var tot=cycleTotals(c);var prev=cycleTotals(c,-1);
     var owed=prev.outstanding+tot.outstanding;
+    var due=billDue(c);
     var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
-    h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#14141f)">'+
-      '<div class="bank">'+esc(c.bank)+(c.network?" · "+esc(c.network):"")+'</div><div class="num">•••• '+esc(c.last4)+'</div>'+
-      '<div class="row between"><span class="nick">'+esc(c.nickname||"")+'</span><b class="money">'+fmt(owed)+'</b></div>'+
-      '<div class="small" style="color:#cfc9dd;margin-top:6px">Outstanding'+(prev.outstanding?' incl. '+fmt(prev.outstanding)+' billed':'')+' · this cycle '+tot.pct+'% explained'+(prev.outstanding?' · bill pay by '+dstrShort(prev.range.payBy.toISOString()):' · pay by '+dstrShort(r.payBy.toISOString()))+(c.cycleAssumed?' · cycle assumed':'')+(util!=null?" · "+util+"% of limit":"")+'</div>'+
-      '<div class="bar" style="background:rgba(255,255,255,.18)"><i style="width:'+tot.pct+'%"></i></div></button>';
+    h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-label="'+esc(cardLabel(c))+', '+esc(fmt(owed))+' outstanding">'+
+      bankCardFace(c)+
+      '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Outstanding</span><b class="money" style="font-size:20px">'+fmt(owed)+'</b></div>'+
+      (util!=null?'<div class="bar" style="background:rgba(255,255,255,.18)" role="img" aria-label="'+util+' percent of limit used"><i style="width:'+util+'%"></i></div><div class="small" style="color:#cfc9dd">'+util+'% of '+fmt(c.limitPaise)+' limit</div>':"")+
+      '<span class="duechip">'+(due?"Pay by "+dstrShort(due.r.payBy.toISOString())+" · "+fmt(due.tot.outstanding):"Nothing due")+'</span>'+
+      '<span class="duechip" style="margin-left:6px">'+tot.pct+'% explained this cycle</span>'+
+      (c.cycleAssumed?'<div class="small" style="color:#e8c476;margin-top:8px">Statement/due days assumed — tap to confirm yours</div>':"")+
+      '</button>';
   });
   h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add a card manually</button>'+
      '<p class="small" style="margin-top:8px">Wrong bank or last-4 from an SMS? Open the card → Edit card details to correct, merge or delete it.</p>';
@@ -1079,7 +1192,7 @@ function viewCardDetail(c){
   var owed=prev.outstanding+tot.outstanding;
   var util=c.limitPaise?Math.round(owed/c.limitPaise*100):null;
   var h='<button class="btn sm ghost" data-goto="cards">← All cards</button>';
-  h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#14141f)"><div class="bank">'+esc(c.bank)+'</div><div class="num">•••• '+esc(c.last4)+'</div><div class="nick">'+esc(c.nickname||"")+'</div></div>';
+  h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+bankCardFace(c)+'</div>';
   h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Cycle '+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'. This is the statement, in human language — you don’t need the bank’s version.'+(c.cycleAssumed?' <span class="amber">Statement/due days are assumed ('+c.statementDay+'/'+c.dueDay+') — edit the card to confirm yours.</span>':"")+'</p>';
   if(prev.list.length||prev.outstanding>0){
     h+='<div class="card" style="border-color:#6b551f"><b>Previous bill</b> <span class="small">'+dstr(pr.start.toISOString())+' → '+dstr(pr.end.toISOString())+' · generated '+dstrShort(pr.statement.toISOString())+'</span>'+
@@ -1088,14 +1201,14 @@ function viewCardDetail(c){
        '<div class="kv"><span>Still outstanding</span><b class="'+(prev.outstanding?"amber":"green")+'">'+fmt(prev.outstanding)+'</b></div>'+
        '<div class="kv" style="border:none"><span>Pay by / due</span><b class="gold">'+dstr(pr.payBy.toISOString())+' / '+dstrShort(pr.due.toISOString())+'</b></div></div>';
   }
-  h+='<div class="stats"><div class="stat"><div class="v">'+fmtShort(tot.net)+'</div><div class="l">Net this cycle'+(tot.refunds?" (after "+fmtShort(tot.refunds)+" refunds)":"")+'</div></div>'+
-     '<div class="stat"><div class="v '+(tot.pct>=90?"green":tot.pct>=50?"amber":"red")+'">'+tot.pct+'%</div><div class="l">Explained</div></div>'+
-     '<div class="stat"><div class="v '+(tot.unexplained?"amber":"green")+'">'+fmtShort(tot.unexplained)+'</div><div class="l">Unexplained</div></div></div>';
+  h+='<section class="chartcard"><div class="ringwrap">'+ringSVG(tot.pct,84,tot.pct>=90?"#5fd68a":tot.pct>=50?"#ffb35c":"#ff7a7a","Explained "+tot.pct+" percent this cycle")+
+     '<div class="grow"><div style="font-size:24px;font-weight:750" class="money">'+fmt(tot.net)+'</div><div class="small">Net this cycle'+(tot.refunds?" · after "+fmt(tot.refunds)+" refunds":"")+'<br>'+
+     (tot.unexplained?'<span class="amber">'+fmt(tot.unexplained)+' still unexplained</span>':'<span class="green">Fully explained — statement unnecessary</span>')+'</div></div></div></section>';
   h+='<div class="card flat"><div class="kv"><span>Pay by (2 days before due)</span><b class="gold">'+dstr(r.payBy.toISOString())+'</b></div>'+
      '<div class="kv"><span>Due date</span><b>'+dstr(r.due.toISOString())+'</b></div>'+
      '<div class="kv"><span>Total this cycle</span><b>'+fmt(tot.spend)+'</b></div>'+
      (tot.refunds?'<div class="kv"><span>Refunds</span><b class="green">−'+fmt(tot.refunds)+'</b></div>':"")+
-     (c.limitPaise?'<div class="kv"><span>Limit utilisation (all outstanding)</span><b>'+util+'% of '+fmt(c.limitPaise)+'</b></div>':"")+
+     (c.limitPaise?'<div class="kv"><span>Limit utilisation (all outstanding)</span><b>'+util+'% of '+fmt(c.limitPaise)+'</b></div><div class="bar"><i style="width:'+Math.min(100,util)+'%"></i></div>':"")+
      '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
   if(tot.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(tot.unexplained)+'</button>';
   h+='<h2>This cycle, translated</h2>';
@@ -1103,6 +1216,59 @@ function viewCardDetail(c){
   h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export human statement (CSV)</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card details</button></div>';
   h+='<p class="small" style="margin-top:10px">Paying the bill happens in your bank / CRED / BBPS app — WhatFor’s job is making sure you know what every rupee was for before you pay it.</p>';
   return h;
+}
+
+/* ===== Canonical numbers: one definition, every screen =====
+   Net spend = spends+EMI+fees − refunds. Bill payments are never spend.
+   Today, Insights and the widget all read these helpers. */
+function netOf(list){return list.reduce(function(a,t){return a+(t.type==="refund"?-t.amountPaise:t.type==="payment"?0:t.amountPaise)},0)}
+function monthNet(mk){return netOf(DB.txns.filter(function(t){return monthKey(t.date)===mk}))}
+function explainedOf(list){
+  var gross=0,expl=0;
+  list.forEach(function(t){if(t.type==="spend"||t.type==="emi"||t.type==="fee"){gross+=t.amountPaise;expl+=labelledPaise(t)}});
+  return {gross:gross,explained:expl,unexplained:Math.max(0,gross-expl),pct:gross?Math.round(expl/gross*100):100};
+}
+var CAT_COLOURS=["#e8c476","#9a8cff","#5fd4c4","#ff9ecb","#7ab8ff","#5fd68a","#ffb35c","#ff7a7a","#c4b5fd","#67e8f9"];
+function catColour(i){return CAT_COLOURS[i%CAT_COLOURS.length]}
+/* Donut: entries [[label,paise,drillSearch]] */
+function donutSVG(entries,total){
+  var r=52,c=2*Math.PI*r,off=0,out="";
+  entries.forEach(function(e,i){
+    var frac=total?e[1]/total:0;var len=Math.max(0,frac*c-2);
+    out+='<circle cx="64" cy="64" r="'+r+'" fill="none" stroke="'+catColour(i)+'" stroke-width="17" stroke-dasharray="'+len.toFixed(1)+' '+(c-len).toFixed(1)+'" stroke-dashoffset="'+(-off).toFixed(1)+'" transform="rotate(-90 64 64)"/>';
+    off+=frac*c;
+  });
+  return '<svg viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="Spend by category donut chart"><circle cx="64" cy="64" r="'+r+'" fill="none" stroke="#262637" stroke-width="17"/>'+out+'</svg>';
+}
+function ringSVG(pct,size,colour,label){
+  var r=(size/2)-5,c=2*Math.PI*r;
+  return '<svg viewBox="0 0 '+size+' '+size+'" width="'+size+'" height="'+size+'" role="img" aria-label="'+esc(label||(pct+" percent"))+'">'+
+   '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="#2a2a3d" stroke-width="7"/>'+
+   '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="'+colour+'" stroke-width="7" stroke-linecap="round" stroke-dasharray="'+(Math.min(100,pct)/100*c).toFixed(1)+' '+c.toFixed(1)+'" transform="rotate(-90 '+size/2+' '+size/2+')"/>'+
+   '<text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" fill="#f5f2ea" font-size="'+Math.round(size*0.26)+'" font-weight="750">'+pct+'%</text></svg>';
+}
+/* Daily net-spend columns, last N days. Tap a day → Timeline that day. */
+function dailyCols(days){
+  var today=istParts(new Date().toISOString());
+  var base=Date.UTC(today.y,today.m,today.d,6,30,0);
+  var buckets=[];
+  for(var i=days-1;i>=0;i--){
+    var d=new Date(base-i*86400000);var key=isoDate(d.toISOString());
+    buckets.push({key:key,label:d.getUTCDate(),net:netOf(DB.txns.filter(function(t){return isoDate(t.date)===key})),today:i===0});
+  }
+  var max=Math.max.apply(null,buckets.map(function(b){return Math.max(0,b.net)}).concat([1]));
+  var total=buckets.reduce(function(a,b){return a+b.net},0);
+  var html='<div class="cols" role="img" aria-label="Daily spend, last '+days+' days, total '+esc(fmt(total))+'">'+buckets.map(function(b,bi){
+    var hgt=b.net>0?Math.max(4,Math.round(b.net/max*78)):3;
+    var showLab=b.today||days<=14||bi%5===0;
+    return '<button data-drill-day="'+b.key+'" aria-label="'+b.key+': '+esc(fmt(b.net))+' net"><span class="col '+(b.today?"today":b.net>0?"":"dim")+'" style="height:'+hgt+'px"></span><span class="cl">'+(b.today?"Today":showLab?b.label:"")+'</span></button>';
+  }).join("")+'</div>';
+  return {html:html,total:total};
+}
+function drillTo(opts){
+  UI.tab="timeline";UI.cardDetail="";
+  UI.search=opts.search||"";UI.fMonth=opts.month||"";UI.fDay=opts.day||"";UI.fCard=opts.card||"";
+  render();window.scrollTo(0,0);
 }
 function barRows(map,limit,opts){
   opts=opts||{};limit=limit||8;
@@ -1124,61 +1290,134 @@ function barRows(map,limit,opts){
   return html;
 }
 function viewInsights(){
-  var h='<h1>Insights</h1><p class="sub">Where the money actually went — by thing, not by merchant code.</p>';
+  var h='<h1>Insights</h1><p class="sub">Where the money actually went — by thing, not by merchant code. Tap any chart to see the things behind it.</p>';
   var spends=DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"||t.type==="fee"});
   if(!spends.length)return h+'<div class="card empty"><div class="big">Insights need named spends.</div><p class="small">Load the SAMPLE month from Today to see this page alive.</p></div>';
-  // Amazon translated
+  var now=new Date();var mk=monthKey(now.toISOString());
+  var parts=istParts(now.toISOString());
+  var prevMk=monthKey(new Date(Date.UTC(parts.y,parts.m-1,15,6,30)).toISOString());
+  var thisNet=monthNet(mk),prevNet=monthNet(prevMk);
+  var monthTxns=DB.txns.filter(function(t){return monthKey(t.date)===mk});
+  var expl=explainedOf(monthTxns);
+  var delta=prevNet?Math.round((thisNet-prevNet)/Math.abs(prevNet)*100):null;
+  h+='<section class="mission"><div class="k">'+esc(monthName(now.toISOString()))+' · net of refunds</div>'+
+     '<div class="big">'+fmt(thisNet)+'</div>'+
+     '<div class="rowline"><span>vs last month ('+fmt(prevNet)+')</span><b class="'+(delta==null?"":delta>0?"amber":"green")+'">'+(delta==null?"—":(delta>0?"+":"")+delta+"%")+'</b></div>'+
+     '<div class="rowline"><span>Explained</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div></section>';
+  if(DB.flags.sampleLoaded)h+='<p class="small amber">Includes SAMPLE data.</p>';
+
+  /* --- Category donut: this month, falling back to all time --- */
+  function catMap(list){
+    var map={};
+    list.forEach(function(t){
+      if(t.type==="refund"){var o=t.linkedTxnId?txnById(t.linkedTxnId):null;var cat=o&&o.items[0]?o.items[0].category:"Refunds";map[cat]=(map[cat]||0)-t.amountPaise;return}
+      if(t.type!=="spend"&&t.type!=="emi"&&t.type!=="fee")return;
+      var itemSum=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
+      (t.items||[]).forEach(function(i){map[i.category]=(map[i.category]||0)+i.amountPaise});
+      if(itemSum<t.amountPaise)map["Unnamed"]=(map["Unnamed"]||0)+(t.amountPaise-itemSum);
+    });
+    Object.keys(map).forEach(function(k){if(map[k]<=0)delete map[k]});
+    return map;
+  }
+  var cats=catMap(monthTxns);var catScope="this month";
+  if(!Object.keys(cats).length){cats=catMap(DB.txns);catScope="all time"}
+  var catEntries=Object.keys(cats).map(function(k){return [k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
+  var catTotal=catEntries.reduce(function(a,e){return a+e[1]},0);
+  var topCats=catEntries.slice(0,6);
+  if(catEntries.length>6){var rest=catEntries.slice(6).reduce(function(a,e){return a+e[1]},0);topCats.push(["Other",rest])}
+  h+='<section class="chartcard"><div class="charthead"><span class="t">By category</span><span class="v">'+fmt(catTotal)+'</span></div>'+
+     '<div class="chartsub">'+esc(catScope)+' · named things by category, unnamed shown honestly. Tap a row to list them.</div>'+
+     '<div class="donutwrap">'+donutSVG(topCats,catTotal)+'<div class="legend">'+
+     topCats.map(function(e,i){
+       var drill=e[0]==="Unnamed"?"unlabelled":e[0]==="Other"?"":e[0].toLowerCase();
+       return '<button '+(drill?'data-drill-search="'+esc(drill)+'"':"disabled")+'><span class="sw" style="background:'+catColour(i)+'"></span><span class="nm">'+esc(e[0])+'</span><span class="pc">'+(catTotal?Math.round(e[1]/catTotal*100):0)+'%</span><span class="am">'+fmtShort(e[1])+'</span></button>';
+     }).join("")+'</div></div></section>';
+
+  /* --- Daily rhythm --- */
+  var daily=dailyCols(30);
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Daily rhythm</span><span class="v">'+fmt(daily.total)+'</span></div>'+
+     '<div class="chartsub">Net spend each of the last 30 days. Tap a day for its things.</div>'+daily.html+'</section>';
+
+  /* --- Month trend --- */
+  var months=[];
+  for(var mi=5;mi>=0;mi--){
+    var md=new Date(Date.UTC(parts.y,parts.m-mi,15,6,30));
+    var mmk=monthKey(md.toISOString());
+    months.push({key:mmk,label:md.toLocaleDateString("en-IN",{month:"short",timeZone:IST}),net:monthNet(mmk),cur:mi===0});
+  }
+  var mMax=Math.max.apply(null,months.map(function(x){return Math.max(0,x.net)}).concat([1]));
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Month over month</span><span class="v">'+fmt(thisNet)+'</span></div>'+
+     '<div class="chartsub">Net spend per month. Tap a month to open it in Timeline.</div>'+
+     '<div class="cols" style="height:118px" role="img" aria-label="Monthly net spend trend">'+months.map(function(x){
+       var hgt=x.net>0?Math.max(5,Math.round(x.net/mMax*72)):3;
+       return '<button data-drill-month="'+x.key+'" aria-label="'+esc(x.label)+': '+esc(fmt(x.net))+'"><span class="small" style="text-align:center;font-size:10.5px">'+fmtShort(x.net)+'</span><span class="col '+(x.cur?"today":x.net>0?"":"dim")+'" style="height:'+hgt+'px"></span><span class="cl">'+esc(x.label)+'</span></button>';
+     }).join("")+'</div></section>';
+
+  /* --- Amazon, translated (stacked) --- */
   var amz=DB.txns.filter(function(t){return /amazon/i.test(t.merchantClean)});
   if(amz.length){
-    var aSpend=amz.filter(function(t){return t.type==="spend"}).reduce(function(a,t){return a+t.amountPaise},0);
-    var aRef=amz.filter(function(t){return t.type==="refund"}).reduce(function(a,t){return a+t.amountPaise},0);
-    h+='<section class="hero"><div class="k">Amazon, translated</div><div class="popamt" style="margin:8px 0 2px">'+fmt(aSpend-aRef)+'</div>'+
-       '<p class="small" style="color:#d8d3c4">Your statement would just say “AMAZON” '+amz.filter(function(t){return t.type==="spend"}).length+' times. Here’s what it was:</p>';
+    var aNet=netOf(amz);
+    var aItems={};
     amz.forEach(function(t){
-      if(t.type==="refund"){h+='<div class="kv"><span>↩ Refund</span><b class="green">−'+fmt(t.amountPaise)+'</b></div>';return}
-      if(t.items.length)t.items.forEach(function(i){h+='<div class="kv"><span>'+esc(i.name)+'</span><b>'+fmt(i.amountPaise)+'</b></div>'});
-      else h+='<div class="kv"><span class="amber">Still unnamed</span><b>'+fmt(t.amountPaise)+'</b></div>';
+      if(t.type!=="spend")return;
+      if(t.items.length)t.items.forEach(function(i){aItems[i.name]=(aItems[i.name]||0)+i.amountPaise});
+      else aItems["Still unnamed"]=(aItems["Still unnamed"]||0)+t.amountPaise;
     });
-    h+='</section>';
+    var aEntries=Object.keys(aItems).map(function(k){return [k,aItems[k]]}).sort(function(a,b){return b[1]-a[1]});
+    var aGross=aEntries.reduce(function(a,e){return a+e[1]},0);
+    var aRef=amz.filter(function(t){return t.type==="refund"}).reduce(function(a,t){return a+t.amountPaise},0);
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Amazon, translated</span><span class="v">'+fmt(aNet)+'</span></div>'+
+       '<div class="chartsub">Your statement just says “AMAZON” '+amz.filter(function(t){return t.type==="spend"}).length+' times'+(aRef?' · '+fmt(aRef)+' refunded back':"")+'. Here is what it actually was:</div>'+
+       '<div class="stackbar" role="img" aria-label="Amazon spend split by item">'+aEntries.map(function(e,i){return '<i style="width:'+(aGross?e[1]/aGross*100:0)+'%;background:'+(e[0]==="Still unnamed"?"#4a4a63":catColour(i))+'"></i>'}).join("")+'</div>'+
+       aEntries.map(function(e,i){return '<button class="rankrow" data-drill-search="'+esc(e[0]==="Still unnamed"?"amazon unlabelled":e[0].toLowerCase())+'"><span class="sw" style="flex:0 0 11px;width:11px;height:11px;border-radius:3.5px;background:'+(e[0]==="Still unnamed"?"#4a4a63":catColour(i))+'"></span><span class="grow"><span class="nm">'+esc(e[0])+'</span></span><span class="am">'+fmt(e[1])+'</span></button>'}).join("")+
+       '</section>';
   }
-  var gross=spends.reduce(function(a,t){return a+t.amountPaise},0);
-  var refundTotal=DB.txns.filter(function(t){return t.type==="refund"}).reduce(function(a,t){return a+t.amountPaise},0);
-  h+='<p class="small">Net of refunds: <b>'+fmt(gross-refundTotal)+'</b> ('+fmt(gross)+' spent'+(refundTotal?" − "+fmt(refundTotal)+" refunded":"")+'). Bill payments are not spending and are excluded.</p>';
-  var byCat={},byCard={},byPerson={},byMonth={},byMerchant={},byTag={},monthLabels={},personLabels={};
+
+  /* --- Top things & merchants (ranked, drillable) --- */
+  var byItem={},byMerchant={},byPerson={},byTag={},personLabels={};
   function addTo(map,k,v){map[k]=(map[k]||0)+v}
   function personKey(name){var k=name.trim().toLowerCase();if(!personLabels[k])personLabels[k]=name.trim();return k}
   spends.forEach(function(t){
-    var c=cardById(t.cardId);
-    var itemSum=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
-    if(t.items.length)t.items.forEach(function(i){addTo(byCat,i.category,i.amountPaise)});
-    if(itemSum<t.amountPaise)addTo(byCat,"Unnamed",t.amountPaise-itemSum);
-    addTo(byCard,cardLabel(c)+(c&&c.sampleCard?" (SAMPLE)":""),t.amountPaise);
-    if(t.person&&t.person.trim())addTo(byPerson,personKey(t.person),t.amountPaise);
-    var mk2=monthKey(t.date);monthLabels[mk2]=monthName(t.date);addTo(byMonth,mk2,t.amountPaise);
+    (t.items||[]).forEach(function(i){addTo(byItem,i.name,i.amountPaise)});
     addTo(byMerchant,t.merchantClean,t.amountPaise);
+    if(t.person&&t.person.trim())addTo(byPerson,personKey(t.person),t.amountPaise);
     (t.tags||[]).forEach(function(tag){if(tag.trim())addTo(byTag,tag.trim().toLowerCase(),t.amountPaise)});
   });
-  /* Refunds net against category (via the linked spend), card, merchant, month. */
   DB.txns.filter(function(t){return t.type==="refund"}).forEach(function(t){
-    var c=cardById(t.cardId);
-    var orig=t.linkedTxnId?txnById(t.linkedTxnId):null;
-    var cat=orig&&orig.items[0]?orig.items[0].category:"Refunds";
-    addTo(byCat,cat,-t.amountPaise);
-    addTo(byCard,cardLabel(c)+(c&&c.sampleCard?" (SAMPLE)":""),-t.amountPaise);
-    if(orig&&orig.person&&orig.person.trim())addTo(byPerson,personKey(orig.person),-t.amountPaise);
-    var mk3=monthKey(t.date);monthLabels[mk3]=monthName(t.date);addTo(byMonth,mk3,-t.amountPaise);
     addTo(byMerchant,t.merchantClean,-t.amountPaise);
+    var orig=t.linkedTxnId?txnById(t.linkedTxnId):null;
+    if(orig&&orig.person&&orig.person.trim())addTo(byPerson,personKey(orig.person),-t.amountPaise);
   });
-  [byCat,byCard,byPerson,byMonth,byMerchant,byTag].forEach(function(m){
-    Object.keys(m).forEach(function(k){if(m[k]<=0)delete m[k]});
-  });
-  h+='<h2>By category</h2><div class="card flat">'+barRows(byCat)+'</div>';
-  h+='<h2>By card — which card carries what</h2><div class="card flat">'+barRows(byCard)+'</div>';
+  [byItem,byMerchant,byPerson,byTag].forEach(function(mp){Object.keys(mp).forEach(function(k){if(mp[k]<=0)delete mp[k]})});
+  function ranked(map,limit,drillPrefix){
+    var entries=Object.keys(map).map(function(k){return [k,map[k]]}).sort(function(a,b){return b[1]-a[1]}).slice(0,limit);
+    if(!entries.length)return '<p class="small">Nothing yet.</p>';
+    return entries.map(function(e,i){
+      return '<button class="rankrow" data-drill-search="'+esc((drillPrefix||"")+e[0].toLowerCase())+'"><span class="rk">'+(i+1)+'</span><span class="grow"><span class="nm">'+esc(e[0])+'</span></span><span class="am">'+fmt(e[1])+'</span></button>';
+    }).join("");
+  }
+  if(Object.keys(byItem).length)h+='<section class="chartcard"><div class="charthead"><span class="t">Top things</span></div><div class="chartsub">All time, by the name you gave it.</div>'+ranked(byItem,6)+'</section>';
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Top merchants</span></div><div class="chartsub">All time, net of refunds — the statement’s view, for reference.</div>'+ranked(byMerchant,6)+'</section>';
+
+  /* --- Cards: utilisation + which card carries what --- */
+  if(DB.cards.length){
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div><div class="chartsub">Outstanding, limit used, and how much of this cycle is explained.</div>';
+    DB.cards.forEach(function(c){
+      var tot=cycleTotals(c);var prev=cycleTotals(c,-1);var owed=prev.outstanding+tot.outstanding;
+      var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
+      var cardNet=netOf(DB.txns.filter(function(t){return t.cardId===c.id}));
+      h+='<button class="rankrow" data-drill-card="'+esc(c.id)+'"><span class="dot" style="background:'+esc(c.colour)+';margin-top:0"></span>'+
+         '<span class="grow"><span class="nm">'+esc(cardLabel(c))+(c.sampleCard?' <span class="pill sample">Sample</span>':"")+'</span>'+
+         '<span class="mt" style="display:block">'+fmt(owed)+' outstanding · '+tot.pct+'% explained · '+fmt(cardNet)+' all-time net</span>'+
+         (util!=null?'<span class="bar" style="display:block;margin:7px 0 2px"><i style="display:block;height:100%;width:'+util+'%;background:'+(util>=80?"var(--red)":util>=50?"var(--amber)":"var(--gold)")+'"></i></span><span class="mt">'+util+'% of '+fmt(c.limitPaise)+' limit</span>':'<span class="mt" style="display:block">Add a limit in Edit card to see utilisation</span>')+
+         '</span><span class="am">'+fmtShort(owed)+'</span></button>';
+    });
+    h+='</section>';
+  }
   if(Object.keys(byPerson).length)h+='<h2>By person</h2><div class="card flat">'+barRows(byPerson,8,{labels:personLabels})+'</div>';
   if(Object.keys(byTag).length)h+='<h2>By tag</h2><div class="card flat">'+barRows(byTag)+'<p class="small">A spend with two tags counts under both.</p></div>';
-  h+='<h2>By merchant</h2><div class="card flat">'+barRows(byMerchant)+'</div>';
-  h+='<h2>By month</h2><div class="card flat">'+barRows(byMonth,12,{chronological:true,labels:monthLabels})+'</div>';
-  // subscriptions: same merchant+similar amount in >=2 months or >=3 times
+
+  /* --- Recurring + radar (SME vigilance) --- */
   var groups={};
   spends.forEach(function(t){var k=t.merchantClean.toLowerCase();groups[k]=groups[k]||[];groups[k].push(t)});
   var subs=[];
@@ -1186,16 +1425,15 @@ function viewInsights(){
     var monthsSet={};g.forEach(function(t){var d=new Date(t.date);monthsSet[d.getFullYear()+"-"+d.getMonth()]=1});
     var amts=g.map(function(t){return t.amountPaise});var similar=Math.max.apply(null,amts)-Math.min.apply(null,amts)<=Math.max(10000,Math.min.apply(null,amts)*0.1);
     if(similar&&(Object.keys(monthsSet).length>=2||g.length>=3))subs.push({name:g[0].merchantClean,amt:g[0].amountPaise,n:g.length})});
-  if(subs.length){h+='<h2>Looks recurring — still using these?</h2>';subs.forEach(function(s){h+='<div class="card flat row between"><div class="grow"><b>'+esc(s.name)+'</b><div class="small">'+fmt(s.amt)+' × '+s.n+' times</div></div><span class="pill auto">Recurring</span></div>'})}
+  if(subs.length){h+='<h2>Looks recurring — still using these?</h2>';subs.forEach(function(sb){h+='<div class="card flat row between"><div class="grow"><b>'+esc(sb.name)+'</b><div class="small">'+fmt(sb.amt)+' × '+sb.n+' times</div></div><span class="pill auto">Recurring</span></div>'})}
   var dups=DB.txns.filter(function(t){return t.duplicateFlag});
-  if(dups.length){h+='<h2>Possible duplicates</h2>'+dups.map(txnRow).join("")}
-  // return radar
-  var soon=[];var now=Date.now();
+  if(dups.length)h+='<button class="sectlink" data-goto="inbox">'+dups.length+' possible duplicate'+(dups.length>1?"s":"")+' to review in Inbox <span aria-hidden="true">›</span></button>';
+  var soon=[];var nowMs=Date.now();
   DB.txns.forEach(function(t){(t.items||[]).forEach(function(i){
-    if(i.returnBy&&new Date(i.returnBy).getTime()>now-86400000&&new Date(i.returnBy).getTime()<now+14*86400000)soon.push({label:"Return by "+dstr(i.returnBy),name:i.name,amt:i.amountPaise});
-    if(i.warrantyTill&&new Date(i.warrantyTill).getTime()>now&&new Date(i.warrantyTill).getTime()<now+60*86400000)soon.push({label:"Warranty ends "+dstr(i.warrantyTill),name:i.name,amt:i.amountPaise});
+    if(i.returnBy&&new Date(i.returnBy).getTime()>nowMs-86400000&&new Date(i.returnBy).getTime()<nowMs+14*86400000)soon.push({label:"Return by "+dstr(i.returnBy),name:i.name,amt:i.amountPaise});
+    if(i.warrantyTill&&new Date(i.warrantyTill).getTime()>nowMs&&new Date(i.warrantyTill).getTime()<nowMs+60*86400000)soon.push({label:"Warranty ends "+dstr(i.warrantyTill),name:i.name,amt:i.amountPaise});
   })});
-  if(soon.length){h+='<h2>Return & warranty radar</h2>';soon.forEach(function(s){h+='<div class="card flat row between"><div class="grow"><b>'+esc(s.name)+'</b><div class="small amber">'+esc(s.label)+'</div></div><b class="money">'+fmt(s.amt)+'</b></div>'})}
+  if(soon.length){h+='<h2>Return & warranty radar</h2>';soon.forEach(function(sb){h+='<div class="card flat row between"><div class="grow"><b>'+esc(sb.name)+'</b><div class="small amber">'+esc(sb.label)+'</div></div><b class="money">'+fmt(sb.amt)+'</b></div>'})}
   return h;
 }
 
@@ -1349,11 +1587,12 @@ if(window.visualViewport){
   });
 }
 function smartChips(t){
-  var seen={},out=[];
-  DB.txns.forEach(function(x){if(x.merchantClean.toLowerCase()===t.merchantClean.toLowerCase())(x.items||[]).forEach(function(i){if(!seen[i.name.toLowerCase()]){seen[i.name.toLowerCase()]=1;out.push(i.name)}})});
+  var seen={},out=[],freq={},label={};
+  DB.txns.forEach(function(x){if(x.merchantClean.toLowerCase()===t.merchantClean.toLowerCase()&&x.id!==t.id&&x.type!=="refund"&&x.type!=="payment")(x.items||[]).forEach(function(i){var k=i.name.toLowerCase();freq[k]=(freq[k]||0)+1;label[k]=i.name})});
+  Object.keys(freq).sort(function(a,b){return freq[b]-freq[a]}).forEach(function(k){seen[k]=1;out.push(label[k])});
   var generic={Amazon:["Groceries","Gift","Books","Electronics","Home stuff"],Swiggy:["Dinner","Lunch"],Zomato:["Dinner","Lunch"],BigBasket:["Weekly groceries"],Blinkit:["Groceries","Snacks"],Netflix:["Netflix subscription"],Uber:["Cab ride"]};
   (generic[t.merchantClean]||[]).forEach(function(g){if(!seen[g.toLowerCase()])out.push(g)});
-  return out.slice(0,6);
+  return out.slice(0,5);
 }
 var POP=null; // {txnId, split:bool}
 function personSuggestions(){
@@ -1375,11 +1614,12 @@ function openPop(txnId){
     cat:(draft&&draft.cat)||(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,"")};
   var c=cardById(t.cardId);
   var chips=smartChips(t);
-  var h='<div class="small">'+esc(t.merchantClean)+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+(t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+'</div>'+
-   '<div class="popamt" style="margin:6px 0 2px">'+fmt(t.amountPaise)+'</div>'+
-   '<h2 style="margin:4px 0 2px">What was it for?</h2>';
+  var h='<div class="small" style="letter-spacing:.6px;text-transform:uppercase;font-weight:700;color:var(--gold)">'+esc(t.merchantClean)+' · '+esc(cardLabel(c))+'</div>'+
+   '<div class="popamt" style="font-size:46px;margin:6px 0 2px">'+fmt(t.amountPaise)+'</div>'+
+   '<div class="small">'+dstr(t.date)+(t.source==="demo"?' · <span class="pill sample">Sample</span>':"")+(t.source==="test"?' · <span class="pill unlab">Test</span>':"")+'</div>'+
+   '<h2 class="plain" style="margin:14px 0 2px">What was it for?</h2>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
-  if(t.duplicateFlag)h+='<p class="small amber">⚠ Same amount + merchant on this card within 48 hours — check it isn’t a duplicate charge.</p>';
+  if(t.duplicateFlag)h+='<p class="small amber">Same amount + merchant on this card within 48 hours — check it isn’t a duplicate charge.</p>';
   if(chips.length)h+='<div class="chips">'+chips.map(function(ch){return '<button class="chip" data-chip="'+esc(ch)+'">'+esc(ch)+'</button>'}).join("")+'</div>';
   h+='<div id="popSingle" style="display:'+(POP.split?"none":"block")+'"><input type="text" id="popName" placeholder="e.g. Sony headphones" value="'+esc(draft?draft.name:(t.items.length===1?t.items[0].name:""))+'" autocomplete="off" enterkeyhint="done"></div>';
   h+='<div id="popSplit" style="display:'+(POP.split?"block":"none")+'"><div id="splitRows"></div>'+
@@ -1859,12 +2099,11 @@ function openSettings(){
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
-   '<li><b>In the copy that has your spends</b> (this screen, there): tap <b>Export from this copy</b> below. A <b>whatfor-backup.json</b> file downloads — keep it in Files/Downloads.</li>'+
+   '<li><b>In the copy that has your spends</b>: Settings → Your data → <b>Export JSON</b>. A <b>whatfor-backup.json</b> file downloads — keep it in Files/Downloads.</li>'+
    '<li><b>Open the other copy</b> — for Safari, open Safari and go to <b>shubho2811.github.io/whatfor</b>; for the icon, tap the icon.</li>'+
-   '<li>There, open <b>Settings → Move my data</b> and tap <b>Import into this copy</b>, then pick the <b>whatfor-backup.json</b> file.</li>'+
+   '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
    '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: re-add the icon with <b>Open as Web App OFF</b> so icon and SMS pops share Safari’s data and this never happens again.</li></ol>'+
-   '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one.</p>'+
-   '<div class="grid2" style="margin-top:10px"><button class="btn" id="expJSONMove">Export from this copy</button><button class="btn" id="impJSONMove">Import into this copy</button></div>';
+   '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
   h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app. Heads-up: the SMS pop opens WhatFor in Safari, and iOS keeps the two storages separate — export here (Move my data, above), delete this icon, re-add with Open as Web App OFF, then import in Safari so everything lives in one place.":"Safari → Share → Add to Home Screen → Open as Web App OFF → Add. Off, so the icon opens the same Safari WhatFor as the SMS pop — one dataset.")+'</p>';
   h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
@@ -1880,10 +2119,8 @@ function openSettings(){
   function doExportJSON(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")}
   function doImportJSON(){document.getElementById("importFile").click()}
   document.getElementById("expJSON").onclick=doExportJSON;
-  document.getElementById("expJSONMove").onclick=doExportJSON;
   document.getElementById("expCSV").onclick=function(){shareOrDownload("whatfor-statement.csv",humanCSV(null),"text/csv","WhatFor statement")};
   document.getElementById("impJSON").onclick=doImportJSON;
-  document.getElementById("impJSONMove").onclick=doImportJSON;
   var ls=document.getElementById("loadSample2");if(ls)ls.onclick=function(){if(loadSample()){closeSheet(true);render()}};
   var cs=document.getElementById("clearSample2");if(cs)cs.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE data")){clearSample();closeSheet(true);render()}};
   document.getElementById("wipeAll").onclick=function(){
@@ -1997,7 +2234,7 @@ function renderWidget(){
   var un=unlabelled().length;
   var now=new Date();
   var mk=monthKey(now.toISOString());
-  var month=DB.txns.filter(function(t){return monthKey(t.date)===mk&&t.type!=="payment"}).reduce(function(a,t){return a+(t.type==="refund"?-t.amountPaise:t.amountPaise)},0);
+  var month=monthNet(mk);
   var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy})[0];
   document.getElementById("widget").innerHTML='<div class="wt">WhatFor</div>'+
     '<div class="wv">'+(un?un+" to name":fmt(month))+'</div>'+
@@ -2011,10 +2248,10 @@ function render(){
   else if(UI.tab==="timeline")app.innerHTML=viewTimeline();
   else if(UI.tab==="cards")app.innerHTML=UI.cardDetail&&cardById(UI.cardDetail)?viewCardDetail(cardById(UI.cardDetail)):viewCards();
   else if(UI.tab==="insights")app.innerHTML=viewInsights();
-  if(UI.tab!=="today")app.innerHTML+='<hr class="sep"><div class="row" style="flex-wrap:wrap"><button class="btn sm ghost" data-open-settings="1">Settings · export / import</button><span class="small">Build '+BUILD+'</span></div>';
+  app.innerHTML='<div class="appbar"><span class="date">'+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",timeZone:IST})+'</span><button class="gearbtn" data-open-settings="1" aria-label="Settings — export, import, setup">'+ICONS.gear+'Settings</button></div>'+app.innerHTML;
   var un=unlabelled().length;
   document.getElementById("tabs").innerHTML='<div class="in">'+TABS.map(function(t){
-    return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+'"><span class="ic">'+t[2]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
+    return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'"><span class="ic">'+ICONS[t[0]]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
   }).join("")+'</div>';
   bind();renderWidget();
 }
@@ -2022,6 +2259,10 @@ function bind(){
   document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){navigate(b.dataset.tab,false)}});
   document.querySelectorAll("[data-goto]").forEach(function(b){b.onclick=function(){navigate(b.dataset.goto,true)}});
   document.querySelectorAll("[data-open-settings]").forEach(function(b){b.onclick=openSettings});
+  document.querySelectorAll("[data-drill-search]").forEach(function(b){b.onclick=function(){drillTo({search:b.dataset.drillSearch})}});
+  document.querySelectorAll("[data-drill-month]").forEach(function(b){b.onclick=function(){drillTo({month:b.dataset.drillMonth})}});
+  document.querySelectorAll("[data-drill-day]").forEach(function(b){b.onclick=function(){drillTo({day:b.dataset.drillDay})}});
+  document.querySelectorAll("[data-drill-card]").forEach(function(b){b.onclick=function(){drillTo({card:b.dataset.drillCard})}});
   document.querySelectorAll("[data-txn]").forEach(function(b){b.onclick=function(){openTxnDetail(b.dataset.txn)}});
   document.querySelectorAll("[data-pop]").forEach(function(b){b.onclick=function(){openPop(b.dataset.pop)}});
   document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
@@ -2063,6 +2304,8 @@ function bind(){
     var a=(DB.attention||[]).find(function(x){return x.id===b.dataset.attCapture});
     UI.capDrafts.smsText=a?a.rawText:"";openCapture("paste");
   }});
+  document.querySelectorAll("[data-quick]").forEach(function(b){b.onclick=function(){UI.search=UI.search===b.dataset.quick?"":b.dataset.quick;render()}});
+  el=document.getElementById("clearDay");if(el)el.onclick=function(){UI.fDay="";render()};
   el=document.getElementById("inboxSkip");if(el)el.onclick=function(){UI.inboxSkip=(UI.inboxSkip+1)%Math.max(1,unlabelled().length);render()};
   el=document.getElementById("searchBox");if(el)el.addEventListener("input",function(){UI.search=this.value;var pos=this.selectionStart;render();var nb=document.getElementById("searchBox");nb.focus();try{nb.setSelectionRange(pos,pos)}catch(e){}});
   el=document.getElementById("fCard");if(el)el.onchange=function(){UI.fCard=this.value;render()};
