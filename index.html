@@ -342,8 +342,8 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 #setupTroublePanel{border-top:1px solid #37324f;margin-top:4px;padding-top:6px}
 #setupTroublePanel .setup-list li{font-size:14px}
 </style>
-<link rel="manifest" href="manifest.webmanifest">
-<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}</script>
+<link rel="manifest" href="/whatfor/manifest.webmanifest">
+<script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
 </head>
 <body>
 <div id="widget" aria-hidden="true"></div>
@@ -357,9 +357,9 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.6";
+var BUILD = "2026-12-21.7";
 /* Capture diagnostics (param name/length/time only — never SMS content)
-   and the one-shot forced-refresh guard for a stuck ?sms= / #sms= pop. */
+   and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
 var SMS_RELOAD_KEY = "whatfor.smsReloadGuard.v1";
 /* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
@@ -842,7 +842,7 @@ function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(f
 /* The Safari-vs-standalone split, as a compact heads-up — never a wall.
    Two legitimate routes exist: (a) Safari-icon route — Open as Web App OFF,
    icon and https:// SMS pops share Safari's storage; (b) webapp full-screen
-   route — Open as Web App ON and the trigger opens webapp://…/?sms= so pops
+   route — Open as Web App ON and the trigger opens webapp://…/sms/… so pops
    land in this full-screen copy. This card only appears while this copy is
    still empty and unproven; once any data or an automation capture lands
    here, or the user says they installed it on purpose, it never shows. */
@@ -858,7 +858,7 @@ function standaloneWarning(){
    '<p>This icon opened full-screen (<b>Open as Web App ON</b>), so iOS gives it storage separate from Safari — and this copy has no spends yet. Spends labelled in a Safari pop-up won’t appear here. Pick one route:</p>'+
    '<ul class="routes">'+
    '<li><b>Safari-icon route:</b> delete this icon, re-add it from Safari with <b>Open as Web App OFF</b>. The icon and <b>https://</b> SMS pops then share Safari’s spends.</li>'+
-   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger at <b>webapp://shubho2811.github.io/whatfor/?sms=</b> + URL Encoded Text (query, not # — iOS can strip the # part when opening the web app, which is why the amount went missing). If the pop lands here full-screen with the amount, this becomes your one copy.</li></ul>'+
+   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger’s Text at <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text (the SMS rides in the path — iOS strips both ?query and #hash when opening the web app, which is why the amount went missing). If the pop lands here full-screen with the amount, this becomes your one copy.</li></ul>'+
    '<p class="small" style="color:#d8c9a8">Either way, this card disappears for good once a pop or any spend lands in this copy.</p>'+
    '<button class="btn primary block" id="standaloneWarnDismiss">I installed this on purpose — hide</button>'+
    '<button class="btn ghost block" id="openMoveData" style="margin-top:8px">Move my data — export / import</button></section>';
@@ -1038,12 +1038,12 @@ function setupTrouble(){
    '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
    '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
    '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
-   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger at <b>webapp://shubho2811.github.io/whatfor/?sms=</b> + URL Encoded Text so pops land in the full-screen copy (use ?sms=, not #sms= — iOS can strip the # part). Export first if it holds spends you need.</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger’s Text at <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text so pops land in the full-screen copy (path, not ?sms= or #sms= — iOS strips both). Export first if it holds spends you need.</li>'+
    '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
    '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
    '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
    '<li><b>Notification every spend:</b> turn <b>Notify When Run OFF</b>.</li>'+
-   '<li><b>Pop opens blank:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b>; bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
+   '<li><b>Pop opens blank:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b> (Safari) or <b>/sms/</b> (full-screen); bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
    '<li><b>Nothing happens:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can hide it; locked, it pops on unlock.</li>'+
    '<li><b>Opens Safari, not the icon:</b> expected — step 1’s OFF switch makes them one dataset.</li>'+
    '<li><b>Opens another browser:</b> Settings → Apps → Default Apps → Browser → <b>Safari</b>.</li>'+
@@ -2257,7 +2257,7 @@ function openSettings(){
     :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
-   '<p class="small" style="margin-top:8px">Web app opened but no amount? The trigger must end in <b>?sms=</b> + URL Encoded Text — iOS can strip a <b>#sms=</b> part. WhatFor also re-checks by itself every time it comes to the front.</p>';
+   '<p class="small" style="margin-top:8px">Web app opened but no amount? The trigger’s Text must be <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text — iOS strips <b>?sms=</b> and <b>#sms=</b> when opening the web app, so the SMS rides in the path. WhatFor also re-checks by itself every time it comes to the front.</p>';
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
@@ -2266,7 +2266,7 @@ function openSettings(){
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
    '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: re-add the icon with <b>Open as Web App OFF</b> so icon and SMS pops share Safari’s data and this never happens again.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
-  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger at webapp://shubho2811.github.io/whatfor/?sms= + URL Encoded Text so pops land here (query, not # — iOS can strip the # part when opening the web app). Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a webapp://shubho2811.github.io/whatfor/?sms= trigger, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
+  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger’s Text at webapp://shubho2811.github.io/whatfor/sms/ + URL Encoded Text so pops land here (path, not ? or # — iOS strips both when opening the web app). Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a trigger whose Text is webapp://shubho2811.github.io/whatfor/sms/ + URL Encoded Text, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
   h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
@@ -2278,7 +2278,7 @@ function openSettings(){
   document.getElementById("checkSmsPop").onclick=function(){
     if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
     var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
-    toast("No SMS details in the address right now — check the trigger ends in ?sms=");
+    toast("No SMS details in the address right now — web-app trigger Text must end in /sms/ + URL Encoded Text");
   };
   document.getElementById("forceRefresh").onclick=function(){location.reload()};
   document.getElementById("redoSetup").onclick=function(){
@@ -2519,14 +2519,43 @@ function testPop(){
   render();openPop(txn.id);
 }
 /* ---------- SMS capture: SMS lands → app pops ----------
-   Two address shapes: https://…/#sms= (Safari route; the fragment never
-   reaches a server) and webapp://…/?sms= (full-screen route; iOS can
-   strip the #fragment when it opens the web app, which left the app
-   open with no details — the query survives). Both are read, on load
-   and on every return to the front, because an already-open web app
-   may be foregrounded with a new address and no hashchange at all. */
+   Three address shapes: https://…/#sms= (Safari route; the fragment
+   never reaches a server), https://…/?sms= (older trigger), and
+   webapp://…/whatfor/sms/<urlencoded> (full-screen route). Device
+   proof (build .6, Pop check "param none"): iOS strips BOTH ?query
+   and #hash when webapp:// opens the standalone app — the path is
+   the last carrier that survives, so the SMS rides there (GitHub
+   Pages serves this same page as 404.html for that path). All shapes
+   are read, on load and on every return to the front, because an
+   already-open web app may be foregrounded with a new address and
+   no hashchange at all. */
 var LAST_SMS_HASH="";
+function decodePathSMS(raw){
+  /* "+" means a space in URL-encoded text (a real plus arrives as
+     %2B and survives); a stray "%" must not kill the whole decode. */
+  var t=String(raw).replace(/\+/g," ");
+  try{return decodeURIComponent(t)}catch(e){}
+  try{return decodeURIComponent(t.replace(/%(?![0-9A-Fa-f]{2})/g,"%25"))}catch(e){}
+  return t;
+}
+function pathSMSParam(){
+  /* /whatfor/sms/<urlencoded> on GitHub Pages, /sms/<urlencoded> at a
+     root. Everything after /sms/ is the payload, slashes included, in
+     case the encoder left a "/" in the SMS unescaped. */
+  var m=/^\/(?:whatfor\/)?sms\/(.+)$/i.exec(location.pathname||"");
+  if(!m)return null;
+  var sms=decodePathSMS(m[1]);
+  return sms.trim()?{source:"path /sms/",sms:sms}:null;
+}
+function appRootPath(){
+  /* Where the address is cleaned back to once captured: /whatfor/
+     for a path pop, "/" for a root pop, unchanged otherwise (this
+     also strips any ?sms= / #sms= by dropping search and hash). */
+  return (location.pathname||"/").replace(/^(\/whatfor)?\/sms\/.*$/i,function(m,p1){return (p1||"")+"/"});
+}
 function peekSMSParam(){
+  var fromPath=pathSMSParam();
+  if(fromPath)return fromPath;
   var hp=new URLSearchParams(location.hash.replace(/^#\/?/,""));
   var qp=new URLSearchParams(location.search);
   var pairs=[["#sms",hp.get("sms")],["#text",hp.get("text")],
@@ -2592,7 +2621,7 @@ function handleSMSParam(trigger){
   function captured(result){
     /* Address cleared only once the outcome is known, so a failed
        capture can still force-refresh with the details in place. */
-    try{history.replaceState(null,"",location.pathname)}catch(e){}
+    try{history.replaceState(null,"",appRootPath())}catch(e){}
     saveCaptureDebug({lastCaptureSource:found.source+" via "+trigger,
       lastCaptureAt:new Date().toISOString(),lastCaptureResult:result});
   }
