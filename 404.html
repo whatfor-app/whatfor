@@ -358,6 +358,83 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .splitwarn.rescue .installsteps li{font-size:15.5px;color:#f2e7d5;padding-bottom:14px}
 .splitwarn.rescue .btn{min-height:54px;font-size:16px}
 .splitwarn.rescue .webapptrap{margin:10px 0 2px}
+/* ===== App lock: PIN pad + Face ID shortcut ===== */
+body.locked #app,body.locked nav.tabs,body.locked .fab,body.locked .scrim,body.locked .toast,
+body.privacy #app,body.privacy nav.tabs,body.privacy .fab,body.privacy .scrim,body.privacy .toast{visibility:hidden}
+body.locked #app,body.privacy #app{filter:blur(18px)}
+.lockscreen{position:fixed;inset:0;z-index:200;display:none;overflow-y:auto;
+ background:radial-gradient(130% 120% at 90% -20%,#57451c 0%,transparent 55%),radial-gradient(110% 120% at -15% 115%,#262152 0%,transparent 55%),linear-gradient(165deg,#17152a,#0a0a0f)}
+.lockscreen.open{display:block}
+html[data-hatch-view="widget"] .lockscreen{display:none!important}
+.lockin{max-width:400px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ padding:calc(env(safe-area-inset-top,0px) + 28px) 24px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 28px)}
+.lockmark{width:64px;height:64px;border-radius:20px;background:rgba(232,196,118,.1);border:1px solid rgba(232,196,118,.4);color:var(--gold);display:flex;align-items:center;justify-content:center;margin-bottom:16px}
+.lockin h1{font-size:28px;margin:0 0 6px}
+.lockin .locksub{color:var(--muted);font-size:15px;line-height:1.5;margin:0 0 8px}
+.locknote{background:rgba(95,214,138,.1);border:1px solid rgba(95,214,138,.45);color:#dff2e4;border-radius:14px;padding:11px 14px;font-size:14px;font-weight:650;line-height:1.45;margin:10px 0 2px}
+.lockstatus{min-height:22px;font-size:14px;font-weight:650;color:var(--amber);margin:10px 0 2px;line-height:1.4}
+.lockstatus.err{color:var(--red)}
+.pinpad{margin:8px auto 4px;width:100%;max-width:300px}
+.pindots{display:flex;justify-content:center;gap:14px;margin:14px 0 20px;min-height:16px}
+.pindots i{width:15px;height:15px;border-radius:50%;border:2px solid #55556e;display:block}
+.pindots i.on{background:var(--gold);border-color:var(--gold)}
+.pindots.shake{animation:pinshake .4s ease}
+@keyframes pinshake{0%,100%{transform:none}20%{transform:translateX(-9px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@media(prefers-reduced-motion:reduce){.pindots.shake{animation:none}}
+.pinkeys{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;justify-items:center}
+.pinkey{width:74px;height:74px;border-radius:50%;border:1px solid var(--line);background:rgba(28,28,41,.85);color:var(--text);font-size:27px;font-weight:600;display:flex;align-items:center;justify-content:center}
+.pinkey:active{background:rgba(232,196,118,.22);border-color:var(--gold2)}
+.pinkey:disabled{opacity:.35}
+.pinkey.util{background:transparent;border-color:transparent;font-size:15px;color:var(--muted)}
+.pinpad.compact .pinkey{width:64px;height:64px;font-size:24px}
+.facebtn{display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:10px 22px;border-radius:999px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.1);color:var(--gold);font-weight:720;font-size:16px;margin:8px 0 2px}
+.lockforgot{background:none;border:none;color:var(--faint);font-size:13.5px;font-weight:600;min-height:44px;padding:8px 12px;margin-top:10px}
+.switchbtn{flex:0 0 auto;width:62px;height:38px;border-radius:99px;border:1px solid var(--line);background:#262637;position:relative;padding:0}
+.switchbtn i{position:absolute;left:3px;top:3px;width:30px;height:30px;border-radius:50%;background:#8a87a0;transition:left .18s ease,background .18s ease}
+.switchbtn[aria-checked="true"]{background:rgba(95,214,138,.25);border-color:rgba(95,214,138,.6)}
+.switchbtn[aria-checked="true"] i{left:27px;background:var(--green)}
+@media(prefers-reduced-motion:reduce){.switchbtn i{transition:none}}
+.lockrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}
+.lockrow .t{font-weight:700;font-size:16px}
+.lockrow .s{font-size:13px;color:var(--muted);line-height:1.45;margin-top:2px}
+/* ===== Cards calendar ===== */
+.calhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.calhead .t{font-weight:720;font-size:16px}
+.calnav{display:flex;gap:6px}
+.calnav button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card2);color:var(--gold);font-size:20px;display:flex;align-items:center;justify-content:center}
+.calnav button:active{transform:scale(.96)}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:8px}
+.caldow{text-align:center;font-size:11px;font-weight:750;letter-spacing:.8px;color:var(--faint);padding:4px 0}
+.calday{min-height:52px;border:1px solid transparent;background:transparent;border-radius:13px;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 0 5px;font-size:15px;font-weight:600}
+.calday .dn{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.calday.today .dn{box-shadow:inset 0 0 0 2px var(--gold);color:var(--gold);font-weight:800}
+.calday.sel{background:var(--card2);border-color:var(--gold2)}
+.calday.sel .dn{background:var(--gold);color:#241a05;font-weight:800;box-shadow:none}
+.calday.future{color:var(--faint)}
+.caldot{height:14px;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:var(--green);line-height:1}
+.caldot i{display:block;border-radius:50%;background:var(--green)}
+.caldot.n1 i{width:5px;height:5px;opacity:.55}
+.caldot.n2 i{width:6.5px;height:6.5px;opacity:.85}
+.caldot.n3 i{width:8px;height:8px;opacity:1}
+.calblank{min-height:52px}
+.caldaylist{margin-top:6px}
+/* ===== Insights spend line ===== */
+.linecontrols{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;margin:10px 0 2px}
+.linecontrols .seg{margin:0}
+.linereadout{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:10px 0 2px;min-height:26px}
+.linereadout .d{font-weight:700;font-size:15px}
+.linereadout .v{font-weight:760;font-size:19px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.linereadout .s{font-size:12.5px;color:var(--muted);text-align:right}
+.linewrap{cursor:pointer;touch-action:pan-y;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.linewrap svg{display:block;width:100%;height:auto}
+/* ===== Location pin ===== */
+.placechip{display:inline-flex;align-items:center;gap:7px}
+.placepanel{border:1px solid var(--line);background:var(--card);border-radius:16px;padding:14px;margin:10px 0}
+.placepanel .coords{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;color:var(--muted)}
+.placerow{display:flex;align-items:center;gap:10px}
+.placemap{border:1px solid var(--line);border-radius:16px;background:radial-gradient(120% 140% at 85% -10%,#23204a 0%,transparent 55%),linear-gradient(165deg,#141422,#0e0e16);padding:8px 6px 2px;margin:10px 0 4px}
+.placemap svg{display:block;width:100%;height:auto}
+.placemap [data-place-pin]{cursor:pointer}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -369,12 +446,17 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="WhatFor panel"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="lockscreen" id="lockScreen" role="dialog" aria-modal="true" aria-label="WhatFor is locked"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script>
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.13";
+var BUILD = "2026-12-21.14";
+/* App lock record lives apart from DB: never in exports, importing a
+   backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
+var LOCK_KEY = "whatfor.lock.v1";
+var LOCK = null;
 /* Capture diagnostics (param name/length/time only — never SMS content)
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
@@ -503,6 +585,19 @@ function itemOk(it){
     (it.qty==null||(isNum(it.qty)&&it.qty>0&&it.qty<=10000))&&
     (it.tags==null||(Array.isArray(it.tags)&&it.tags.every(function(x){return isStr(x)&&x.length<=60})));
 }
+/* Opt-in location pin on a spend: label and/or coords, captured only
+   when the user taps Add location. Never auto-captured. */
+function placeOk(p){
+  if(p==null)return true;
+  if(typeof p!=="object"||Array.isArray(p))return false;
+  if(!strOk(p.label,160))return false;
+  if(p.lat!=null&&(!isNum(p.lat)||p.lat<-90||p.lat>90))return false;
+  if(p.lng!=null&&(!isNum(p.lng)||p.lng<-180||p.lng>180))return false;
+  if((p.lat==null)!==(p.lng==null))return false;
+  if(p.accuracy!=null&&(!isNum(p.accuracy)||p.accuracy<0||p.accuracy>100000))return false;
+  if(p.at!=null&&(!isStr(p.at)||isNaN(new Date(p.at).getTime())))return false;
+  return !!(p.label&&p.label.trim())||p.lat!=null;
+}
 function validateDB(d){
   if(!d||typeof d!=="object"||Array.isArray(d))return "not an object";
   if(d.version!==1)return "unsupported version "+d.version;
@@ -536,6 +631,7 @@ function validateDB(d){
     var items=t.items||[];
     for(var k=0;k<items.length;k++){if(!itemOk(items[k]))return "item malformed"}
     if(t.tags!=null&&(!Array.isArray(t.tags)||!t.tags.every(function(x){return isStr(x)&&x.length<=60})))return "transaction tags malformed";
+    if(!placeOk(t.place))return "transaction place malformed";
   }
   var plans=d.plans||[];
   for(var q=0;q<plans.length;q++){var pl=plans[q];
@@ -595,7 +691,15 @@ function normalizeDB(d){
       if(repaired){t.merchantClean=repaired.merchantClean;t.merchantRaw=repaired.merchantRaw}
       else t.merchantClean=displayMerchantName(t.merchantClean);
     }
-    t.linkedTxnId=idOk(t.linkedTxnId)?t.linkedTxnId:"";t.autoLabelled=cap(t.autoLabelled,300);t.duplicateFlag=!!t.duplicateFlag});
+    t.linkedTxnId=idOk(t.linkedTxnId)?t.linkedTxnId:"";t.autoLabelled=cap(t.autoLabelled,300);t.duplicateFlag=!!t.duplicateFlag;
+    if(placeOk(t.place)&&t.place){
+      t.place={label:cap(t.place.label,120).trim(),
+        lat:t.place.lat==null?null:Math.round(t.place.lat*1e4)/1e4,
+        lng:t.place.lng==null?null:Math.round(t.place.lng*1e4)/1e4,
+        accuracy:t.place.accuracy==null?null:Math.round(t.place.accuracy),
+        at:t.place.at||""};
+      if(!t.place.label&&t.place.lat==null)t.place=null;
+    }else t.place=null;});
   d.plans=d.plans.filter(function(pl){return pl&&idOk(pl.id)&&isStr(pl.itemName)&&isNum(pl.expectedAmountPaise)&&pl.expectedAmountPaise>0&&(pl.merchant==null||isStr(pl.merchant))});
   d.orders=d.orders.filter(function(o){return o&&idOk(o.id)&&Array.isArray(o.items)&&o.items.every(itemOk)&&isNum(o.totalPaise)&&o.totalPaise>0});
   d.attention=d.attention.filter(function(a){return a&&idOk(a.id)&&isStr(a.rawText)});
@@ -645,7 +749,7 @@ var ID_MAPS=null;      /* card/txn id -> object */
 function dataChanged(){DATA_VER++;DERIVED=null;SEARCH_INDEX=null;ID_MAPS=null}
 function derived(){
   if(!DERIVED||DERIVED.ver!==DATA_VER||DERIVED.db!==DB)
-    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},unlab:null,insights:null,insightsDay:""};
+    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},cal:{},line:{},unlab:null,insights:null,insightsDay:""};
   return DERIVED;
 }
 function idMaps(){
@@ -1001,7 +1105,8 @@ function queueAttention(rawText,source){
 }
 
 /* ---------- UI state ---------- */
-var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{}};
+var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},
+ calMonth:"",calDay:"",calCard:"",lineRange:30,lineMode:"daily",lineSel:"",placeSel:""};
 var ICONS={
  today:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>',
  inbox:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v9h-4.6l-1.6 2.6h-3.6L8.6 14.5H4z"/><path d="M4 14.5v3A1.5 1.5 0 0 0 5.5 19h13A1.5 1.5 0 0 0 20 17.5v-3"/></svg>',
@@ -1016,6 +1121,9 @@ function unlabelled(){
   return d.unlab;
 }
 function toast(msg,actionLabel,actionFn){
+  /* Nothing with an amount may surface on the lock screen: queue it
+     and show it only after unlock. */
+  if(LOCK&&LOCK.locked){LOCK.pendingToast={msg:msg,actionLabel:actionLabel,actionFn:actionFn};return}
   var el=document.getElementById("toast");
   el.innerHTML="";
   var span=document.createElement("span");span.textContent=msg;el.appendChild(span);
@@ -1215,12 +1323,56 @@ function headline(t){
   if(t.type==="payment")return "Bill paid — "+displayMerchant(t);
   return displayMerchant(t)+(isUpiMerchant(t.merchantClean)?" — who was it for?":" — what was it for?");
 }
+var PIN_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.3"/></svg>';
+function placeLabel(t){
+  if(!t||!t.place)return "";
+  if(t.place.label)return t.place.label;
+  if(t.place.lat!=null)return "Pinned place";
+  return "";
+}
+/* Background pin after Save: entry persists first, coords attach
+   async within a 5s budget (watchdog-guarded, one-shot, coarse fix).
+   Never blocks or fails the save. Denial is remembered: the default
+   flips off so iOS isn't asked again pointlessly. Other failures
+   stay silent and the toggle stays on. */
+var LOC_FAIL_NOTED=false;
+function backgroundCapturePlace(txnId,label){
+  if(!navigator.geolocation)return;
+  var settled=false;
+  var watchdog=setTimeout(function(){settled=true},5500);
+  navigator.geolocation.getCurrentPosition(function(pos){
+    if(settled)return;settled=true;clearTimeout(watchdog);
+    var txn=txnById(txnId);
+    if(!txn||(txn.place&&txn.place.lat!=null))return;
+    txn.place={label:(txn.place&&txn.place.label)||label||"",
+      lat:Math.round(pos.coords.latitude*1e4)/1e4,
+      lng:Math.round(pos.coords.longitude*1e4)/1e4,
+      accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
+      at:new Date(pos.timestamp||Date.now()).toISOString()};
+    save();render();
+  },function(err){
+    if(settled)return;settled=true;clearTimeout(watchdog);
+    if(err&&err.code===1){
+      DB.flags.locationByDefault=false;save();
+      toast("Spend saved without location — permission is off, so WhatFor won't ask again. Re-enable in Settings → Location after allowing Safari in iOS Settings.");
+    }else if(!LOC_FAIL_NOTED){
+      LOC_FAIL_NOTED=true;
+      toast("Spend saved — location couldn't be pinned this time (signal). It'll try again on the next Save.");
+    }
+  },{enableHighAccuracy:false,timeout:5000,maximumAge:60000});
+}
+function placeMapsUrl(place){
+  if(!place)return "";
+  var q=place.lat!=null?place.lat+","+place.lng:(place.label||"");
+  return "https://maps.apple.com/?q="+encodeURIComponent(q);
+}
 function txnRow(t){
   var c=cardById(t.cardId);var st=txnStatus(t);
   var sign=t.type==="refund"||t.type==="payment"?"−":"";
   return '<button class="txn" data-txn="'+esc(t.id)+'"><span class="dot" style="background:'+esc(c?c.colour:"#555")+'"></span>'+
    '<span class="grow"><span class="title">'+esc(headline(t))+'</span>'+
    '<div class="meta">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstrShort(t.date)+
+   (placeLabel(t)?' · '+PIN_ICON+' '+esc(placeLabel(t)):"")+
    (t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+
    (st!=="labelled"&&t.type==="spend"?' <span class="pill unlab">Unlabelled</span>':"")+
    (t.type==="refund"?' <span class="pill refund">Refund</span>':"")+
@@ -1587,7 +1739,7 @@ function searchIndex(){
         words:normWords(i.name+" "+i.category)};
     });
     var fields=[displayMerchant(t),c?c.bank:"",c?c.last4:"",c?c.nickname||"":"",
-      MONTHS[p.m],String(p.y),t.person||"",t.note||"",t.type,st,t.source||"",
+      MONTHS[p.m],String(p.y),t.person||"",t.note||"",t.place?t.place.label||"":"",t.type,st,t.source||"",
       t.type==="refund"?"refund refunded":t.type==="payment"?"payment bill paid":"",
       st!=="labelled"?"unlabelled unnamed":"labelled named",
       t.source==="demo"?"sample":"",t.source==="test"?"test":"",
@@ -1840,6 +1992,7 @@ function bankCardFace(c,extra){
 function viewCards(){
   var h='<h1>Cards</h1><p class="sub">Cards appear by themselves when an SMS pop-up arrives. Tap one for its Statement Killer.</p>';
   if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add a card manually</button>';
+  h+=calendarSection("");
   DB.cards.forEach(function(c){
     var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
     if(!hasConfirmedDates(c)){
@@ -1873,6 +2026,7 @@ function viewCards(){
 function viewCardDetail(c){
   var h='<button class="btn sm ghost" data-goto="cards">← All cards</button>';
   h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+bankCardFace(c)+'</div>';
+  h+=calendarSection(c.id);
   if(!hasConfirmedDates(c)){
     /* Statement Killer without invented dates: every spend on the
        card, in human language, plus the prompt for the real days. */
@@ -1990,6 +2144,398 @@ function drillTo(opts){
   UI.search=opts.search||"";UI.fMonth=opts.month||"";UI.fDay=opts.day||"";UI.fCard=opts.card||"";
   render();window.scrollTo(0,0);
 }
+/* ---------- Cards calendar + Insights spend line ----------
+   Both read memoised daily aggregates keyed by data version: the
+   calendar caches per (card, month), the line per (range, IST day),
+   both built from the search index's precomputed IST days/nets —
+   never a fresh scan per tap or keystroke. */
+function dayKeyOf(y,m,d){return y+"-"+String(m+1).padStart(2,"0")+"-"+String(d).padStart(2,"0")}
+function calMonthData(cardId,mk){
+  var cache=derived().cal,ck=(cardId||"all")+"|"+mk;
+  if(cache[ck])return cache[ck];
+  var days={},monthNetTotal=0,monthCount=0;
+  searchIndex().entries.forEach(function(e){
+    if(e.monthKey!==mk)return;
+    if(cardId&&e.t.cardId!==cardId)return;
+    var net=e.t.type==="refund"?-e.t.amountPaise:e.t.type==="payment"?0:e.t.amountPaise;
+    var slot=days[e.day]||(days[e.day]={count:0,net:0,unlab:0,list:[]});
+    slot.count++;slot.net+=net;slot.list.push(e.t);
+    if(e.status!=="labelled"&&(e.t.type==="spend"||e.t.type==="emi"||e.t.type==="fee"))slot.unlab++;
+    monthNetTotal+=net;monthCount++;
+  });
+  var out={days:days,net:monthNetTotal,count:monthCount};
+  cache[ck]=out;
+  return out;
+}
+function calCurrentMonth(){
+  if(UI.calMonth&&/^\d{4}-\d{2}$/.test(UI.calMonth))return UI.calMonth;
+  var p=istParts(new Date().toISOString());
+  return p.y+"-"+String(p.m+1).padStart(2,"0");
+}
+function shiftMonth(mk,delta){
+  var y=+mk.slice(0,4),m=+mk.slice(5,7)-1+delta;
+  y+=Math.floor(m/12);m=((m%12)+12)%12;
+  return y+"-"+String(m+1).padStart(2,"0");
+}
+function calendarSection(fixedCardId){
+  var cardId=fixedCardId||UI.calCard||"";
+  if(cardId&&!cardById(cardId))cardId="";
+  var mk=calCurrentMonth();
+  var y=+mk.slice(0,4),m=+mk.slice(5,7)-1;
+  var today=istParts(new Date().toISOString());
+  var todayKey=dayKeyOf(today.y,today.m,today.d);
+  var data=calMonthData(cardId,mk);
+  /* Default: today if it has activity, else the most recent spend day
+     in view — the inline panel opens on something real. */
+  var selDay=UI.calDay;
+  if(!selDay){
+    if(data.days[todayKey])selDay=todayKey;
+    else{
+      var past=Object.keys(data.days).filter(function(k){return k<=todayKey}).sort();
+      selDay=past.length?past[past.length-1]:todayKey;
+    }
+  }
+  /* Dot intensity: day net capped at ~2x the median spend-day, so one
+     huge day can't flatten the month. Amber hollow ring = unnamed
+     spends waiting — the calendar doubles as a to-do map. */
+  var dayNets=Object.keys(data.days).map(function(k){return data.days[k].net}).filter(function(v){return v>0}).sort(function(a,b){return a-b});
+  var median=dayNets.length?dayNets[Math.floor(dayNets.length/2)]:1;
+  var firstDow=new Date(Date.UTC(y,m,1)).getUTCDay(); /* Sunday start */
+  var dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+  var h='<section class="chartcard"><div class="calhead"><span class="t">Calendar</span>'+
+    '<span class="calnav"><button type="button" data-cal-nav="-1" data-cal-fixed="'+esc(fixedCardId||"")+'" aria-label="Previous month">‹</button>'+
+    '<button type="button" data-cal-nav="1" data-cal-fixed="'+esc(fixedCardId||"")+'" aria-label="Next month">›</button></span></div>';
+  h+='<div class="chartsub" style="margin-top:2px"><b style="color:var(--text)">'+MONTH_FULL[m]+" "+y+'</b> · '+
+     (data.count?fmt(data.net)+" net · "+data.count+" transaction"+(data.count>1?"s":""):"no activity")+
+     (cardId?" on "+esc(cardLabel(cardById(cardId))):" across all cards")+'. Bigger dot = bigger day · amber ring = still unnamed.</div>';
+  if(!fixedCardId&&DB.cards.length>1){
+    h+='<div class="chips" style="margin:4px 0 2px"><button type="button" class="chip'+(!cardId?" on":"")+'" data-cal-card="">All cards</button>'+
+      DB.cards.map(function(c){
+        return '<button type="button" class="chip'+(cardId===c.id?" on":"")+'" data-cal-card="'+esc(c.id)+'">'+esc(cardLabel(c))+'</button>';
+      }).join("")+'</div>';
+  }
+  h+='<div class="calgrid" role="group" aria-label="'+MONTH_FULL[m]+" "+y+' calendar">'+
+     ["S","M","T","W","T","F","S"].map(function(d){return '<span class="caldow" aria-hidden="true">'+d+'</span>'}).join("");
+  for(var b=0;b<firstDow;b++)h+='<span class="calblank" aria-hidden="true"></span>';
+  for(var d=1;d<=dim;d++){
+    var key=dayKeyOf(y,m,d);
+    var slot=data.days[key];
+    var dot="";
+    if(slot){
+      var inten=slot.net>0?Math.max(.15,Math.min(1,slot.net/(2*median))):.2;
+      var size=(5+inten*5.5).toFixed(1);
+      dot=slot.unlab
+        ?'<span class="caldot"><i style="width:'+size+'px;height:'+size+'px;background:transparent;border:2px solid var(--amber);box-sizing:border-box"></i></span>'
+        :'<span class="caldot"><i style="width:'+size+'px;height:'+size+'px;background:var(--gold);opacity:'+(0.45+inten*0.55).toFixed(2)+'"></i></span>';
+    }else dot='<span class="caldot"></span>';
+    h+='<button type="button" class="calday'+(key===todayKey?" today":"")+(key===selDay?" sel":"")+(key>todayKey?" future":"")+
+       '" data-cal-day="'+key+'" aria-pressed="'+(key===selDay)+'" aria-label="'+d+" "+MONTH_FULL[m]+" "+y+
+       (slot?": "+slot.count+" transaction"+(slot.count>1?"s":"")+", "+esc(fmt(slot.net))+" net"+
+         (slot.unlab?", "+slot.unlab+" still unnamed":", all named"):": no activity")+
+       '"><span class="dn">'+d+'</span>'+dot+'</button>';
+  }
+  var cells=firstDow+dim;
+  for(var t2=cells;t2%7!==0;t2++)h+='<span class="calblank" aria-hidden="true"></span>';
+  h+='</div>';
+  /* Selected day's activity, same card filter as the dots. */
+  var selData=calMonthData(cardId,selDay.slice(0,7)).days[selDay];
+  var selIso=selDay+"T06:30:00.000Z";
+  h+='<div class="caldaylist"><h3 style="margin:14px 0 4px">'+dstr(selIso)+
+     (selDay===todayKey?' <span class="gold">· Today</span>':"")+'</h3>'+
+     '<p class="small" style="margin:0 0 6px">'+(selData?
+       selData.count+" transaction"+(selData.count>1?"s":"")+" · "+fmt(selData.net)+" net"+
+       (cardId?" on "+esc(cardLabel(cardById(cardId))):" across all cards")+". Tap one for details."
+       :"No activity"+(cardId?" on "+esc(cardLabel(cardById(cardId))):"")+" this day.")+'</p>'+
+     (selData?selData.list.map(txnRow).join(""):"")+'</div>';
+  h+='</section>';
+  return h;
+}
+function rerenderKeepScroll(){
+  var y=window.scrollY||0;
+  render();
+  window.scrollTo(0,y);
+}
+/* Daily net series for the line chart, memoised per range + IST day. */
+function dailySeries(days){
+  var todayIso=new Date().toISOString();
+  var cache=derived().line,ck=days+"|"+isoDate(todayIso);
+  if(cache[ck])return cache[ck];
+  var byDay=searchIndex().byDayNet;
+  var today=istParts(todayIso);
+  var base=Date.UTC(today.y,today.m,today.d,6,30,0);
+  var daily=[],cum=0;
+  for(var i=days-1;i>=0;i--){
+    var d=new Date(base-i*86400000);
+    var key=isoDate(d.toISOString());
+    var net=byDay[key]||0;
+    cum+=net;
+    daily.push({key:key,net:net,cum:cum});
+  }
+  var out=daily;
+  if(days===182){
+    /* 6m reads as weekly buckets, labelled as weeks — 182 daily
+       points would be noise pretending to be precision. */
+    out=[];var wcum=0;
+    for(var w=0;w<daily.length;w+=7){
+      var chunk=daily.slice(w,w+7);
+      var wnet=chunk.reduce(function(a,p){return a+p.net},0);
+      wcum+=wnet;
+      out.push({key:chunk[0].key,endKey:chunk[chunk.length-1].key,net:wnet,cum:wcum,weekly:true});
+    }
+  }
+  cache[ck]=out;
+  return out;
+}
+/* No smoothing: straight segments per day, step-after for the running
+   total. A curve would invent values between real days. */
+function straightPath(pts){
+  return pts.map(function(p,i){return (i?"L":"M")+p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ");
+}
+function stepPath(pts,zeroY){
+  if(!pts.length)return "";
+  var d="M"+pts[0][0].toFixed(1)+","+zeroY.toFixed(1)+" L"+pts[0][0].toFixed(1)+","+pts[0][1].toFixed(1);
+  for(var i=1;i<pts.length;i++)
+    d+=" L"+pts[i][0].toFixed(1)+","+pts[i-1][1].toFixed(1)+" L"+pts[i][0].toFixed(1)+","+pts[i][1].toFixed(1);
+  return d;
+}
+/* Below-zero (refund-heavy) stretches redrawn in teal, split exactly
+   at the zero crossing. */
+function belowZeroPath(pts,vals,zeroY){
+  var segs=[];
+  for(var i=0;i<pts.length-1;i++){
+    var a=vals[i],b=vals[i+1];
+    if(a>=0&&b>=0)continue;
+    var p1=pts[i],p2=pts[i+1];
+    function cross(){
+      var f=a/(a-b);
+      return [p1[0]+(p2[0]-p1[0])*f,zeroY];
+    }
+    var s=a<0?p1:cross(),e=b<0?p2:cross();
+    segs.push("M"+s[0].toFixed(1)+","+s[1].toFixed(1)+" L"+e[0].toFixed(1)+","+e[1].toFixed(1));
+  }
+  return segs.join(" ");
+}
+function lineReadout(sel,mode){
+  var iso=sel.key?sel.key+"T06:30:00.000Z":new Date().toISOString();
+  var when=sel.weekly?"Week of "+dstrShort(iso):dstr(iso);
+  var unit=sel.weekly?"that week":"that day";
+  return {when:when,
+    val:fmt(mode==="cum"?sel.cum:sel.net),
+    sub:mode==="cum"?"running total · "+fmt(sel.net)+" "+unit:unit+" · "+fmt(sel.cum)+" running total"};
+}
+function lineChartInner(){
+  var days=UI.lineRange===90?90:UI.lineRange===182?182:30;
+  var mode=UI.lineMode==="cum"?"cum":"daily";
+  var series=dailySeries(days);
+  var total=series.length?series[series.length-1].cum:0;
+  var selIdx=series.length-1;
+  for(var si=0;si<series.length;si++)if(series[si].key===UI.lineSel)selIdx=si;
+  var sel=series[selIdx]||{key:"",net:0,cum:0};
+  var h='<div class="charthead"><span class="t">Spend trend</span><span class="v">'+fmt(total)+'</span></div>'+
+    '<div class="chartsub">'+(mode==="cum"?"Running total of net spend":"Net spend "+(days===182?"each week":"each day"))+
+    ", last "+(days===182?"6 months (weekly)":days+" days")+
+    ". Refunds subtract — below zero means money came back. Drag across the line to scrub.</div>";
+  h+='<div class="linecontrols"><div class="seg" role="group" aria-label="Range">'+
+     [[30,"30d"],[90,"90d"],[182,"6m"]].map(function(r){
+       return '<button type="button" data-line-range="'+r[0]+'" class="'+(days===r[0]?"on":"")+'" aria-pressed="'+(days===r[0])+'">'+r[1]+'</button>';
+     }).join("")+'</div>'+
+     '<div class="seg" role="group" aria-label="Mode">'+
+     [["daily","Per day"],["cum","Running total"]].map(function(r){
+       return '<button type="button" data-line-mode="'+r[0]+'" class="'+(mode===r[0]?"on":"")+'" aria-pressed="'+(mode===r[0])+'">'+r[1]+'</button>';
+     }).join("")+'</div></div>';
+  var selIso=sel.key?sel.key+"T06:30:00.000Z":new Date().toISOString();
+  var ro=lineReadout(sel,mode);
+  h+='<div class="linereadout"><span class="d" id="lineReadWhen">'+esc(ro.when)+'</span>'+
+     '<span><span class="v" id="lineReadVal">'+esc(ro.val)+'</span> '+
+     '<span class="s" id="lineReadSub">'+esc(ro.sub)+'</span></span></div>';
+  /* Honest axes: domain always includes zero; labels are real values. */
+  var vals=series.map(function(p){return mode==="cum"?p.cum:p.net});
+  var vMax=Math.max.apply(null,vals.concat([0]));
+  var vMin=Math.min.apply(null,vals.concat([0]));
+  if(vMax===vMin)vMax=vMin+100;
+  var W=340,H=196,padL=46,padR=10,padT=12,padB=26;
+  var plotW=W-padL-padR,plotH=H-padT-padB;
+  function X(i){return padL+(series.length<=1?plotW/2:i/(series.length-1)*plotW)}
+  function Y(v){return padT+(vMax-v)/(vMax-vMin)*plotH}
+  var pts=series.map(function(p,i){return [X(i),Y(mode==="cum"?p.cum:p.net)]});
+  var zeroY=Y(0);
+  var line=mode==="cum"?stepPath(pts,zeroY):straightPath(pts);
+  var gridVals=vMin<0?[vMax,0,vMin]:[vMax,vMax/2,0];
+  var svg='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="'+(mode==="cum"?"Cumulative":"Daily")+
+    " net spend line, last "+days+" days, total "+esc(fmt(total))+". Selected "+dstr(selIso)+": "+esc(fmt(sel.net))+' that day.">';
+  gridVals.forEach(function(gv){
+    var gy=Y(gv);
+    svg+='<line x1="'+padL+'" y1="'+gy.toFixed(1)+'" x2="'+(W-padR)+'" y2="'+gy.toFixed(1)+'" stroke="'+(gv===0?"#45405f":"#262637")+'" stroke-width="1"/>'+
+         '<text x="'+(padL-6)+'" y="'+(gy+4).toFixed(1)+'" text-anchor="end" fill="#76728c" font-size="10.5">'+esc(fmtShort(gv))+'</text>';
+  });
+  if(mode==="cum"&&pts.length>1)
+    svg+='<path d="'+line+" L"+pts[pts.length-1][0].toFixed(1)+","+zeroY.toFixed(1)+" L"+pts[0][0].toFixed(1)+","+zeroY.toFixed(1)+
+         ' Z" fill="rgba(232,196,118,.12)" stroke="none"/>';
+  svg+='<path d="'+line+'" fill="none" stroke="#e8c476" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>';
+  var below=belowZeroPath(pts,vals,zeroY);
+  if(below)svg+='<path d="'+below+'" fill="none" stroke="#5fd4c4" stroke-width="2.6" stroke-linecap="round"/>';
+  var sx=X(selIdx),sy=Y(mode==="cum"?sel.cum:sel.net);
+  svg+='<line id="lineSelGuide" x1="'+sx.toFixed(1)+'" y1="'+padT+'" x2="'+sx.toFixed(1)+'" y2="'+(H-padB)+'" stroke="rgba(232,196,118,.45)" stroke-width="1" stroke-dasharray="3 3"/>'+
+       '<circle id="lineSelDot" cx="'+sx.toFixed(1)+'" cy="'+sy.toFixed(1)+'" r="5" fill="#0a0a0f" stroke="#e8c476" stroke-width="2.6"/>';
+  [0,Math.floor((series.length-1)/2),series.length-1].forEach(function(i,li){
+    if(!series[i])return;
+    var anchor=li===0?"start":li===2?"end":"middle";
+    svg+='<text x="'+X(i).toFixed(1)+'" y="'+(H-7)+'" text-anchor="'+anchor+'" fill="#76728c" font-size="10.5">'+
+         esc(dstrShort(series[i].key+"T06:30:00.000Z"))+'</text>';
+  });
+  svg+='</svg>';
+  h+='<div class="linewrap" id="lineWrap" data-line-days="'+days+'" data-line-mode="'+mode+
+     '" tabindex="0" role="slider" aria-label="Scrub spend trend" aria-valuetext="'+esc(ro.when+": "+ro.val)+'">'+svg+'</div>';
+  if(!total&&!vals.some(function(v){return v!==0}))
+    h+='<p class="small" style="margin:4px 0 0">No net spend in this range — the line is honestly flat at ₹0.</p>';
+  return h;
+}
+function bindLineChart(){
+  var sec=document.getElementById("lineChart");
+  if(!sec)return;
+  function refresh(){sec.innerHTML=lineChartInner();bindLineChart()}
+  sec.querySelectorAll("[data-line-range]").forEach(function(b){
+    b.onclick=function(){UI.lineRange=+b.dataset.lineRange;refresh()};
+  });
+  sec.querySelectorAll("[data-line-mode]").forEach(function(b){
+    b.onclick=function(){UI.lineMode=b.dataset.lineMode;refresh()};
+  });
+  var wrap=document.getElementById("lineWrap");
+  if(!wrap)return;
+  var days=+wrap.dataset.lineDays||30;
+  var mode=wrap.dataset.lineMode==="cum"?"cum":"daily";
+  var series=dailySeries(days);
+  if(!series.length)return;
+  /* Scrub: whole plot is the hit target, x snaps to the nearest
+     bucket, readout stays fixed above the chart (never under the
+     finger). Updates in place so the drag never loses its target. */
+  function showIdx(idx){
+    idx=Math.max(0,Math.min(series.length-1,idx));
+    var sel=series[idx];
+    UI.lineSel=sel.key;
+    var ro=lineReadout(sel,mode);
+    var wEl=document.getElementById("lineReadWhen"),
+        vEl=document.getElementById("lineReadVal"),
+        sEl=document.getElementById("lineReadSub");
+    if(wEl)wEl.textContent=ro.when;
+    if(vEl)vEl.textContent=ro.val;
+    if(sEl)sEl.textContent=ro.sub;
+    wrap.setAttribute("aria-valuetext",ro.when+": "+ro.val);
+    var vals=series.map(function(p){return mode==="cum"?p.cum:p.net});
+    var vMax=Math.max.apply(null,vals.concat([0]));
+    var vMin=Math.min.apply(null,vals.concat([0]));
+    if(vMax===vMin)vMax=vMin+100;
+    var x=46+(series.length<=1?(340-46-10)/2:idx/(series.length-1)*(340-46-10));
+    var y=12+(vMax-(mode==="cum"?sel.cum:sel.net))/(vMax-vMin)*(196-12-26);
+    var guide=document.getElementById("lineSelGuide"),dot=document.getElementById("lineSelDot");
+    if(guide){guide.setAttribute("x1",x.toFixed(1));guide.setAttribute("x2",x.toFixed(1))}
+    if(dot){dot.setAttribute("cx",x.toFixed(1));dot.setAttribute("cy",y.toFixed(1))}
+  }
+  function idxAt(clientX){
+    var rect=wrap.getBoundingClientRect();
+    var frac=((clientX-rect.left)/rect.width*340-46)/(340-46-10);
+    return Math.round(Math.max(0,Math.min(1,frac))*(series.length-1));
+  }
+  var scrubbing=false;
+  wrap.addEventListener("pointerdown",function(e){
+    scrubbing=true;
+    try{wrap.setPointerCapture(e.pointerId)}catch(err){}
+    showIdx(idxAt(e.clientX));
+  });
+  wrap.addEventListener("pointermove",function(e){
+    if(scrubbing)showIdx(idxAt(e.clientX));
+  });
+  ["pointerup","pointercancel"].forEach(function(ev){
+    wrap.addEventListener(ev,function(){scrubbing=false});
+  });
+  wrap.addEventListener("keydown",function(e){
+    var cur=series.length-1;
+    for(var i=0;i<series.length;i++)if(series[i].key===UI.lineSel)cur=i;
+    if(e.key==="ArrowLeft"){e.preventDefault();showIdx(cur-1)}
+    else if(e.key==="ArrowRight"){e.preventDefault();showIdx(cur+1)}
+  });
+}
+/* Schematic pin plot of spend places: pure SVG scatter from lat/lng,
+   clustered by proximity, pin size by total. No map tiles, works
+   offline — positions are relative. Open in Maps per place for the
+   real map. */
+function placeGroupKey(t){
+  if(!t.place)return "";
+  return t.place.label?t.place.label.toLowerCase()
+    :"pin:"+t.place.lat.toFixed(3)+","+t.place.lng.toFixed(3);
+}
+function placesMapHtml(entries){
+  var pts=entries.filter(function(p){return p.place&&p.place.lat!=null});
+  if(!pts.length)
+    return '<p class="small">Pins appear here once a spend has captured coordinates — place names alone are listed below.</p>';
+  var meanLat=pts.reduce(function(a,p){return a+p.place.lat},0)/pts.length;
+  var cosLat=Math.max(.2,Math.cos(meanLat*Math.PI/180));
+  var raw=pts.map(function(p){return {p:p,x:p.place.lng*cosLat,y:p.place.lat}});
+  var minX=Math.min.apply(null,raw.map(function(r){return r.x}));
+  var maxX=Math.max.apply(null,raw.map(function(r){return r.x}));
+  var minY=Math.min.apply(null,raw.map(function(r){return r.y}));
+  var maxY=Math.max.apply(null,raw.map(function(r){return r.y}));
+  /* Minimum span ~250 m so one pin doesn't claim street precision. */
+  if(maxX-minX<0.0025){var cx=(minX+maxX)/2;minX=cx-0.00125;maxX=cx+0.00125}
+  if(maxY-minY<0.0025){var cy=(minY+maxY)/2;minY=cy-0.00125;maxY=cy+0.00125}
+  var W=340,H=224,pad=36;
+  function PX(x){return pad+(x-minX)/(maxX-minX)*(W-pad*2)}
+  function PY(y){return H-pad-(y-minY)/(maxY-minY)*(H-pad*2)}
+  /* Greedy proximity clustering in plot space, biggest spend first. */
+  var clusters=[];
+  raw.slice().sort(function(a,b){return b.p.total-a.p.total}).forEach(function(r){
+    var px=PX(r.x),py=PY(r.y),hit=null;
+    for(var i=0;i<clusters.length;i++){
+      var c=clusters[i];
+      if(Math.hypot(c.x-px,c.y-py)<40){hit=c;break}
+    }
+    if(!hit){
+      hit={key:r.p.key,x:px,y:py,total:0,count:0,members:[],label:r.p.label,place:r.p.place};
+      clusters.push(hit);
+    }
+    var w=hit.total+r.p.total;
+    hit.x=(hit.x*hit.total+px*r.p.total)/w;
+    hit.y=(hit.y*hit.total+py*r.p.total)/w;
+    hit.total=w;hit.count+=r.p.count;hit.members.push(r.p);
+  });
+  var maxTotal=Math.max.apply(null,clusters.map(function(c){return c.total}).concat([1]));
+  var sel=clusters.filter(function(c){return c.key===UI.placeSel})[0]||clusters[0];
+  var svg='<svg viewBox="0 0 '+W+" "+H+'" role="img" aria-label="Schematic map of '+clusters.length+
+    ' spend place'+(clusters.length>1?"s":"")+'. Biggest: '+esc(sel.label)+", "+esc(fmt(sel.total))+'">';
+  for(var g=1;g<4;g++){
+    svg+='<line x1="'+(W*g/4)+'" y1="10" x2="'+(W*g/4)+'" y2="'+(H-10)+'" stroke="#1e1e2e" stroke-width="1"/>'+
+         '<line x1="10" y1="'+(H*g/4)+'" x2="'+(W-10)+'" y2="'+(H*g/4)+'" stroke="#1e1e2e" stroke-width="1"/>';
+  }
+  svg+='<text x="'+(W-16)+'" y="24" text-anchor="middle" fill="#a8a4ba" font-size="11" font-weight="750">N</text>'+
+       '<path d="M'+(W-16)+' 40 L'+(W-20)+' 30 L'+(W-12)+' 30 Z" fill="#a8a4ba"/>';
+  clusters.forEach(function(c){
+    var r=8+Math.sqrt(c.total/maxTotal)*11;
+    var isSel=c===sel;
+    var label=c.members.length>1?c.label+" +"+(c.members.length-1)+" nearby":c.label;
+    if(label.length>22)label=label.slice(0,21)+"…";
+    var lx=Math.max(46,Math.min(W-46,c.x));
+    svg+='<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+r.toFixed(1)+
+      '" fill="rgba(232,196,118,'+(isSel?".5":".26")+')" stroke="#e8c476" stroke-width="'+(isSel?3:1.8)+'"/>'+
+      '<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="3.2" fill="#e8c476"/>'+
+      '<text x="'+lx.toFixed(1)+'" y="'+(c.y+r+15).toFixed(1)+'" text-anchor="middle" fill="'+(isSel?"#e8c476":"#a8a4ba")+
+      '" font-size="10.5" font-weight="'+(isSel?"750":"600")+'">'+esc(label)+'</text>'+
+      '<circle cx="'+c.x.toFixed(1)+'" cy="'+c.y.toFixed(1)+'" r="'+Math.max(24,r+9).toFixed(1)+
+      '" fill="transparent" data-place-pin="'+esc(c.key)+'" role="button" aria-label="'+esc(label)+": "+esc(fmt(c.total))+
+      ", "+c.count+' spends. Tap to list them." tabindex="0"/>';
+  });
+  svg+='</svg>';
+  var memberKeys={};
+  sel.members.forEach(function(m){memberKeys[m.key]=1});
+  var selTxns=DB.txns.filter(function(t){return memberKeys[placeGroupKey(t)]&&t.type!=="payment"});
+  var selLabel=sel.members.length>1?sel.label+" +"+(sel.members.length-1)+" nearby":sel.label;
+  return '<div class="placemap">'+svg+'</div>'+
+    '<p class="small" style="margin:2px 0 8px">Schematic pin plot — relative positions, no map tiles, works offline. Pin size = total spent. Tap a pin for its spends; Open in Maps for the real map.</p>'+
+    '<div class="row between" style="gap:10px"><div class="grow"><b>'+PIN_ICON+" "+esc(selLabel)+'</b>'+
+    '<div class="small">'+sel.count+' spend'+(sel.count>1?"s":"")+" · "+fmt(sel.total)+' net</div></div>'+
+    '<a class="btn sm" href="'+esc(placeMapsUrl(sel.place))+'" target="_blank" rel="noopener">Open in Maps</a></div>'+
+    selTxns.slice(0,10).map(txnRow).join("")+
+    (selTxns.length>10?'<p class="small">+ '+(selTxns.length-10)+' more — search Timeline by place name.</p>':"");
+}
 function barRows(map,limit,opts){
   opts=opts||{};limit=limit||8;
   var entries=Object.keys(map).map(function(k){return [opts.labels&&opts.labels[k]?opts.labels[k]:k,map[k],k]});
@@ -2014,9 +2560,10 @@ function barRows(map,limit,opts){
 function viewInsights(){
   var d=derived();
   var today=isoDate(new Date().toISOString());
-  if(d.insights&&d.insightsDay===today)return d.insights;
+  var key=today+"|"+UI.lineRange+"|"+UI.lineMode+"|"+UI.lineSel+"|"+UI.placeSel;
+  if(d.insights&&d.insightsDay===key)return d.insights;
   var html=buildInsights();
-  d.insights=html;d.insightsDay=today;
+  d.insights=html;d.insightsDay=key;
   return html;
 }
 function buildInsights(){
@@ -2063,10 +2610,8 @@ function buildInsights(){
        return '<button '+(drill?'data-drill-search="'+esc(drill)+'"':"disabled")+'><span class="sw" style="background:'+catColour(i)+'"></span><span class="nm">'+esc(e[0])+'</span><span class="pc">'+(catTotal?Math.round(e[1]/catTotal*100):0)+'%</span><span class="am">'+fmtShort(e[1])+'</span></button>';
      }).join("")+'</div></div></section>';
 
-  /* --- Daily rhythm --- */
-  var daily=dailyCols(30);
-  h+='<section class="chartcard"><div class="charthead"><span class="t">Daily rhythm</span><span class="v">'+fmt(daily.total)+'</span></div>'+
-     '<div class="chartsub">Net spend each of the last 30 days. Tap a day for its things.</div>'+daily.html+'</section>';
+  /* --- Spend trend line: daily / cumulative, 30d / 90d / 6m --- */
+  h+='<section class="chartcard" id="lineChart">'+lineChartInner()+'</section>';
 
   /* --- Month trend --- */
   var months=[];
@@ -2129,6 +2674,38 @@ function buildInsights(){
   if(Object.keys(byItem).length)h+='<section class="chartcard"><div class="charthead"><span class="t">Top things</span></div><div class="chartsub">All time, by the name you gave it.</div>'+ranked(byItem,6)+'</section>';
   h+='<section class="chartcard"><div class="charthead"><span class="t">Top merchants</span></div><div class="chartsub">All time, net of refunds — the statement’s view, for reference.</div>'+ranked(byMerchant,6)+'</section>';
 
+  /* --- Places: grouped by the label you gave the pin --- */
+  var byPlace={};
+  DB.txns.forEach(function(t){
+    if(!t.place||(!t.place.label&&t.place.lat==null))return;
+    if(t.type==="payment")return;
+    var label=t.place.label||"Pinned place";
+    var key=t.place.label?label.toLowerCase():"pin:"+t.place.lat.toFixed(3)+","+t.place.lng.toFixed(3);
+    var slot=byPlace[key]||(byPlace[key]={key:key,label:label,total:0,count:0,place:t.place});
+    slot.total+=t.type==="refund"?-t.amountPaise:t.amountPaise;
+    slot.count++;
+    if(t.place.lat!=null)slot.place=t.place;
+  });
+  var placeEntries=Object.keys(byPlace).map(function(k){return byPlace[k]})
+    .filter(function(p){return p.total>0}).sort(function(a,b){return b.total-a.total});
+  if(placeEntries.length){
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Places</span><span class="v">'+
+       fmt(placeEntries.reduce(function(a,p){return a+p.total},0))+'</span></div>'+
+       '<div class="chartsub">Where spends happened, by place name. Location saved on this device only — Maps opens only when you tap it.</div>'+
+       placesMapHtml(placeEntries)+
+       '<h3 style="margin:16px 0 4px">All places</h3>'+
+       placeEntries.slice(0,8).map(function(p){
+         return '<div class="rankrow"><span style="color:var(--gold)">'+PIN_ICON+'</span>'+
+           '<button type="button" class="grow" style="background:none;border:none;text-align:left;color:var(--text);padding:0;min-height:44px" data-drill-search="'+esc(p.label.toLowerCase())+'">'+
+           '<span class="nm" style="display:block;font-weight:650;font-size:15px">'+esc(p.label)+'</span>'+
+           '<span class="mt" style="display:block">'+p.count+' spend'+(p.count>1?"s":"")+'</span></button>'+
+           '<span class="am">'+fmt(p.total)+'</span>'+
+           '<a class="btn sm" href="'+esc(placeMapsUrl(p.place))+'" target="_blank" rel="noopener" aria-label="Open '+esc(p.label)+' in Maps">Maps</a></div>';
+       }).join("")+
+       (placeEntries.length>8?'<p class="small">+ '+(placeEntries.length-8)+' more places — search Timeline by place name.</p>':"")+
+       '</section>';
+  }
+
   /* --- Cards: utilisation + which card carries what --- */
   if(DB.cards.length){
     h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div><div class="chartsub">Net spend per card, and how much of it is explained.</div>';
@@ -2171,9 +2748,462 @@ function buildInsights(){
   return h;
 }
 
+/* ---------- app lock: PIN (PBKDF2) + Face ID shortcut (WebAuthn) ----------
+   Honest scope: the lock hides WhatFor behind a PIN / Face ID. It does
+   NOT encrypt spends — local storage stays readable to anyone with the
+   unlocked phone and browser data. Settings copy says so plainly.
+   Face ID is a device-gated unlock shortcut: WebAuthn platform
+   authenticator with userVerification required, no server to verify a
+   signature against. The PIN is always the fallback and the authority
+   for changing or disabling the lock. */
+var PIN_ITERATIONS=600000; /* OWASP PBKDF2-HMAC-SHA256 */
+var LOCK_AFTER_MS=60000;   /* background longer than this re-locks */
+function b64FromBytes(bytes){
+  var s="";bytes.forEach(function(b){s+=String.fromCharCode(b)});
+  return btoa(s);
+}
+function bytesFromB64(b64){
+  var s=atob(b64),out=new Uint8Array(s.length);
+  for(var i=0;i<s.length;i++)out[i]=s.charCodeAt(i);
+  return out;
+}
+function b64UrlFromBytes(bytes){return b64FromBytes(bytes).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
+function bytesFromB64Url(v){
+  var b64=String(v).replace(/-/g,"+").replace(/_/g,"/");
+  while(b64.length%4)b64+="=";
+  return bytesFromB64(b64);
+}
+function loadLockRecord(){
+  try{
+    var r=JSON.parse(localStorage.getItem(LOCK_KEY)||"null");
+    if(r&&r.v===1&&isStr(r.salt)&&isStr(r.hash)&&isNum(r.iter)&&r.iter>=10000&&
+       isNum(r.pinLen)&&r.pinLen>=4&&r.pinLen<=6)return r;
+  }catch(e){}
+  return null;
+}
+function saveLockRecord(){
+  try{
+    if(LOCK.record)localStorage.setItem(LOCK_KEY,JSON.stringify(LOCK.record));
+    else localStorage.removeItem(LOCK_KEY);
+    return true;
+  }catch(e){return false}
+}
+LOCK={record:loadLockRecord(),locked:false,hiddenAt:0,pendingPop:"",pendingToast:null,
+      pendingCapture:false,pad:null,faceAbort:null,faceBusy:false,countTimer:null};
+function lockEnabled(){return !!(LOCK&&LOCK.record&&LOCK.record.hash)}
+function lockCryptoOk(){return !!(window.crypto&&crypto.subtle&&crypto.getRandomValues)}
+function derivePin(pin,salt,iter){
+  return crypto.subtle.importKey("raw",new TextEncoder().encode(pin),"PBKDF2",false,["deriveBits"])
+    .then(function(key){
+      return crypto.subtle.deriveBits({name:"PBKDF2",salt:salt,iterations:iter,hash:"SHA-256"},key,256);
+    }).then(function(bits){return new Uint8Array(bits)});
+}
+function makePinRecord(pin,keepCredId){
+  var salt=new Uint8Array(16);crypto.getRandomValues(salt);
+  return derivePin(pin,salt,PIN_ITERATIONS).then(function(hash){
+    return {v:1,salt:b64FromBytes(salt),hash:b64FromBytes(hash),iter:PIN_ITERATIONS,
+            pinLen:pin.length,credId:keepCredId||null,fails:0,lockUntil:0};
+  });
+}
+function pinDelayMs(fails){
+  if(fails<3)return 0;
+  if(fails===3)return 5000;
+  if(fails===4)return 15000;
+  if(fails===5)return 30000;
+  return 60000;
+}
+/* Shared by unlock and Settings verify, so the rate limit cannot be
+   dodged by switching screens. Fails persist across reloads. */
+function checkPinAttempt(pin){
+  var r=LOCK.record;
+  if(!r)return Promise.resolve({ok:false,waitMs:0});
+  var now=Date.now();
+  if(r.lockUntil&&r.lockUntil>now)return Promise.resolve({ok:false,waitMs:r.lockUntil-now,limited:true});
+  if(!lockCryptoOk())return Promise.resolve({ok:false,waitMs:0,noCrypto:true});
+  return derivePin(pin,bytesFromB64(r.salt),r.iter).then(function(hash){
+    var want=bytesFromB64(r.hash),diff=hash.length^want.length;
+    for(var i=0;i<Math.min(hash.length,want.length);i++)diff|=hash[i]^want[i];
+    if(diff===0){
+      r.fails=0;r.lockUntil=0;saveLockRecord();
+      return {ok:true,waitMs:0};
+    }
+    r.fails=(r.fails||0)+1;
+    var delay=pinDelayMs(r.fails);
+    r.lockUntil=delay?Date.now()+delay:0;
+    saveLockRecord();
+    return {ok:false,waitMs:delay,fails:r.fails};
+  });
+}
+var FACE_ICON='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 10h.01M15 10h.01M12 9v3.5h-1M9.5 16.5c.8.7 1.6 1 2.5 1s1.7-.3 2.5-1"/></svg>';
+var LOCK_ICON='<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="9.5" rx="2.4"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><circle cx="12" cy="15.2" r="1.6" fill="currentColor" stroke="none"/></svg>';
+function pinPadHTML(compact){
+  var keys="";
+  for(var n=1;n<=9;n++)keys+='<button type="button" class="pinkey" data-pin-key="'+n+'" aria-label="'+n+'">'+n+'</button>';
+  keys+='<span aria-hidden="true"></span>'+
+        '<button type="button" class="pinkey" data-pin-key="0" aria-label="0">0</button>'+
+        '<button type="button" class="pinkey util" data-pin-del="1" aria-label="Delete last digit"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z"/><path d="m12 9.5 5 5M17 9.5l-5 5"/></svg></button>';
+  return '<div class="pinpad'+(compact?" compact":"")+'"><div class="pindots" aria-hidden="true"></div>'+
+         '<div class="pinkeys">'+keys+'</div></div>';
+}
+function mountPinPad(root,opts){
+  opts=opts||{};
+  var entry="",disabled=false;
+  var dots=root.querySelector(".pindots");
+  var total=opts.exactLen||6;
+  function paint(){
+    var h="";
+    for(var i=0;i<total;i++)h+='<i class="'+(i<entry.length?"on":"")+'"></i>';
+    dots.innerHTML=h;
+    root.querySelectorAll(".pinkey").forEach(function(b){b.disabled=disabled});
+    if(opts.onChange)opts.onChange(entry,ctl);
+  }
+  var ctl={
+    value:function(){return entry},
+    clear:function(){entry="";paint()},
+    setDisabled:function(v){disabled=!!v;paint()},
+    shake:function(){dots.classList.remove("shake");void dots.offsetWidth;dots.classList.add("shake")},
+    press:function(d){
+      if(disabled||entry.length>=(opts.exactLen||opts.maxLen||6))return;
+      entry+=d;paint();
+      if(opts.exactLen&&entry.length===opts.exactLen&&opts.onSubmit)opts.onSubmit(entry,ctl);
+    },
+    del:function(){if(disabled)return;entry=entry.slice(0,-1);paint()}
+  };
+  root.querySelectorAll("[data-pin-key]").forEach(function(b){
+    b.onclick=function(){ctl.press(b.dataset.pinKey)};
+  });
+  var del=root.querySelector("[data-pin-del]");
+  if(del)del.onclick=function(){ctl.del()};
+  paint();
+  return ctl;
+}
+/* ----- Face ID via WebAuthn platform authenticator ----- */
+function faceAvailable(){
+  if(!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create))return Promise.resolve(false);
+  if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+    return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false});
+  return Promise.resolve(true);
+}
+function enrollFaceId(){
+  return faceAvailable().then(function(ok){
+    if(!ok)throw new Error("Face ID isn't available in this browser on this phone — your PIN still works.");
+    var challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
+    var userId=new Uint8Array(16);crypto.getRandomValues(userId);
+    return navigator.credentials.create({publicKey:{
+      challenge:challenge,
+      rp:{name:"WhatFor"},
+      user:{id:userId,name:"whatfor",displayName:"WhatFor"},
+      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
+      attestation:"none",timeout:60000
+    }});
+  }).then(function(cred){
+    if(!cred||!cred.rawId)throw new Error("Face ID setup didn't finish — your PIN still works.");
+    LOCK.record.credId=b64UrlFromBytes(new Uint8Array(cred.rawId));
+    if(!saveLockRecord())throw new Error("Couldn't save Face ID on this phone — your PIN still works.");
+    return true;
+  });
+}
+function tryFaceUnlock(auto){
+  if(!LOCK.locked||!LOCK.record||!LOCK.record.credId||LOCK.faceBusy)return;
+  if(!(navigator.credentials&&navigator.credentials.get)){
+    if(!auto)lockStatus("Face ID isn't available here — use your PIN.",true);
+    return;
+  }
+  LOCK.faceBusy=true;
+  var challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
+  var opts={publicKey:{
+    challenge:challenge,
+    allowCredentials:[{type:"public-key",id:bytesFromB64Url(LOCK.record.credId)}],
+    userVerification:"required",timeout:60000
+  }};
+  if(window.AbortController){LOCK.faceAbort=new AbortController();opts.signal=LOCK.faceAbort.signal}
+  navigator.credentials.get(opts).then(function(assertion){
+    LOCK.faceBusy=false;LOCK.faceAbort=null;
+    if(!assertion||!LOCK.locked)return;
+    LOCK.record.fails=0;LOCK.record.lockUntil=0;saveLockRecord();
+    disengageLock();
+  }).catch(function(){
+    LOCK.faceBusy=false;LOCK.faceAbort=null;
+    if(!auto&&LOCK.locked)lockStatus("Face ID didn't work — use your PIN.",true);
+  });
+}
+/* ----- lock screen ----- */
+function lockStatus(msg,err){
+  var el=document.getElementById("lockStatus");
+  if(el){el.textContent=msg||"";el.className="lockstatus"+(err?" err":"")}
+}
+function renderLockNote(){
+  var el=document.getElementById("lockNote");
+  if(!el)return;
+  if(LOCK&&LOCK.pendingCapture){
+    el.textContent="A spend was captured while locked. Unlock to name it — nothing was lost.";
+    el.style.display="";
+  }else el.style.display="none";
+}
+function queueLockedOutcome(outcome){
+  if(!outcome)return;
+  if(outcome.kind==="pop")LOCK.pendingPop=outcome.id;
+  if(outcome.msg)LOCK.pendingToast={msg:outcome.msg};
+  LOCK.pendingCapture=true;
+  renderLockNote();
+}
+function updateLockCountdown(){
+  var r=LOCK.record;
+  if(!LOCK.locked||!r)return;
+  var wait=(r.lockUntil||0)-Date.now();
+  if(wait>0){
+    if(LOCK.pad)LOCK.pad.setDisabled(true);
+    lockStatus("Too many wrong PINs — try again in "+Math.ceil(wait/1000)+"s.",true);
+  }else{
+    if(LOCK.countTimer){clearInterval(LOCK.countTimer);LOCK.countTimer=null}
+    if(LOCK.pad)LOCK.pad.setDisabled(false);
+    lockStatus("");
+  }
+}
+function renderLockScreen(){
+  var r=LOCK.record;if(!r)return;
+  var overlay=document.getElementById("lockScreen");
+  overlay.innerHTML='<div class="lockin">'+
+    '<div class="lockmark">'+(r.credId?FACE_ICON.replace('width="22" height="22"','width="32" height="32"'):LOCK_ICON)+'</div>'+
+    '<h1>WhatFor is locked</h1>'+
+    '<p class="locksub">'+(r.credId?"Use Face ID, or enter your PIN.":"Enter your PIN to see your spends.")+'</p>'+
+    '<div class="locknote" id="lockNote" style="display:none"></div>'+
+    (r.credId?'<button type="button" class="facebtn" id="lockFaceBtn">'+FACE_ICON+'Use Face ID</button>':"")+
+    '<div class="lockstatus" id="lockStatus" role="status" aria-live="polite"></div>'+
+    pinPadHTML(false)+
+    '<button type="button" class="lockforgot" id="lockForgot">Forgot PIN?</button>'+
+    '</div>';
+  LOCK.pad=mountPinPad(overlay.querySelector(".pinpad"),{
+    exactLen:r.pinLen,
+    onChange:function(entry){if(entry.length&&LOCK.faceAbort){try{LOCK.faceAbort.abort()}catch(e){}}},
+    onSubmit:function(pin,ctl){
+      ctl.setDisabled(true);lockStatus("Checking…");
+      checkPinAttempt(pin).then(function(res){
+        if(res.ok){disengageLock();return}
+        ctl.clear();ctl.shake();
+        if(res.noCrypto){lockStatus("This browser can't verify PINs here. Open WhatFor in Safari.",true);return}
+        if(res.waitMs>0){
+          updateLockCountdown();
+          if(!LOCK.countTimer)LOCK.countTimer=setInterval(updateLockCountdown,500);
+        }else{
+          ctl.setDisabled(false);
+          lockStatus("Wrong PIN — try again.",true);
+        }
+      });
+    }
+  });
+  var faceBtn=document.getElementById("lockFaceBtn");
+  if(faceBtn)faceBtn.onclick=function(){tryFaceUnlock(false)};
+  document.getElementById("lockForgot").onclick=function(){
+    lockStatus("There's no PIN recovery — that's the point of a lock. If it's truly gone, clearing this site's data in Safari removes the lock and your spends with it. An exported backup is the way back.",true);
+  };
+  renderLockNote();
+  updateLockCountdown();
+  if(LOCK.record.lockUntil&&LOCK.record.lockUntil>Date.now()&&!LOCK.countTimer)
+    LOCK.countTimer=setInterval(updateLockCountdown,500);
+}
+function setAppInert(v){
+  ["app","tabs","fab","scrim","toast"].forEach(function(id){
+    var el=document.getElementById(id);if(!el)return;
+    if("inert" in el)el.inert=!!v;
+    if(v)el.setAttribute("aria-hidden","true");else el.removeAttribute("aria-hidden");
+  });
+}
+function engageLock(reason){
+  if(!lockEnabled())return;
+  LOCK.locked=true;
+  document.body.classList.add("locked");
+  document.body.classList.remove("privacy");
+  setAppInert(true);
+  renderLockScreen();
+  document.getElementById("lockScreen").classList.add("open");
+  /* Face ID sheet on cold open / return — never right after "Lock now",
+     where it would instantly undo the tap. PIN pad stays underneath. */
+  if(reason!=="manual"&&LOCK.record.credId&&document.visibilityState==="visible")
+    setTimeout(function(){tryFaceUnlock(true)},450);
+}
+function disengageLock(){
+  if(LOCK.faceAbort){try{LOCK.faceAbort.abort()}catch(e){}LOCK.faceAbort=null}
+  LOCK.faceBusy=false;
+  if(LOCK.countTimer){clearInterval(LOCK.countTimer);LOCK.countTimer=null}
+  LOCK.locked=false;
+  document.body.classList.remove("locked");
+  document.body.classList.remove("privacy");
+  document.getElementById("lockScreen").classList.remove("open");
+  setAppInert(false);
+  var pop=LOCK.pendingPop,t=LOCK.pendingToast;
+  LOCK.pendingPop="";LOCK.pendingToast=null;LOCK.pendingCapture=false;
+  render();
+  if(pop&&txnById(pop))openPop(pop);
+  if(t)toast(t.msg,t.actionLabel,t.actionFn);
+}
+/* Privacy cover the moment WhatFor leaves the front (app-switcher
+   snapshot shows the lock, not amounts); full re-lock after 1 minute. */
+function onAppHidden(){
+  if(!lockEnabled())return;
+  LOCK.hiddenAt=Date.now();
+  if(!LOCK.locked){
+    document.body.classList.add("privacy");
+    if(!document.getElementById("lockScreen").innerHTML)renderLockScreen();
+    document.getElementById("lockScreen").classList.add("open");
+  }
+}
+function onAppVisible(){
+  if(!lockEnabled())return;
+  var away=LOCK.hiddenAt?Date.now()-LOCK.hiddenAt:0;
+  LOCK.hiddenAt=0;
+  if(LOCK.locked){
+    if(away>1000&&LOCK.record.credId&&document.visibilityState==="visible")
+      setTimeout(function(){tryFaceUnlock(true)},450);
+    return;
+  }
+  if(away>LOCK_AFTER_MS){engageLock("foreground");return}
+  document.body.classList.remove("privacy");
+  document.getElementById("lockScreen").classList.remove("open");
+}
+document.addEventListener("keydown",function(e){
+  if(!LOCK||!LOCK.locked||!LOCK.pad)return;
+  if(/^[0-9]$/.test(e.key)){e.preventDefault();LOCK.pad.press(e.key)}
+  else if(e.key==="Backspace"){e.preventDefault();LOCK.pad.del()}
+});
+/* ----- Settings: toggle, setup, change, disable ----- */
+function lockSettingsHtml(){
+  var h='<h3>App lock</h3>';
+  if(!lockCryptoOk())
+    return h+'<p class="small">PIN lock needs a secure browser context (Safari over https). It isn’t available in this copy.</p>';
+  if(!lockEnabled()){
+    return h+'<div class="lockrow"><div class="grow"><div class="t">Lock WhatFor</div>'+
+      '<div class="s">PIN on open and after 1 minute in the background. Face ID optional.</div></div>'+
+      '<button type="button" class="switchbtn" id="lockToggle" role="switch" aria-checked="false" aria-label="Lock WhatFor"><i></i></button></div>'+
+      '<p class="small">The lock hides WhatFor — it does not encrypt your spends. Anyone with your unlocked phone and browser data could still read them.</p>';
+  }
+  var hasFace=!!LOCK.record.credId;
+  h+='<div class="lockrow"><div class="grow"><div class="t">Lock WhatFor</div>'+
+    '<div class="s">On — locks on open and after 1 minute in the background. SMS spends still capture while locked; the pop waits until you unlock.</div></div>'+
+    '<button type="button" class="switchbtn" id="lockToggle" role="switch" aria-checked="true" aria-label="Lock WhatFor"><i></i></button></div>';
+  h+='<div class="lockrow"><div class="grow"><div class="t">Face ID</div>'+
+    '<div class="s">'+(hasFace?"On for this copy of WhatFor on this phone. PIN always works too.":"Off — unlock with Face ID instead of typing your PIN.")+'</div></div>'+
+    (hasFace?'<button type="button" class="btn sm" id="lockFaceRemove">Remove</button>'
+            :'<button type="button" class="btn sm" id="lockFaceAdd">Add Face ID</button>')+'</div>';
+  h+='<div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="lockChangePin">Change PIN</button>'+
+     '<button type="button" class="btn" id="lockNow">Lock now</button></div>';
+  h+='<p class="small" style="margin-top:10px">Honest limits: the lock hides WhatFor — it does not encrypt your spends, and there is no PIN recovery. Your PIN and Face ID never leave this phone and aren’t in backups; importing a backup doesn’t change the lock.</p>';
+  return h;
+}
+function bindLockSettings(){
+  var t=document.getElementById("lockToggle");
+  if(t)t.onclick=function(){openPinFlow(lockEnabled()?"disable":"create")};
+  var ch=document.getElementById("lockChangePin");
+  if(ch)ch.onclick=function(){openPinFlow("change")};
+  var now=document.getElementById("lockNow");
+  if(now)now.onclick=function(){closeSheet(true);engageLock("manual")};
+  var add=document.getElementById("lockFaceAdd");
+  if(add)add.onclick=function(){
+    add.disabled=true;add.textContent="Waiting for Face ID…";
+    enrollFaceId().then(function(){openSettings();toast("Face ID on ✓ — PIN still works too")},
+      function(err){add.disabled=false;add.textContent="Add Face ID";toast(err.message||"Face ID setup didn't finish")});
+  };
+  var rem=document.getElementById("lockFaceRemove");
+  if(rem)rem.onclick=function(){
+    LOCK.record.credId=null;saveLockRecord();openSettings();toast("Face ID removed — PIN unlock stays on");
+  };
+}
+function openPinFlow(mode){
+  function finish(msg){
+    closeSheet(true);render();openSettings();if(msg)toast(msg);
+  }
+  function statusEl(){return document.getElementById("pinFlowStatus")}
+  function setStatus(msg){var el=statusEl();if(el)el.textContent=msg||""}
+  function stepVerify(next,title,sub){
+    openSheet('<h2 style="margin-top:2px">'+title+'</h2><p class="sub">'+sub+'</p>'+
+      '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+pinPadHTML(true));
+    var pad=mountPinPad(document.querySelector("#sheet .pinpad"),{
+      exactLen:LOCK.record.pinLen,
+      onSubmit:function(pin,ctl){
+        ctl.setDisabled(true);setStatus("Checking…");
+        checkPinAttempt(pin).then(function(res){
+          if(res.ok){next();return}
+          ctl.clear();ctl.shake();
+          if(res.waitMs>0){
+            setStatus("Too many wrong PINs — wait "+Math.ceil(res.waitMs/1000)+"s, then reopen this.");
+          }else{ctl.setDisabled(false);setStatus("Wrong PIN — try again.")}
+        });
+      }
+    });
+    return pad;
+  }
+  function stepCreate(errMsg){
+    openSheet('<h2 style="margin-top:2px">'+(mode==="change"?"Choose a new PIN":"Create your PIN")+'</h2>'+
+      '<p class="sub">4–6 digits. You’ll enter it when WhatFor opens and after a minute in the background. There’s no recovery if you forget it.</p>'+
+      '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite">'+esc(errMsg||"")+'</div>'+
+      pinPadHTML(true)+
+      '<button type="button" class="btn primary block" id="pinContinue" disabled>Continue</button>'+
+      '<button type="button" class="btn ghost block" id="pinCancel">Cancel</button>');
+    var pad=mountPinPad(document.querySelector("#sheet .pinpad"),{
+      maxLen:6,
+      onChange:function(entry){
+        var b=document.getElementById("pinContinue");
+        if(b)b.disabled=entry.length<4;
+      }
+    });
+    document.getElementById("pinContinue").onclick=function(){stepConfirm(pad.value())};
+    document.getElementById("pinCancel").onclick=function(){openSettings()};
+  }
+  function stepConfirm(firstPin){
+    openSheet('<h2 style="margin-top:2px">Enter it again</h2><p class="sub">Same PIN once more, so a typo can’t lock you out.</p>'+
+      '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+pinPadHTML(true)+
+      '<button type="button" class="btn ghost block" id="pinCancel">Cancel</button>');
+    document.getElementById("pinCancel").onclick=function(){openSettings()};
+    mountPinPad(document.querySelector("#sheet .pinpad"),{
+      exactLen:firstPin.length,
+      onSubmit:function(pin,ctl){
+        if(pin!==firstPin){stepCreate("Those PINs didn’t match — start again.");return}
+        ctl.setDisabled(true);setStatus("Saving…");
+        var keepCred=mode==="change"&&LOCK.record?LOCK.record.credId:null;
+        makePinRecord(pin,keepCred).then(function(rec){
+          LOCK.record=rec;
+          if(!saveLockRecord()){setStatus("Couldn’t save the lock on this phone — storage is full or blocked.");ctl.setDisabled(false);return}
+          renderWidget();
+          if(mode==="create"){
+            faceAvailable().then(function(ok){
+              if(ok&&!LOCK.record.credId)stepFaceOffer();
+              else finish("Lock on ✓ — PIN set");
+            });
+          }else finish("PIN changed ✓");
+        });
+      }
+    });
+  }
+  function stepFaceOffer(){
+    openSheet('<h2 style="margin-top:2px">Unlock with Face ID?</h2>'+
+      '<p class="sub">Face ID becomes the fast way in; your PIN always works as fallback. It’s tied to this copy of WhatFor on this phone.</p>'+
+      '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+
+      '<button type="button" class="btn primary block" id="pinFaceEnable">'+FACE_ICON+' Enable Face ID</button>'+
+      '<button type="button" class="btn ghost block" id="pinFaceSkip">Not now — PIN only</button>');
+    document.getElementById("pinFaceSkip").onclick=function(){finish("Lock on ✓ — PIN set")};
+    document.getElementById("pinFaceEnable").onclick=function(){
+      this.disabled=true;this.textContent="Waiting for Face ID…";
+      enrollFaceId().then(function(){finish("Lock on ✓ — Face ID ready, PIN as fallback")},
+        function(err){
+          var b=document.getElementById("pinFaceEnable");
+          if(b){b.disabled=false;b.innerHTML=FACE_ICON+" Enable Face ID"}
+          setStatus(err.message||"Face ID setup didn't finish — PIN lock is already on.");
+        });
+    };
+  }
+  if(mode==="create")stepCreate("");
+  else if(mode==="change")stepVerify(function(){stepCreate("")},"Current PIN","Enter your current PIN to change it.");
+  else if(mode==="disable")stepVerify(function(){
+    LOCK.record=null;saveLockRecord();renderWidget();
+    finish("Lock off — WhatFor opens without a PIN");
+  },"Current PIN","Enter your current PIN to turn the lock off.");
+}
+
 /* ---------- sheets ---------- */
 var SHEET={returnFocus:null,dirty:false,onClose:null};
 function openSheet(html,opts){
+  if(LOCK&&LOCK.locked)return; /* no panel may open behind / over the lock */
   opts=opts||{};
   var sheet=document.getElementById("sheet");
   if(!document.getElementById("scrim").classList.contains("open"))SHEET.returnFocus=document.activeElement;
@@ -2299,6 +3329,7 @@ function requestCloseSheet(fromDrag){
   closeSheet(true);
 }
 document.addEventListener("keydown",function(e){
+  if(LOCK&&LOCK.locked)return; /* lock screen owns the keyboard */
   var scrim=document.getElementById("scrim");
   if(!scrim.classList.contains("open"))return;
   if(e.key==="Escape"){e.preventDefault();requestCloseSheet()}
@@ -2346,11 +3377,19 @@ function tagSuggestions(){
   return out.slice(0,10);
 }
 function openPop(txnId){
+  if(LOCK&&LOCK.locked){LOCK.pendingPop=txnId;LOCK.pendingCapture=true;renderLockNote();return}
   var t=txnById(txnId);if(!t)return;
   var draft=UI.popDrafts[txnId]||null;
   var itemSum0=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
   POP={txnId:txnId,saved:false,catManual:!!(draft&&draft.catManual),
     split:draft?draft.split:((t.items&&t.items.length>1)||(t.items&&t.items.length===1&&itemSum0!==t.amountPaise)),
+    place:(draft&&draft.place)?JSON.parse(JSON.stringify(draft.place)):(t.place?JSON.parse(JSON.stringify(t.place)):null),
+    /* Save-with-location defaults ON (Settings can turn the default
+       off). Editing an old spend defaults OFF unless it already has a
+       place — today's sofa is not where last month's spend happened. */
+    saveLoc:(draft&&typeof draft.saveLoc==="boolean")?draft.saveLoc:
+      (!!t.place||(DB.flags.locationByDefault!==false&&Date.now()-new Date(t.date).getTime()<2*3600000)),
+    placeStatus:"",
     cat:(draft&&draft.cat)||(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,"")};
   var c=cardById(t.cardId);
   var chips=smartChips(t);
@@ -2369,6 +3408,7 @@ function openPop(txnId){
      '<p class="small" id="splitRemain" style="margin-top:8px"></p></div>';
   h+='<button class="btn sm ghost" id="toggleSplit" style="margin-top:10px">'+(POP.split?"← One thing instead":"It was a few things — split it")+'</button>';
   h+='<label class="f">Category</label><div class="chips" id="catChips">'+CATEGORIES.map(function(cat){return '<button class="chip'+(cat===POP.cat?" on":"")+'" data-cat="'+esc(cat)+'">'+esc(cat)+'</button>'}).join("")+'</div>';
+  h+='<div id="popPlace"></div>';
   var personField='<label class="f">Who was it for?</label><input type="text" id="popPerson" list="personList" placeholder="e.g. Maa, myself, office" value="'+esc(draft?draft.person:(t.person||""))+'">'+
      '<datalist id="personList">'+personSuggestions().map(function(n){return '<option value="'+esc(n)+'">'}).join("")+'</datalist>';
   if(upi)h+=personField;
@@ -2456,11 +3496,82 @@ function openPop(txnId){
     if(cur.map(function(x){return x.toLowerCase()}).indexOf(b.dataset.tagpick.toLowerCase())<0)cur.push(b.dataset.tagpick);
     el.value=cur.join(", ");SHEET.dirty=true;
   }});
+  /* Location pin: visible "Save with location" toggle, ON by default
+     (Settings can change the default). Tapping Save captures in the
+     background — it never blocks or fails the save. First Save is
+     when iOS asks permission. Coords + label live only on this
+     phone, on this transaction. */
+  function currentPlaceLabel(){
+    var el=document.getElementById("popPlaceLabel");
+    return el?el.value.trim():(POP.place?POP.place.label||"":"");
+  }
+  function paintPlace(focusLabel){
+    var box=document.getElementById("popPlace");if(!box)return;
+    var toggleRow='<div class="lockrow" style="padding:10px 2px 2px"><div class="grow">'+
+      '<div class="t" style="font-size:15px">'+PIN_ICON+' Save with location</div>'+
+      '<div class="s">'+(POP.saveLoc
+        ?"Captured when you tap Save — iOS may ask permission the first time. Location saved on this device only."
+        :"Off for this spend — nothing will be captured.")+'</div></div>'+
+      '<button type="button" class="switchbtn" id="popLocToggle" role="switch" aria-checked="'+POP.saveLoc+'" aria-label="Save with location"><i></i></button></div>';
+    if(!POP.saveLoc){
+      box.innerHTML=toggleRow;
+      document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;SHEET.dirty=true;paintPlace(true)};
+      return;
+    }
+    var p=POP.place||{label:"",lat:null,lng:null,accuracy:null,at:""};
+    box.innerHTML=toggleRow+'<div class="placepanel" style="margin-top:6px">'+
+      '<label class="f" for="popPlaceLabel">Place name</label>'+
+      '<input type="text" id="popPlaceLabel" placeholder="e.g. Pantaloons Koramangala" value="'+esc(p.label||"")+'" autocomplete="off">'+
+      (p.lat!=null?'<p class="coords" style="margin:8px 0 0">'+p.lat.toFixed(4)+", "+p.lng.toFixed(4)+
+        (p.accuracy!=null?" · ±"+Math.round(p.accuracy)+" m":"")+'</p>':"")+
+      '<p class="small" id="placeStatus" role="status" aria-live="polite" style="margin:8px 0 0">'+esc(POP.placeStatus||"")+'</p>'+
+      '<div class="grid2" style="margin-top:10px">'+
+      '<button type="button" class="btn sm" id="popCapturePlace">'+(p.lat!=null?"Update location now":"Pin location now")+'</button>'+
+      '<button type="button" class="btn sm ghost danger" id="popRemovePlace">Remove place</button></div></div>';
+    document.getElementById("popPlaceLabel").addEventListener("input",function(){
+      if(!POP.place)POP.place={label:"",lat:null,lng:null,accuracy:null,at:""};
+      POP.place.label=this.value.trim();SHEET.dirty=true;
+    });
+    document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=false;SHEET.dirty=true;paintPlace(false)};
+    document.getElementById("popCapturePlace").onclick=capturePlace;
+    document.getElementById("popRemovePlace").onclick=function(){
+      POP.place=null;POP.saveLoc=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
+    };
+    if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus()}
+  }
+  function capturePlace(){
+    if(!navigator.geolocation){
+      POP.placeStatus="This browser can't share location — a place name alone still works.";
+      paintPlace(true);return;
+    }
+    POP.placeStatus="Asking iOS for your location…";
+    DB.flags.locationPrimerDone=true; /* explicit tap: primer served its purpose */
+    paintPlace(false);
+    navigator.geolocation.getCurrentPosition(function(pos){
+      POP.place={label:currentPlaceLabel(),
+        lat:Math.round(pos.coords.latitude*1e4)/1e4,
+        lng:Math.round(pos.coords.longitude*1e4)/1e4,
+        accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
+        at:new Date(pos.timestamp||Date.now()).toISOString()};
+      POP.placeStatus="Pinned ✓"+(POP.place.accuracy!=null?" (±"+POP.place.accuracy+" m)":"")+" — name the place if you like, then Save.";
+      SHEET.dirty=true;
+      paintPlace(true);
+    },function(err){
+      POP.placeStatus=err&&err.code===1
+        ?"Location permission is off for Safari — no pin captured. A place name alone still works, or allow location in iOS Settings → Privacy → Location Services → Safari."
+        :"Couldn't get a location fix just now — try again, or just name the place.";
+      paintPlace(true);
+    },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+  }
+  paintPlace(false);
   var nameInput=document.getElementById("popName");
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
   setTimeout(function(){if(!POP.split)nameInput.focus()},350);
   POP.saveDraft=function(){
-    UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,name:document.getElementById("popName").value,
+    UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
+      place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
+      saveLoc:POP.saveLoc,
+      name:document.getElementById("popName").value,
       person:document.getElementById("popPerson").value,tags:document.getElementById("popTags").value,
       rows:[].slice.call(rows.querySelectorAll(".splitrow")).map(function(r){
         return {name:r.querySelector(".sp-name").value,amtPaise:parseAmt(r.querySelector(".sp-amt").value)||0,
@@ -2490,15 +3601,54 @@ function openPop(txnId){
     var retV=document.getElementById("popReturn").value||"",warV=document.getElementById("popWarranty").value||"";
     if(!validDateStr(retV)||!validDateStr(warV)){toast("That return/warranty date isn’t a real date");return}
     if(POP.split&&items.length&&!items[0].returnBy){items[0].returnBy=retV;items[0].warrantyTill=warV}
-    t.items=items;
-    t.person=document.getElementById("popPerson").value.trim();
-    t.tags=document.getElementById("popTags").value.split(",").map(function(s){return s.trim()}).filter(Boolean);
-    delete UI.popDrafts[t.id];
-    POP.saved=true;
-    SHEET.dirty=false;
-    if(save())toast("✓ "+items.map(function(i){return i.name}).join(" · ")+" — remembered");
-    closeSheet(true);
-    render();
+    var personText=document.getElementById("popPerson").value.trim();
+    var tagsText=document.getElementById("popTags").value.split(",").map(function(s){return s.trim()}).filter(Boolean);
+    var placeLabelText=currentPlaceLabel();
+    var hasCoords=!!(POP.place&&POP.place.lat!=null);
+    function finishSave(wantLoc){
+      t.items=items;
+      t.person=personText;
+      t.tags=tagsText;
+      if(!wantLoc)t.place=null;
+      else if(hasCoords)t.place={label:placeLabelText,lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at};
+      else t.place=placeLabelText?{label:placeLabelText,lat:null,lng:null,accuracy:null,at:""}:null;
+      delete UI.popDrafts[t.id];
+      POP.saved=true;
+      SHEET.dirty=false;
+      if(save())toast("✓ "+items.map(function(i){return i.name}).join(" · ")+" — remembered");
+      closeSheet(true);
+      render();
+      /* Entry persists first; coords attach async in the background.
+         Never blocks or fails the save. */
+      if(wantLoc&&!hasCoords)backgroundCapturePlace(t.id,placeLabelText);
+    }
+    /* First Save with location on: primer before the native prompt,
+       because an iOS denial is near-permanent. Soft-no saves without
+       location and preserves the prompt for a later spend. */
+    if(POP.saveLoc&&!hasCoords&&!DB.flags.locationPrimerDone){
+      POP.saveDraft();
+      openSheet('<div class="lockmark" style="margin:8px auto 14px">'+PIN_ICON.replace('width="15" height="15"','width="30" height="30"')+'</div>'+
+        '<h2 class="plain" style="text-align:center;font-size:24px;margin:0 0 8px">Remember where you spent this?</h2>'+
+        '<p class="sub" style="text-align:center">WhatFor pins where you are when you tap Save, so this spend remembers the place — “Pantaloons”, not just “Amazon”.</p>'+
+        '<div class="card flat" style="margin:16px 0"><div class="kv"><span>Where it lives</span><b>On this phone only</b></div>'+
+        '<div class="kv"><span>When</span><b>Only when you tap Save</b></div>'+
+        '<div class="kv" style="border:none"><span>Background tracking</span><b>Never</b></div></div>'+
+        '<p class="small" style="text-align:center">iOS will ask permission next. You can switch location off per spend, or for good in Settings → Location.</p>'+
+        '<button type="button" class="btn primary block" id="primerYes" style="margin-top:14px">Save with location</button>'+
+        '<button type="button" class="btn ghost block" id="primerNo">Save without location</button>'+
+        '<button type="button" class="btn ghost block" id="primerBack">← Back to the spend</button>');
+      document.getElementById("primerYes").onclick=function(){
+        DB.flags.locationPrimerDone=true;save();
+        finishSave(true);
+      };
+      document.getElementById("primerNo").onclick=function(){
+        POP.saveLoc=false;
+        finishSave(false);
+      };
+      document.getElementById("primerBack").onclick=function(){openPop(t.id)};
+      return;
+    }
+    finishSave(POP.saveLoc);
   };
 }
 function openTxnDetail(id){
@@ -2507,6 +3657,14 @@ function openTxnDetail(id){
   var h='<div class="small">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+(t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+'</div>'+
    '<div class="popamt" style="margin:6px 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 style="margin-top:2px">'+esc(headline(t))+'</h2>';
   if(t.items.length)h+=t.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+' <span class="small">('+esc(i.category)+')</span>'+(i.returnBy?'<br><span class="small amber">Return by '+dstr(i.returnBy)+'</span>':"")+(i.warrantyTill?'<br><span class="small">Warranty till '+dstr(i.warrantyTill)+'</span>':"")+'</span><b>'+fmt(i.amountPaise)+'</b></div>'}).join("");
+  if(t.place&&(t.place.label||t.place.lat!=null)){
+    h+='<div class="kv"><span>'+PIN_ICON+' Place</span><b>'+esc(placeLabel(t))+'</b></div>';
+    if(t.place.lat!=null)
+      h+='<div class="kv"><span>Coordinates</span><b class="small">'+t.place.lat.toFixed(4)+", "+t.place.lng.toFixed(4)+
+         (t.place.accuracy!=null?" · ±"+Math.round(t.place.accuracy)+" m":"")+'</b></div>';
+    h+='<a class="btn block" style="margin:10px 0" href="'+esc(placeMapsUrl(t.place))+'" target="_blank" rel="noopener">Open in Maps</a>'+
+       '<p class="small">Location saved on this device only — it leaves the phone only if you tap Open in Maps.</p>';
+  }
   if(t.person)h+='<div class="kv"><span>For</span><b>'+esc(t.person)+'</b></div>';
   if(t.tags&&t.tags.length)h+='<div class="kv"><span>Tags</span><b>'+esc(t.tags.join(", "))+'</b></div>';
   if(linked)h+='<div class="kv"><span>'+(t.type==="refund"?"Refunds":"Refunded by")+'</span><b>'+esc(headline(linked))+' · '+fmt(linked.amountPaise)+'</b></div>';
@@ -2845,6 +4003,10 @@ function openSettings(){
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
     ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
     :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
+  h+=lockSettingsHtml();
+  h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
+     '<div class="s">On by default: the pop’s “Save with location” toggle starts on, and tapping Save pins where you are in the background. Location saved on this device only — never sent anywhere unless you tap Open in Maps. Turn this off to make the pop toggle start off; you can still switch it on per spend.</div></div>'+
+     '<button type="button" class="switchbtn" id="locDefaultToggle" role="switch" aria-checked="'+(DB.flags.locationByDefault!==false)+'" aria-label="Save location with spends by default"><i></i></button></div>';
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
    '<p class="small" style="margin-top:8px">Pop opened but no amount? Check the trigger: URL Encode on <b>Message → Content</b>, Text = <b>https://shubho2811.github.io/whatfor/#sms=</b> + URL Encoded Text, no space after <b>=</b>. WhatFor also re-checks by itself every time it comes to the front.</p>';
@@ -2865,6 +4027,16 @@ function openSettings(){
   h+='<hr class="sep"><button class="btn ghost block danger" id="wipeAll">Delete everything on this phone</button>'+
      '<p class="small" style="margin-top:10px">WhatFor never pays bills, shows a credit score, or controls your card — those need your bank. It does one job completely: remembering what every spend was for, per card, so the statement becomes unnecessary.</p>';
   openSheet(h);
+  bindLockSettings();
+  var locT=document.getElementById("locDefaultToggle");
+  if(locT)locT.onclick=function(){
+    DB.flags.locationByDefault=DB.flags.locationByDefault===false?true:false;
+    save();
+    this.setAttribute("aria-checked",String(DB.flags.locationByDefault!==false));
+    toast(DB.flags.locationByDefault!==false
+      ?"Location on by default — pop toggle starts on"
+      :"Location off by default — pop toggle starts off");
+  };
   document.querySelectorAll("#sheet [data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.getElementById("checkSmsPop").onclick=function(){
     if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
@@ -2885,7 +4057,9 @@ function openSettings(){
   var cs=document.getElementById("clearSample2");if(cs)cs.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE data")){clearSample();closeSheet(true);render()}};
   document.getElementById("wipeAll").onclick=function(){
     if(armConfirm(this,"Tap again to delete everything — no undo")){
-      DB=blank();RECOVERY_CACHE=undefined;SETUP={step:1,sub:1,open:false,autoAdvanced:false};saveSetup();save();SHEET.dirty=false;closeSheet(true);
+      DB=blank();RECOVERY_CACHE=undefined;SETUP={step:1,sub:1,open:false,autoAdvanced:false};saveSetup();save();
+      LOCK.record=null;saveLockRecord();renderWidget();
+      SHEET.dirty=false;closeSheet(true);
       UI.tab="today";UI.cardDetail="";UI.fCard="";UI.fMonth="";UI.search="";render();toast("Everything deleted. Fresh start.");
     }
   };
@@ -2991,6 +4165,10 @@ function clearSample(){
 }
 /* ---------- render + events ---------- */
 function renderWidget(){
+  if(typeof lockEnabled==="function"&&lockEnabled()){
+    document.getElementById("widget").innerHTML='<div class="wt">WhatFor</div><div class="wv">Locked</div><div class="wl">Open WhatFor and unlock to see your spends.</div>';
+    return;
+  }
   var un=unlabelled().length;
   var now=new Date();
   var mk=monthKey(now.toISOString());
@@ -3031,6 +4209,30 @@ function bind(){
   document.querySelectorAll("[data-drill-month]").forEach(function(b){b.onclick=function(){drillTo({month:b.dataset.drillMonth})}});
   document.querySelectorAll("[data-drill-day]").forEach(function(b){b.onclick=function(){drillTo({day:b.dataset.drillDay})}});
   document.querySelectorAll("[data-drill-card]").forEach(function(b){b.onclick=function(){drillTo({card:b.dataset.drillCard})}});
+  document.querySelectorAll("[data-cal-nav]").forEach(function(b){b.onclick=function(){
+    UI.calMonth=shiftMonth(calCurrentMonth(),+b.dataset.calNav);
+    var cardId=b.dataset.calFixed||UI.calCard||"";
+    var today=istParts(new Date().toISOString());
+    var todayKey=dayKeyOf(today.y,today.m,today.d);
+    var days=calMonthData(cardId,UI.calMonth).days;
+    var active=Object.keys(days).sort();
+    if(UI.calMonth===todayKey.slice(0,7)){
+      var past=active.filter(function(k){return k<=todayKey});
+      UI.calDay=days[todayKey]?todayKey:(past.length?past[past.length-1]:todayKey);
+    }else UI.calDay=active.length?active[active.length-1]:UI.calMonth+"-01";
+    rerenderKeepScroll();
+  }});
+  document.querySelectorAll("[data-cal-day]").forEach(function(b){b.onclick=function(){
+    UI.calDay=b.dataset.calDay;UI.calMonth=b.dataset.calDay.slice(0,7);rerenderKeepScroll();
+  }});
+  document.querySelectorAll("[data-cal-card]").forEach(function(b){b.onclick=function(){
+    UI.calCard=b.dataset.calCard;rerenderKeepScroll();
+  }});
+  bindLineChart();
+  document.querySelectorAll("[data-place-pin]").forEach(function(b){
+    b.onclick=function(){UI.placeSel=b.dataset.placePin;rerenderKeepScroll()};
+    b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();UI.placeSel=b.dataset.placePin;rerenderKeepScroll()}};
+  });
   document.querySelectorAll("[data-txn]").forEach(function(b){
     if(b.closest&&b.closest("#tlResults"))return; /* bound by bindTimelineResults */
     b.onclick=function(){openTxnDetail(b.dataset.txn)};
@@ -3249,10 +4451,13 @@ function handleSMSParam(trigger){
         queueAttention(sms,"automation");
         captured("saved to Needs attention");
         UI.tab="inbox";render();
-        toast("Pop arrived but the SMS couldn’t be read — saved in Inbox → Needs attention");
+        /* Locked: saved, but nothing about it shows until unlock. */
+        if(LOCK.locked)queueLockedOutcome({kind:"inbox",msg:"Pop arrived but the SMS couldn’t be read — saved in Inbox → Needs attention"});
+        else toast("Pop arrived but the SMS couldn’t be read — saved in Inbox → Needs attention");
       }else{
         captured("ignored — not a transaction");
-        toast("That SMS isn’t a transaction (OTP / offer / declined?) — nothing recorded");
+        if(LOCK.locked)queueLockedOutcome({kind:"toast",msg:"That SMS isn’t a transaction (OTP / offer / declined?) — nothing recorded"});
+        else toast("That SMS isn’t a transaction (OTP / offer / declined?) — nothing recorded");
       }
       return true;
     }
@@ -3264,10 +4469,25 @@ function handleSMSParam(trigger){
     save();
     captured("pop");
     UI.tab="today";render();
-    if(txn.suppressedDuplicateOf){toast("Already captured — duplicate pop ignored");return true}
-    if(txn.type==="refund"||txn.type==="payment"){toast(txn.autoLabelled||("✓ "+fmt(txn.amountPaise)+" "+txn.type+" recorded — "+txn.merchantClean));return true}
-    if(txnStatus(txn)==="labelled"&&txn.autoLabelled){toast(txn.autoLabelled);return true}
-    openPop(txn.id);
+    /* Capture-while-locked: the spend is saved above, always. Only the
+       showing waits — no amount or merchant on the lock screen, ever.
+       The pop (or its toast) fires the moment the user unlocks. */
+    if(txn.suppressedDuplicateOf){
+      if(LOCK.locked)queueLockedOutcome({kind:"toast",msg:"Already captured — duplicate pop ignored"});
+      else toast("Already captured — duplicate pop ignored");
+      return true;
+    }
+    if(txn.type==="refund"||txn.type==="payment"){
+      var rmsg=txn.autoLabelled||("✓ "+fmt(txn.amountPaise)+" "+txn.type+" recorded — "+txn.merchantClean);
+      if(LOCK.locked)queueLockedOutcome({kind:"toast",msg:rmsg});else toast(rmsg);
+      return true;
+    }
+    if(txnStatus(txn)==="labelled"&&txn.autoLabelled){
+      if(LOCK.locked)queueLockedOutcome({kind:"toast",msg:txn.autoLabelled});else toast(txn.autoLabelled);
+      return true;
+    }
+    if(LOCK.locked)queueLockedOutcome({kind:"pop",id:txn.id});
+    else openPop(txn.id);
     return true;
   }catch(e){
     saveCaptureDebug({lastCaptureSource:found.source+" via "+trigger,
@@ -3282,21 +4502,39 @@ function handleSMSParam(trigger){
    re-checks after load/foreground in case iOS delivers the address a
    beat late, plus a quiet poll while visible. No manual refresh, ever. */
 window.addEventListener("hashchange",function(){handleSMSParam("hashchange")});
-window.addEventListener("focus",function(){handleSMSParam("focus")});
+/* Lock check runs before capture on every return to the front, so an
+   SMS pop after >1 minute away captures behind the lock and its pop
+   waits for unlock instead of flashing amounts. */
+window.addEventListener("focus",function(){onAppVisible();handleSMSParam("focus")});
 document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="hidden"){onAppHidden();return}
   if(document.visibilityState==="visible"){
+    onAppVisible();
     handleSMSParam("visibility");
     setTimeout(function(){if(peekSMSParam())handleSMSParam("visibility-delayed")},700);
   }
 });
-window.addEventListener("pageshow",function(){handleSMSParam("pageshow")});
-document.addEventListener("resume",function(){handleSMSParam("resume")});
+window.addEventListener("pagehide",function(){onAppHidden()});
+window.addEventListener("pageshow",function(){onAppVisible();handleSMSParam("pageshow")});
+document.addEventListener("resume",function(){onAppVisible();handleSMSParam("resume")});
 setInterval(function(){
   if(document.visibilityState==="visible"&&peekSMSParam())handleSMSParam("poll");
 },2000);
 /* Multi-tab: another tab (the SMS pop) saved — reload instead of letting
    this tab's next save wipe its labels (last-writer-wins data loss). */
 window.addEventListener("storage",function(e){
+  if(e.key===LOCK_KEY){
+    /* Lock changed in another tab: follow it. Newly enabled locks this
+       tab too; disabled (PIN-verified there) unlocks; PIN changed or
+       fails updated refreshes the pad / countdown. */
+    var wasEnabled=lockEnabled();
+    LOCK.record=loadLockRecord();
+    if(!lockEnabled()&&LOCK.locked)disengageLock();
+    else if(lockEnabled()&&!wasEnabled&&!LOCK.locked)engageLock("foreground");
+    else if(LOCK.locked)renderLockScreen();
+    renderWidget();
+    return;
+  }
   if(e.key!==LS_KEY||!e.newValue)return;
   var d;
   try{d=JSON.parse(e.newValue)}catch(err){return}
@@ -3310,6 +4548,9 @@ window.addEventListener("storage",function(e){
 });
 repairNumericMerchants();
 runParserFixtures();
+/* Cold open locks before anything renders or captures: an SMS pop that
+   cold-starts WhatFor captures behind the lock, pop after unlock. */
+if(lockEnabled()&&document.documentElement.dataset.hatchView!=="widget")engageLock("cold");
 render();
 handleSMSParam("load");
 setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},700);
