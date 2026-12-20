@@ -474,7 +474,7 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.15";
+var BUILD = "2026-12-21.16";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -491,7 +491,7 @@ var SHORTCUT_URL = "https://www.icloud.com/shortcuts/bb5a55776e724701b02fb543ff5
    icon and the SMS pops share Safari's storage. The trigger package
    already carries SAFARI_BASE + URL Encoded Text — no editing needed.
    Capture also silently accepts older address shapes for compat. */
-var SAFARI_BASE = "https://shubho2811.github.io/whatfor/#sms=";
+var SAFARI_BASE = "https://whatfor-app.github.io/whatfor/#sms=";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
 var CATEGORIES = ["Groceries","Food & dining","Shopping","Electronics","Travel","Fuel","Health","Bills & utilities","Subscriptions","Entertainment","Gifts","Home","Kids","Work","Fees & interest","Other"];
 var CAT_HINTS = [
@@ -1241,7 +1241,7 @@ function standaloneWarning(){
    '<ol class="installsteps" style="margin-top:16px">'+
    '<li><b>Delete this icon</b> — long-press it → Remove App → Delete from Home Screen</li>'+
    '<li><b>Open Safari</b> and paste the WhatFor link'+
-     '<button class="btn block" style="margin-top:10px" data-copy="https://shubho2811.github.io/whatfor/" data-copylabel="Link copied — paste it in Safari">Copy WhatFor link</button></li>'+
+     '<button class="btn block" style="margin-top:10px" data-copy="https://whatfor-app.github.io/whatfor/" data-copylabel="Link copied — paste it in Safari">Copy WhatFor link</button></li>'+
    '<li><b>Share → Add to Home Screen</b>, then:'+webAppTrapMock()+'<span style="display:block;margin-top:10px">Tap <b>Add</b>. Done — that icon opens this same Safari copy.</span></li></ol>'+
    '<button class="btn ghost block" id="rescueHide">Not now — use this copy anyway</button></section>';
 }
@@ -1504,7 +1504,8 @@ function setupTrouble(){
    '<li><b>Pop opens blank / no amount:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b>; bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
    '<li><b>Nothing happens:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can hide it; locked, it pops on unlock.</li>'+
    '<li><b>Pop opens Safari?</b> Correct — that is the route. The icon (Open as Web App <b>OFF</b>) opens the same Safari copy, so pops and icon share one dataset.</li>'+
-   '<li><b>The trigger address:</b> Text = <b>https://shubho2811.github.io/whatfor/#sms=</b> + URL Encoded Text. The install package already has it — only manual builds type it.</li>'+
+   '<li><b>The trigger address:</b> Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text. The install package already has it — only manual builds type it.</li>'+
+   '<li><b>Moving from the old address?</b> Export JSON there (<b>Settings → Export JSON</b>), import it here (<b>Settings → Import JSON backup</b>), update the trigger Text to the new address above, and re-add the Home Screen icon from here. Spends do not move by themselves.</li>'+
    '<li><b>Opens another browser:</b> Settings → Apps → Default Apps → Browser → <b>Safari</b>.</li>'+
    '<li><b>Two pops, one spend:</b> two keywords matched. Delete the overlapping automation.</li>'+
    '<li><b>Which word?</b> spent (HDFC, Amex) · debited (ICICI, Kotak) · charged (Axis) · credited (refunds). No Duplicate option? Repeat steps 2–5 with the new word.</li>'+
@@ -1621,6 +1622,7 @@ function setupCard(){
      '<li><b>Flip the switches:</b> open it in Shortcuts → <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
      '<li><b>Test:</b> next card SMS (or a test “spent” text) should pop <b>WhatFor in Safari</b> with the amount.</li></ol>'+
      '<p class="installnote">Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
+     '<p class="installnote"><b>Already using WhatFor at the old address?</b> WhatFor moved to <b>whatfor-app.github.io/whatfor</b> — your spends stay at the old address until you move them: there, <b>Settings → Export JSON</b>; here, <b>Settings → Import JSON backup</b>. Then update your trigger’s Text to <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, and re-add the Home Screen icon from this address.</p>'+
      '<button type="button" class="btn block setupdonebtn" id="setupDoneBtn">I’ve done this ✓ — hide this box</button>'+
      '<button type="button" class="wlink manuallink" id="setupContinue">Prefer manual / no iOS 27? Build the trigger yourself'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
   }
@@ -4417,12 +4419,12 @@ function openSettings(){
      '<button type="button" class="switchbtn" id="locDefaultToggle" role="switch" aria-checked="'+(DB.flags.locationByDefault!==false)+'" aria-label="Save location with spends by default"><i></i></button></div>';
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
-   '<p class="small" style="margin-top:8px">Pop opened but no amount? Check the trigger: URL Encode on <b>Message → Content</b>, Text = <b>https://shubho2811.github.io/whatfor/#sms=</b> + URL Encoded Text, no space after <b>=</b>. WhatFor also re-checks by itself every time it comes to the front.</p>';
+   '<p class="small" style="margin-top:8px">Pop opened but no amount? Check the trigger: URL Encode on <b>Message → Content</b>, Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, no space after <b>=</b>. WhatFor also re-checks by itself every time it comes to the front.</p>';
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor is the one copy. If you also have a full-screen Home Screen icon (added with Open as Web App ON), it is a separate copy with separate storage — pops never land there. To rescue spends saved in it:</p>'+
    '<ol class="setup-list">'+
    '<li><b>In the copy that has your spends</b>: Settings → Your data → <b>Export JSON</b>. A <b>whatfor-backup.json</b> file downloads — keep it in Files/Downloads.</li>'+
-   '<li><b>Open Safari WhatFor</b> — Safari → <b>shubho2811.github.io/whatfor</b> (or tap the icon added with Open as Web App OFF).</li>'+
+   '<li><b>Open Safari WhatFor</b> — Safari → <b>whatfor-app.github.io/whatfor</b> (or tap the icon added with Open as Web App OFF).</li>'+
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
    '<li>Check Timeline — your spends are now in Safari WhatFor. Then delete the full-screen icon and keep using the Safari copy (icon <b>Open as Web App OFF</b>) so pops and icon always match.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
@@ -4449,7 +4451,7 @@ function openSettings(){
   document.getElementById("checkSmsPop").onclick=function(){
     if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
     var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
-    toast("No SMS details in the address right now — the trigger’s Text must be https://shubho2811.github.io/whatfor/#sms= + URL Encoded Text");
+    toast("No SMS details in the address right now — the trigger’s Text must be https://whatfor-app.github.io/whatfor/#sms= + URL Encoded Text");
   };
   document.getElementById("forceRefresh").onclick=function(){location.reload()};
   document.getElementById("redoSetup").onclick=function(){
