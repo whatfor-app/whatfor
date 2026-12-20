@@ -357,7 +357,11 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.5";
+var BUILD = "2026-12-21.6";
+/* Capture diagnostics (param name/length/time only — never SMS content)
+   and the one-shot forced-refresh guard for a stuck ?sms= / #sms= pop. */
+var DEBUG_KEY = "whatfor.captureDebug.v1";
+var SMS_RELOAD_KEY = "whatfor.smsReloadGuard.v1";
 /* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
    automation trigger inside. Apple delivers it disabled — the user flips
    Automation ON once (steps under the button say so). */
@@ -838,7 +842,7 @@ function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(f
 /* The Safari-vs-standalone split, as a compact heads-up — never a wall.
    Two legitimate routes exist: (a) Safari-icon route — Open as Web App OFF,
    icon and https:// SMS pops share Safari's storage; (b) webapp full-screen
-   route — Open as Web App ON and the trigger opens webapp://…/#sms= so pops
+   route — Open as Web App ON and the trigger opens webapp://…/?sms= so pops
    land in this full-screen copy. This card only appears while this copy is
    still empty and unproven; once any data or an automation capture lands
    here, or the user says they installed it on purpose, it never shows. */
@@ -854,7 +858,7 @@ function standaloneWarning(){
    '<p>This icon opened full-screen (<b>Open as Web App ON</b>), so iOS gives it storage separate from Safari — and this copy has no spends yet. Spends labelled in a Safari pop-up won’t appear here. Pick one route:</p>'+
    '<ul class="routes">'+
    '<li><b>Safari-icon route:</b> delete this icon, re-add it from Safari with <b>Open as Web App OFF</b>. The icon and <b>https://</b> SMS pops then share Safari’s spends.</li>'+
-   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger at <b>webapp://shubho2811.github.io/whatfor/#sms=</b>… If the pop lands here full-screen, this becomes your one copy.</li></ul>'+
+   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger at <b>webapp://shubho2811.github.io/whatfor/?sms=</b> + URL Encoded Text (query, not # — iOS can strip the # part when opening the web app, which is why the amount went missing). If the pop lands here full-screen with the amount, this becomes your one copy.</li></ul>'+
    '<p class="small" style="color:#d8c9a8">Either way, this card disappears for good once a pop or any spend lands in this copy.</p>'+
    '<button class="btn primary block" id="standaloneWarnDismiss">I installed this on purpose — hide</button>'+
    '<button class="btn ghost block" id="openMoveData" style="margin-top:8px">Move my data — export / import</button></section>';
@@ -1034,7 +1038,7 @@ function setupTrouble(){
    '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
    '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
    '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
-   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger at <b>webapp://…/#sms=</b> so pops land in the full-screen copy. Export first if it holds spends you need.</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger at <b>webapp://shubho2811.github.io/whatfor/?sms=</b> + URL Encoded Text so pops land in the full-screen copy (use ?sms=, not #sms= — iOS can strip the # part). Export first if it holds spends you need.</li>'+
    '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
    '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
    '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
@@ -2251,6 +2255,9 @@ function openSettings(){
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
     ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a>'
     :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
+  h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
+   '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
+   '<p class="small" style="margin-top:8px">Web app opened but no amount? The trigger must end in <b>?sms=</b> + URL Encoded Text — iOS can strip a <b>#sms=</b> part. WhatFor also re-checks by itself every time it comes to the front.</p>';
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
@@ -2259,7 +2266,7 @@ function openSettings(){
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
    '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: re-add the icon with <b>Open as Web App OFF</b> so icon and SMS pops share Safari’s data and this never happens again.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
-  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger at webapp://shubho2811.github.io/whatfor/#sms=… so pops land here. Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a webapp://…/#sms= trigger, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
+  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger at webapp://shubho2811.github.io/whatfor/?sms= + URL Encoded Text so pops land here (query, not # — iOS can strip the # part when opening the web app). Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a webapp://shubho2811.github.io/whatfor/?sms= trigger, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
   h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
@@ -2268,6 +2275,12 @@ function openSettings(){
   h+='<hr class="sep"><button class="btn ghost block danger" id="wipeAll">Delete everything on this phone</button>'+
      '<p class="small" style="margin-top:10px">WhatFor never pays bills, shows a credit score, or controls your card — those need your bank. It does one job completely: remembering what every spend was for, per card, so the statement becomes unnecessary.</p>';
   openSheet(h);
+  document.getElementById("checkSmsPop").onclick=function(){
+    if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
+    var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
+    toast("No SMS details in the address right now — check the trigger ends in ?sms=");
+  };
+  document.getElementById("forceRefresh").onclick=function(){location.reload()};
   document.getElementById("redoSetup").onclick=function(){
     if(isStandalone()){toast("Setup can’t be completed from this standalone copy — open Safari WhatFor and follow it there");return}
     DB.flags.setupDismissed=false;SETUP.open=true;saveSetup();save();closeSheet(true);UI.tab="today";render();focusSetup()};
@@ -2505,53 +2518,137 @@ function testPop(){
   save();
   render();openPop(txn.id);
 }
-/* ---------- #sms= automation capture: SMS lands → app pops ---------- */
+/* ---------- SMS capture: SMS lands → app pops ----------
+   Two address shapes: https://…/#sms= (Safari route; the fragment never
+   reaches a server) and webapp://…/?sms= (full-screen route; iOS can
+   strip the #fragment when it opens the web app, which left the app
+   open with no details — the query survives). Both are read, on load
+   and on every return to the front, because an already-open web app
+   may be foregrounded with a new address and no hashchange at all. */
 var LAST_SMS_HASH="";
-function handleSMSParam(){
-  // Fragment first: #sms= never reaches the server, so the bank SMS stays on-device.
+function peekSMSParam(){
   var hp=new URLSearchParams(location.hash.replace(/^#\/?/,""));
   var qp=new URLSearchParams(location.search);
-  var sms=hp.get("sms")||hp.get("text")||qp.get("sms")||qp.get("text")||qp.get("message");
-  if(!sms)return false;
+  var pairs=[["#sms",hp.get("sms")],["#text",hp.get("text")],
+             ["?sms",qp.get("sms")],["?text",qp.get("text")],["?message",qp.get("message")]];
+  for(var i=0;i<pairs.length;i++)if(pairs[i][1])return {source:pairs[i][0],sms:pairs[i][1]};
+  return null;
+}
+function loadCaptureDebug(){
+  try{var d=JSON.parse(localStorage.getItem(DEBUG_KEY)||"null");
+    if(d&&typeof d==="object")return d}catch(e){}
+  return {};
+}
+function saveCaptureDebug(patch){
+  try{var d=loadCaptureDebug();
+    for(var k in patch)d[k]=patch[k];
+    localStorage.setItem(DEBUG_KEY,JSON.stringify(d))}catch(e){}
+}
+function debugWhen(iso){
+  if(!iso)return "never";
+  var d=new Date(iso);if(isNaN(d.getTime()))return "never";
+  return d.toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit",second:"2-digit",timeZone:IST});
+}
+/* Settings diagnostic: where the last pop came from and what address
+   part was last seen. Param name + length + time only — no SMS text. */
+function captureDebugText(){
+  var d=loadCaptureDebug();
+  return "Last capture: "+(d.lastCaptureSource?d.lastCaptureSource+" · "+debugWhen(d.lastCaptureAt)+(d.lastCaptureResult?" ("+d.lastCaptureResult+")":""):"none yet")+
+   " · Last URL param seen: "+(d.lastParamSeen?d.lastParamSeen+" · "+debugWhen(d.lastParamAt):"none yet")+
+   " · Last check: "+(d.lastCheckTrigger?d.lastCheckTrigger+" · "+debugWhen(d.lastCheckAt)+" · param "+(d.lastCheckParam||"none"):"none yet")+
+   " · Mode: "+(isStandalone()?"full-screen web app":"Safari");
+}
+function smsFingerprint(sms){
+  var h=5381;for(var i=0;i<sms.length;i++)h=((h<<5)+h+sms.charCodeAt(i))|0;
+  return sms.length+":"+h;
+}
+/* Details are in the address but capture blew up: one forced refresh
+   with the param still in place, so the fresh load captures it.
+   Guarded per-SMS in sessionStorage so it can never reload-loop;
+   if sessionStorage is unavailable we do not reload at all. */
+function forceReloadForSMS(sms){
+  var fp=smsFingerprint(sms),now=Date.now();
+  try{
+    var g=JSON.parse(sessionStorage.getItem(SMS_RELOAD_KEY)||"null");
+    if(g&&g.fp===fp&&now-g.at<60000)return false;
+    sessionStorage.setItem(SMS_RELOAD_KEY,JSON.stringify({fp:fp,at:now}));
+  }catch(e){return false}
+  toast("SMS details found — refreshing to capture them…");
+  setTimeout(function(){location.reload()},60);
+  return true;
+}
+function handleSMSParam(trigger){
+  trigger=trigger||"check";
+  var found=peekSMSParam();
+  saveCaptureDebug({lastCheckTrigger:trigger,lastCheckAt:new Date().toISOString(),
+    lastCheckParam:found?found.source:"none"});
+  if(!found)return false;
+  var sms=found.sms;
+  saveCaptureDebug({lastParamSeen:found.source+" ("+sms.length+" chars)",
+    lastParamAt:new Date().toISOString()});
   if(sms===LAST_SMS_HASH)return false; /* same delivery seen twice (hashchange + focus) */
   LAST_SMS_HASH=sms;
   setTimeout(function(){if(LAST_SMS_HASH===sms)LAST_SMS_HASH=""},15000);
-  try{history.replaceState(null,"",location.pathname)}catch(e){}
-  var p=parseSMS(sms);
-  if(!p){
-    if(smsLooksTransactional(sms)){
-      queueAttention(sms,"automation");
-      UI.tab="inbox";render();
-      toast("Pop arrived but the SMS couldn’t be read — saved in Inbox → Needs attention");
-    }else{
-      toast("That SMS isn’t a transaction (OTP / offer / declined?) — nothing recorded");
-    }
-    return true;
+  function captured(result){
+    /* Address cleared only once the outcome is known, so a failed
+       capture can still force-refresh with the details in place. */
+    try{history.replaceState(null,"",location.pathname)}catch(e){}
+    saveCaptureDebug({lastCaptureSource:found.source+" via "+trigger,
+      lastCaptureAt:new Date().toISOString(),lastCaptureResult:result});
   }
-  var txn=captureParsed(p,"automation");
-  DB.flags.automationDone=true;
-  /* Proven: setup collapses to the one-line row. Manage reopens the
-     wizard at the duplicate-words part, the only job left. */
-  SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup();
-  if(!isStandalone()&&!DB.flags.safariBannerSeen)DB.flags.safariBannerPending=true;
-  save();
-  UI.tab="today";render();
-  if(txn.suppressedDuplicateOf){toast("Already captured — duplicate pop ignored");return true}
-  if(txn.type==="refund"||txn.type==="payment"){toast(txn.autoLabelled||("✓ "+fmt(txn.amountPaise)+" "+txn.type+" recorded — "+txn.merchantClean));return true}
-  if(txnStatus(txn)==="labelled"&&txn.autoLabelled){toast(txn.autoLabelled);return true}
-  openPop(txn.id);
-  return true;
+  try{
+    var p=parseSMS(sms);
+    if(!p){
+      if(smsLooksTransactional(sms)){
+        queueAttention(sms,"automation");
+        captured("saved to Needs attention");
+        UI.tab="inbox";render();
+        toast("Pop arrived but the SMS couldn’t be read — saved in Inbox → Needs attention");
+      }else{
+        captured("ignored — not a transaction");
+        toast("That SMS isn’t a transaction (OTP / offer / declined?) — nothing recorded");
+      }
+      return true;
+    }
+    var txn=captureParsed(p,"automation");
+    DB.flags.automationDone=true;
+    /* Proven: setup collapses to the one-line row. Manage reopens the
+       wizard at the duplicate-words part, the only job left. */
+    SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup();
+    if(!isStandalone()&&!DB.flags.safariBannerSeen)DB.flags.safariBannerPending=true;
+    save();
+    captured("pop");
+    UI.tab="today";render();
+    if(txn.suppressedDuplicateOf){toast("Already captured — duplicate pop ignored");return true}
+    if(txn.type==="refund"||txn.type==="payment"){toast(txn.autoLabelled||("✓ "+fmt(txn.amountPaise)+" "+txn.type+" recorded — "+txn.merchantClean));return true}
+    if(txnStatus(txn)==="labelled"&&txn.autoLabelled){toast(txn.autoLabelled);return true}
+    openPop(txn.id);
+    return true;
+  }catch(e){
+    saveCaptureDebug({lastCaptureSource:found.source+" via "+trigger,
+      lastCaptureAt:new Date().toISOString(),lastCaptureResult:"capture failed — forced refresh"});
+    forceReloadForSMS(sms);
+    return false;
+  }
 }
-/* The automation navigates an already-open Safari tab to #sms=… — only the
-   hash changes, no reload. Capture must run on hashchange, and again on
-   focus/visibility in case the tab was backgrounded when it fired.
-   No manual refresh, ever. */
-window.addEventListener("hashchange",function(){handleSMSParam()});
-window.addEventListener("focus",function(){handleSMSParam()});
+/* The automation may navigate an already-open tab/app to a new address
+   with no reload and (in the web app) possibly no hashchange. Capture
+   re-checks the address on every return to the front, plus two delayed
+   re-checks after load/foreground in case iOS delivers the address a
+   beat late, plus a quiet poll while visible. No manual refresh, ever. */
+window.addEventListener("hashchange",function(){handleSMSParam("hashchange")});
+window.addEventListener("focus",function(){handleSMSParam("focus")});
 document.addEventListener("visibilitychange",function(){
-  if(document.visibilityState==="visible")handleSMSParam();
+  if(document.visibilityState==="visible"){
+    handleSMSParam("visibility");
+    setTimeout(function(){if(peekSMSParam())handleSMSParam("visibility-delayed")},700);
+  }
 });
-window.addEventListener("pageshow",function(){handleSMSParam()});
+window.addEventListener("pageshow",function(){handleSMSParam("pageshow")});
+document.addEventListener("resume",function(){handleSMSParam("resume")});
+setInterval(function(){
+  if(document.visibilityState==="visible"&&peekSMSParam())handleSMSParam("poll");
+},2000);
 /* Multi-tab: another tab (the SMS pop) saved — reload instead of letting
    this tab's next save wipe its labels (last-writer-wins data loss). */
 window.addEventListener("storage",function(e){
@@ -2567,7 +2664,9 @@ window.addEventListener("storage",function(e){
   toast("Updated from your other WhatFor tab ✓");
 });
 render();
-handleSMSParam();
+handleSMSParam("load");
+setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},700);
+setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},2500);
 /* Fresh-build delivery: ask the service worker to check for a new version
    on every load, and offer a reload when one takes over — a stale cached
    build must never silently keep running. Registration only on the live
