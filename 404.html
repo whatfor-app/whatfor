@@ -457,6 +457,15 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 .pickzoom{position:absolute;right:10px;top:10px;z-index:7;display:flex;flex-direction:column;gap:6px}
 .pickzoom button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(16,16,24,.92);color:var(--gold);font-size:22px;font-weight:700;display:flex;align-items:center;justify-content:center}
 .mapstatus{font-size:12.5px;color:var(--muted);line-height:1.45;margin:6px 0 8px}
+/* ===== Wave 1: backup nudge, subscription radar, which-card memory ===== */
+.nudge{border:1px solid rgba(232,196,118,.45);border-radius:20px;padding:16px;margin:12px 0;background:linear-gradient(160deg,#262013,#171722)}
+.nudge .t{font-weight:740;font-size:16px}
+.nudge p{font-size:14px;line-height:1.5;color:#e6e2d8;margin:6px 0 12px}
+.hintline{display:flex;gap:8px;align-items:flex-start;background:rgba(95,212,196,.09);border:1px solid rgba(95,212,196,.35);border-radius:13px;padding:10px 12px;margin:10px 0;font-size:13.5px;line-height:1.45;color:#d9f2ec}
+.hintline b{color:var(--teal)}
+.pill.hike{background:#3a2414;color:var(--amber)}
+.rankrow .mt{display:block}
+.submeta{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.45}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -474,7 +483,7 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.16";
+var BUILD = "2026-12-21.17";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -486,7 +495,7 @@ var SMS_RELOAD_KEY = "whatfor.smsReloadGuard.v1";
 /* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
    automation trigger inside. Apple delivers it disabled — the user flips
    Automation ON once (steps under the button say so). */
-var SHORTCUT_URL = "https://www.icloud.com/shortcuts/bb5a55776e724701b02fb543ff506290";
+var SHORTCUT_URL = "https://www.icloud.com/shortcuts/4dc474a4dfe14e87878bd5b99279970d";
 /* The one route: Safari. Icon added with Open as Web App OFF, so the
    icon and the SMS pops share Safari's storage. The trigger package
    already carries SAFARI_BASE + URL Encoded Text — no editing needed.
@@ -596,7 +605,7 @@ function isPureNumericMerchant(name){
   return !!name&&/^\+?[\d\s\-]{7,}$/.test(String(name).trim());
 }
 /* ---------- state ---------- */
-function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:""}}}
+function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:"",lastExportAt:"",lastExportCount:"",backupSnoozeUntil:""}}}
 function isNum(v){return typeof v==="number"&&isFinite(v)}
 function isStr(v){return typeof v==="string"}
 function idOk(v){return isStr(v)&&/^[A-Za-z0-9_-]{1,80}$/.test(v)}
@@ -1692,6 +1701,7 @@ function viewToday(){
   else h+='<p class="small green" style="margin:12px 0 0">Every spend has a name. Nothing waiting.</p>';
   h+='</section>';
   if(DB.flags.sampleLoaded)h+='<p class="small amber">Numbers above include SAMPLE data — clear it from Settings when you’re done exploring.</p>';
+  h+=backupNudgeHtml();
   var daily=dailyCols(14);
   h+='<section class="chartcard"><div class="charthead"><span class="t">Last 14 days</span><span class="v">'+fmt(daily.total)+'</span></div>'+
      '<div class="chartsub">Net spend per day, refunds subtracted. Tap a day to see its things.</div>'+daily.html+'</section>';
@@ -2741,6 +2751,203 @@ function barRows(map,limit,opts){
   }
   return html;
 }
+/* ---------- Wave 1: backup nudge · subscription radar · which-card memory ----------
+   All three are computed on-device from DB.txns. Nothing leaves the phone. */
+function realSpends(){
+  return DB.txns.filter(function(t){return (t.type==="spend"||t.type==="emi"||t.type==="fee")&&t.source!=="demo"});
+}
+function backupState(){
+  var spends=realSpends();
+  var lastAt=DB.flags.lastExportAt||"";
+  var lastMs=lastAt?new Date(lastAt).getTime():NaN;
+  var hasLast=isFinite(lastMs);
+  var lastCount=parseInt(DB.flags.lastExportCount,10);
+  var newSince=hasLast&&isFinite(lastCount)?Math.max(0,spends.length-lastCount):0;
+  var daysSince=hasLast?Math.floor((Date.now()-lastMs)/86400000):null;
+  var snoozeMs=DB.flags.backupSnoozeUntil?new Date(DB.flags.backupSnoozeUntil).getTime():NaN;
+  var snoozed=isFinite(snoozeMs)&&snoozeMs>Date.now();
+  var due=false,reason="";
+  if(spends.length&&!snoozed){
+    if(!hasLast&&spends.length>=3){due=true;reason="No backup yet — "+spends.length+" spends live only on this phone."}
+    else if(hasLast&&newSince>50){due=true;reason=newSince+" new spends since your last backup"+(daysSince!=null?" ("+daysSince+" day"+(daysSince===1?"":"s")+" ago)":"")+"."}
+    else if(hasLast&&daysSince>14){due=true;reason="Last backup was "+daysSince+" days ago"+(newSince?" · "+newSince+" new spend"+(newSince>1?"s":"")+" since":"")+"."}
+  }
+  return {due:due,reason:reason,lastAt:hasLast?lastAt:"",daysSince:daysSince,newSince:newSince,snoozed:snoozed,spendCount:spends.length};
+}
+function backupNudgeHtml(){
+  var b=backupState();
+  if(!b.due)return "";
+  return '<section class="nudge" role="note"><div class="t">Back up your spends?</div>'+
+    '<p>'+esc(b.reason)+' One tap exports a JSON file you can keep in Files — it is the only copy if this phone or browser storage goes.</p>'+
+    '<div class="grid2"><button class="btn primary" id="backupExportNow">Export backup</button>'+
+    '<button class="btn ghost" id="backupSnooze">Remind in 7 days</button></div></section>';
+}
+function exportBackupJSON(after){
+  shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup",function(){
+    DB.flags.lastExportAt=new Date().toISOString();
+    DB.flags.lastExportCount=String(realSpends().length);
+    DB.flags.backupSnoozeUntil="";
+    save();
+    if(after)after();
+    render();
+  });
+}
+function medianNum(list){
+  var s=list.slice().sort(function(a,b){return a-b});
+  var mid=Math.floor(s.length/2);
+  return s.length%2?s[mid]:(s[mid-1]+s[mid])/2;
+}
+function detectSubscriptions(){
+  var groups={};
+  DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"}).forEach(function(t){
+    var name=(t.merchantClean||"").trim();
+    if(!name||/^unknown merchant$/i.test(name)||isUpiMerchant(name))return;
+    var k=name.toLowerCase();
+    groups[k]=groups[k]||[];groups[k].push(t);
+  });
+  var subs=[];
+  Object.keys(groups).forEach(function(k){
+    var g=groups[k].slice().sort(function(a,b){return new Date(a.date)-new Date(b.date)});
+    if(g.length<2)return;
+    var intervals=[];
+    for(var i=1;i<g.length;i++)intervals.push((new Date(g[i].date)-new Date(g[i-1].date))/86400000);
+    var weekly=intervals.filter(function(d){return d>=5&&d<=9}).length;
+    var monthly=intervals.filter(function(d){return d>=24&&d<=36}).length;
+    var cadence=null,typicalDays=null;
+    if(monthly>=weekly&&monthly>=Math.ceil(intervals.length/2)){cadence="Monthly";typicalDays=Math.round(medianNum(intervals.filter(function(d){return d>=24&&d<=36})))}
+    else if(weekly>=Math.ceil(intervals.length/2)){cadence="Weekly";typicalDays=Math.round(medianNum(intervals.filter(function(d){return d>=5&&d<=9})))}
+    else return;
+    var amts=g.map(function(t){return t.amountPaise});
+    var minAmt=Math.min.apply(null,amts),maxAmt=Math.max.apply(null,amts);
+    if(maxAmt>minAmt*1.4)return; /* similar amount, allowing a real price hike */
+    var last=g[g.length-1],prev=g[g.length-2];
+    var hike=null;
+    if(last.amountPaise>prev.amountPaise*1.03&&last.amountPaise-prev.amountPaise>=1000){
+      hike={from:prev.amountPaise,to:last.amountPaise,pct:Math.round((last.amountPaise-prev.amountPaise)/prev.amountPaise*100)};
+    }
+    var nextMs=new Date(last.date).getTime()+typicalDays*86400000;
+    var graceDays=cadence==="Weekly"?3:7;
+    var overdueDays=Math.floor((Date.now()-nextMs)/86400000);
+    subs.push({key:k,name:displayMerchant(last),cadence:cadence,typicalDays:typicalDays,
+      n:g.length,txns:g,last:last,latestAmt:last.amountPaise,
+      total:g.reduce(function(a,t){return a+t.amountPaise},0),
+      nextMs:nextMs,hike:hike,
+      state:overdueDays>graceDays*2?"stale":overdueDays>0?"due":"upcoming"});
+  });
+  subs.sort(function(a,b){
+    if(!!b.hike!==!!a.hike)return b.hike?1:-1;
+    return a.nextMs-b.nextMs;
+  });
+  return subs;
+}
+function subscriptionRadarHtml(){
+  var subs=detectSubscriptions();
+  var h='<section class="chartcard"><div class="charthead"><span class="t">Subscription radar</span>'+
+    (subs.length?'<span class="v">'+fmt(subs.reduce(function(a,s){return a+s.latestAmt},0))+'<span class="small"> / cycle</span></span>':"")+'</div>'+
+    '<div class="chartsub">Recurring merchant + similar amount, weekly or monthly. Tap one for its full history.</div>';
+  if(!subs.length)return h+'<p class="small">Nothing recurring spotted yet — two similar charges from the same merchant, about a week or a month apart, will show up here with the next expected date.</p></section>';
+  h+=subs.map(function(s){
+    var c=cardById(s.last.cardId);
+    var when=s.state==="stale"?"Expected "+dstrShort(new Date(s.nextMs).toISOString())+" — not seen since, may have ended"
+      :s.state==="due"?"Expected "+dstrShort(new Date(s.nextMs).toISOString())+" — due around now"
+      :"Next expected "+dstr(new Date(s.nextMs).toISOString());
+    return '<button class="rankrow" data-sub-history="'+esc(s.key)+'"><span class="grow">'+
+      '<span class="nm">'+esc(s.name)+(s.hike?' <span class="pill hike">Price up '+s.hike.pct+'%</span>':"")+'</span>'+
+      '<span class="submeta">'+s.cadence+' · '+s.n+' charges · '+esc(cardLabel(c))+'<br>'+esc(when)+
+      (s.hike?'<br><span class="amber">Went '+fmt(s.hike.from)+' → '+fmt(s.hike.to)+'</span>':"")+'</span></span>'+
+      '<span class="am">'+fmt(s.latestAmt)+'</span></button>';
+  }).join("");
+  return h+'</section>';
+}
+function openSubHistory(key){
+  var s=detectSubscriptions().find(function(x){return x.key===key});
+  if(!s)return;
+  var c=cardById(s.last.cardId);
+  var h='<h2 class="plain" style="margin-top:2px">'+esc(s.name)+'</h2>'+
+    '<p class="sub">'+s.cadence+' · '+fmt(s.latestAmt)+' latest · '+esc(cardLabel(c))+'<br>'+
+    'Next expected <b class="gold">'+dstr(new Date(s.nextMs).toISOString())+'</b> · '+fmt(s.total)+' paid across '+s.n+' charges</p>';
+  if(s.hike)h+='<div class="warnbox"><p><b>Price hike:</b> '+fmt(s.hike.from)+' → '+fmt(s.hike.to)+' (+'+s.hike.pct+'%) on the latest charge.</p></div>';
+  h+='<h3>History</h3>'+s.txns.slice().reverse().map(txnRow).join("");
+  openSheet(h);
+  document.querySelectorAll("#sheet [data-txn]").forEach(function(b){
+    b.onclick=function(){openTxnDetail(b.dataset.txn)};
+  });
+}
+function suggestCard(opts){
+  opts=opts||{};
+  var merchant=(opts.merchant||"").trim().toLowerCase();
+  var category=opts.category||"";
+  if(DB.cards.filter(function(c){return !c.sampleCard}).length<2)return null;
+  var byCard={};
+  realSpends().forEach(function(t){
+    if(opts.excludeTxnId&&t.id===opts.excludeTxnId)return;
+    var card=cardById(t.cardId);
+    if(!card||card.sampleCard)return;
+    var mMatch=merchant&&(t.merchantClean||"").trim().toLowerCase()===merchant;
+    var cMatch=category&&(t.items||[]).some(function(i){return i.category===category});
+    if(!mMatch&&!cMatch)return;
+    var e=byCard[t.cardId]=byCard[t.cardId]||{card:card,weight:0,support:0,merchant:0,category:0};
+    e.weight+=(mMatch?3:0)+(cMatch?2:0);
+    e.support++;
+    if(mMatch)e.merchant++;
+    if(cMatch)e.category++;
+  });
+  var entries=Object.keys(byCard).map(function(k){return byCard[k]}).sort(function(a,b){return b.weight-a.weight||b.support-a.support});
+  if(!entries.length)return null;
+  var top=entries[0];
+  var totalWeight=entries.reduce(function(a,e){return a+e.weight},0);
+  var totalSupport=entries.reduce(function(a,e){return a+e.support},0);
+  if(top.support<2||top.weight/totalWeight<0.55)return null;
+  if(entries[1]&&entries[1].weight>=top.weight)return null;
+  var basis=top.merchant>=2?"merchant":"category";
+  if(basis==="category"&&top.category<2)return null;
+  return {card:top.card,basis:basis,support:top.support,total:totalSupport,
+    merchant:opts.merchant||"",category:category};
+}
+function cardHintText(sug){
+  if(!sug)return "";
+  var what=sug.basis==="merchant"?sug.merchant:(""+sug.category).toLowerCase();
+  return "You usually use <b>"+esc(cardLabel(sug.card))+"</b> for "+esc(what)+
+    " ("+sug.support+" of "+sug.total+" past spend"+(sug.total>1?"s":"")+")";
+}
+function whichCardByCategory(){
+  var byCat={};
+  realSpends().forEach(function(t){
+    var card=cardById(t.cardId);
+    if(!card||card.sampleCard)return;
+    var seenCat={};
+    (t.items||[]).forEach(function(i){
+      if(!i.category||i.category==="Other"||i.category==="Unnamed")return;
+      var cat=byCat[i.category]=byCat[i.category]||{category:i.category,total:0,cards:{}};
+      cat.total+=i.amountPaise;
+      var e=cat.cards[t.cardId]=cat.cards[t.cardId]||{card:card,amount:0,count:0};
+      e.amount+=i.amountPaise;
+      if(!seenCat[i.category]){e.count++;seenCat[i.category]=1}
+    });
+  });
+  return Object.keys(byCat).map(function(k){
+    var cat=byCat[k];
+    var cards=Object.keys(cat.cards).map(function(id){return cat.cards[id]}).sort(function(a,b){return b.amount-a.amount});
+    var top=cards[0];
+    return {category:cat.category,total:cat.total,card:top.card,amount:top.amount,count:top.count,
+      share:cat.total?Math.round(top.amount/cat.total*100):0,cards:cards.length};
+  }).filter(function(e){return e.count>=2&&e.share>=50})
+    .sort(function(a,b){return b.total-a.total}).slice(0,6);
+}
+function whichCardHtml(){
+  var rows=whichCardByCategory();
+  if(!rows.length||DB.cards.filter(function(c){return !c.sampleCard}).length<2)return "";
+  return '<section class="chartcard"><div class="charthead"><span class="t">Which card for what</span></div>'+
+    '<div class="chartsub">The card you actually reach for, by category. Tap a row to see those spends.</div>'+
+    rows.map(function(e){
+      return '<button class="rankrow" data-drill-search="'+esc(e.category.toLowerCase())+'">'+
+        '<span class="dot" style="background:'+esc(e.card.colour)+';margin-top:0"></span><span class="grow">'+
+        '<span class="nm">'+esc(e.category)+'</span>'+
+        '<span class="submeta">Usually '+esc(cardLabel(e.card))+' · '+e.share+'% of '+esc(e.category.toLowerCase())+' · '+e.count+' spends</span></span>'+
+        '<span class="am">'+fmtShort(e.total)+'</span></button>';
+    }).join("")+'</section>';
+}
+
 /* Insights HTML is a pure function of (data version, IST day) — memoise
    it so re-entering the tab never rebuilds charts from scratch. */
 function viewInsights(){
@@ -2798,6 +3005,9 @@ function buildInsights(){
 
   /* --- Spend trend line: daily / cumulative, 30d / 90d / 6m --- */
   h+='<section class="chartcard" id="lineChart">'+lineChartInner()+'</section>';
+
+  /* --- Subscription radar --- */
+  h+=subscriptionRadarHtml();
 
   /* --- Month trend --- */
   var months=[];
@@ -2899,18 +3109,11 @@ function buildInsights(){
     });
     h+='</section>';
   }
+  h+=whichCardHtml();
   if(Object.keys(byPerson).length)h+='<h2>By person</h2><div class="card flat">'+barRows(byPerson,8,{labels:personLabels})+'</div>';
   if(Object.keys(byTag).length)h+='<h2>By tag</h2><div class="card flat">'+barRows(byTag)+'<p class="small">A spend with two tags counts under both.</p></div>';
 
-  /* --- Recurring + radar (SME vigilance) --- */
-  var groups={};
-  spends.forEach(function(t){var k=t.merchantClean.toLowerCase();groups[k]=groups[k]||[];groups[k].push(t)});
-  var subs=[];
-  Object.keys(groups).forEach(function(k){var g=groups[k];if(g.length<2)return;
-    var monthsSet={};g.forEach(function(t){var d=new Date(t.date);monthsSet[d.getFullYear()+"-"+d.getMonth()]=1});
-    var amts=g.map(function(t){return t.amountPaise});var similar=Math.max.apply(null,amts)-Math.min.apply(null,amts)<=Math.max(10000,Math.min.apply(null,amts)*0.1);
-    if(similar&&(Object.keys(monthsSet).length>=2||g.length>=3))subs.push({name:g[0].merchantClean,amt:g[0].amountPaise,n:g.length})});
-  if(subs.length){h+='<h2>Looks recurring — still using these?</h2>';subs.forEach(function(sb){h+='<div class="card flat row between"><div class="grow"><b>'+esc(sb.name)+'</b><div class="small">'+fmt(sb.amt)+' × '+sb.n+' times</div></div><span class="pill auto">Recurring</span></div>'})}
+  /* Subscription radar lives above (subscriptionRadarHtml). */
   var dups=DB.txns.filter(function(t){return t.duplicateFlag});
   if(dups.length)h+='<button class="sectlink" data-goto="inbox">'+dups.length+' possible duplicate'+(dups.length>1?"s":"")+' to review in Inbox <span aria-hidden="true">›</span></button>';
   var soon=[];var nowMs=Date.now();
@@ -3577,6 +3780,7 @@ function openPop(txnId){
   if(upi)h+='<p class="small">UPI payee — name the person or the thing, and pick a category below.</p>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
   if(t.duplicateFlag)h+='<p class="small amber">Same amount + merchant on this card within 48 hours — check it isn’t a duplicate charge.</p>';
+  h+='<div id="popCardHint"></div>';
   if(chips.length)h+='<div class="chips">'+chips.map(function(ch){return '<button class="chip" data-chip="'+esc(ch)+'">'+esc(ch)+'</button>'}).join("")+'</div>';
   h+='<div id="popSingle" style="display:'+(POP.split?"none":"block")+'"><input type="text" id="popName" placeholder="'+(upi?"e.g. Rent, Maa, cab driver":"e.g. Sony headphones")+'" value="'+esc(draft?draft.name:(t.items.length===1?t.items[0].name:""))+'" autocomplete="off" enterkeyhint="done"></div>';
   h+='<div id="popSplit" style="display:'+(POP.split?"block":"none")+'"><div id="splitRows"></div>'+
@@ -3664,7 +3868,14 @@ function openPop(txnId){
     else document.getElementById("popName").value=b.dataset.chip;
     if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,b.dataset.chip);paintCats()}
   }});
-  function paintCats(){document.querySelectorAll("[data-cat]").forEach(function(b){b.classList.toggle("on",b.dataset.cat===POP.cat)})}
+  function paintCardHint(){
+    var box=document.getElementById("popCardHint");if(!box)return;
+    var sug=suggestCard({merchant:t.merchantClean,category:POP.cat,excludeTxnId:t.id});
+    if(!sug){box.innerHTML="";return}
+    box.innerHTML='<div class="hintline"><span aria-hidden="true">◉</span><span>'+cardHintText(sug)+
+      (sug.card.id===t.cardId?' — this one is on your usual card ✓':' — this charge landed on '+esc(cardLabel(c))+' instead.')+'</span></div>';
+  }
+  function paintCats(){document.querySelectorAll("[data-cat]").forEach(function(b){b.classList.toggle("on",b.dataset.cat===POP.cat)});paintCardHint()}
   document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){POP.cat=b.dataset.cat;POP.catManual=true;paintCats()}});
   document.querySelectorAll("[data-tagpick]").forEach(function(b){b.onclick=function(){
     var el=document.getElementById("popTags");
@@ -3751,6 +3962,7 @@ function openPop(txnId){
     },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
   }
   paintPlace(false);
+  paintCardHint();
   var nameInput=document.getElementById("popName");
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
   setTimeout(function(){if(!POP.split)nameInput.focus()},350);
@@ -4137,7 +4349,29 @@ function openCapture(tab){
     body.innerHTML='<label class="f">Amount (₹)</label><input type="number" id="qAmt" inputmode="decimal" placeholder="2499" value="'+capVal("qAmt")+'">'+
      '<label class="f">Merchant</label><input type="text" id="qMer" placeholder="Amazon" value="'+capVal("qMer")+'">'+
      '<label class="f">Card</label>'+(DB.cards.length?'<select id="qCard">'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+capSel("qCard",c.id)+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>':'<div class="grid2"><input type="text" id="qBank" placeholder="Bank (HDFC)" value="'+capVal("qBank")+'"><input type="text" id="qLast4" placeholder="Last 4" maxlength="4" inputmode="numeric" value="'+capVal("qLast4")+'"></div>')+
+     '<div id="qCardHint"></div>'+
      '<button class="btn primary block" id="qGo" style="margin-top:14px">Add & name it</button>';
+    /* Which-card memory: as the merchant is typed, preselect the card
+       history says is usual for it — until the user picks a card
+       themselves, after which their choice wins. */
+    var qCardManual=false;
+    var qCardEl0=document.getElementById("qCard");
+    if(qCardEl0)qCardEl0.addEventListener("change",function(){qCardManual=true});
+    function paintQuickHint(){
+      var box=document.getElementById("qCardHint");if(!box)return;
+      var mer=document.getElementById("qMer").value.trim();
+      if(!mer){box.innerHTML="";return}
+      var clean=cleanMerchant(mer);
+      var sug=suggestCard({merchant:clean,category:guessCategory(clean,"")});
+      if(!sug){box.innerHTML="";return}
+      var sel=document.getElementById("qCard");
+      var preselected=false;
+      if(sel&&!qCardManual&&sel.value!==sug.card.id){sel.value=sug.card.id;preselected=true}
+      box.innerHTML='<div class="hintline"><span aria-hidden="true">◉</span><span>'+cardHintText(sug)+
+        (sel&&sel.value===sug.card.id?(preselected?' — picked for you above.':' — already picked above.'):'')+'</span></div>';
+    }
+    document.getElementById("qMer").addEventListener("input",paintQuickHint);
+    paintQuickHint();
     document.getElementById("qGo").onclick=function(){
       var amt=parseAmt(document.getElementById("qAmt").value);var mer=document.getElementById("qMer").value.trim()||"Unknown merchant";
       if(!amt){toast("Enter a valid amount above ₹0");return}
@@ -4279,21 +4513,24 @@ function download(name,content,type){
 }
 /* iPhone-first export: share sheet (Save to Files) when available, plain
    download otherwise. Never claims "downloaded" when it can't know. */
-function shareOrDownload(name,content,type,label){
+function shareOrDownload(name,content,type,label,onDone){
   try{
     var file=new File([content],name,{type:type||"text/plain"});
     if(navigator.canShare&&navigator.canShare({files:[file]})&&navigator.share){
       navigator.share({files:[file],title:label||name}).then(function(){
         toast("Shared — save it to Files to keep it");
+        if(onDone)onDone();
       },function(err){
-        if(err&&err.name==="AbortError")return;
+        if(err&&err.name==="AbortError")return; /* cancelled: not an export */
         download(name,content,type);toast("Export started — check Files / Downloads");
+        if(onDone)onDone();
       });
       return;
     }
   }catch(e){}
   download(name,content,type);
   toast("Export started — check Files / Downloads");
+  if(onDone)onDone();
 }
 function isoDate(iso){var p=istParts(iso);return p.y+"-"+String(p.m+1).padStart(2,"0")+"-"+String(p.d).padStart(2,"0")}
 function csvCell(v){
@@ -4429,7 +4666,11 @@ function openSettings(){
    '<li>Check Timeline — your spends are now in Safari WhatFor. Then delete the full-screen icon and keep using the Safari copy (icon <b>Open as Web App OFF</b>) so pops and icon always match.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
   h+='<h3>Install</h3><p class="small">Safari → Share → Add to Home Screen → <b>Open as Web App OFF</b> → Add. The icon opens Safari WhatFor — the same copy SMS pops land in, so everything shares one dataset. Don’t turn Open as Web App ON: that makes a separate full-screen copy pops can’t reach. Rescue spends from such a copy with Export / Import above, then delete that icon.</p>';
-  h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
+  var bk=backupState();
+  h+='<h3>Your data</h3><p class="small">'+(bk.lastAt
+      ?'Last backup: <b>'+dstr(bk.lastAt)+'</b>'+(bk.daysSince!=null?' ('+bk.daysSince+' day'+(bk.daysSince===1?"":"s")+' ago)':"")+(bk.newSince?' · '+bk.newSince+' new spend'+(bk.newSince>1?"s":"")+' since':" · up to date")+'. WhatFor nudges you on Today after 14 days or 50 new spends.'
+      :'No backup exported yet. WhatFor nudges you on Today once spends pile up — export JSON and keep it in Files.')+'</p>'+
+     '<div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
     ?'<button class="btn block" id="clearSample2">Clear SAMPLE data</button>'
@@ -4458,7 +4699,7 @@ function openSettings(){
     DB.flags.setupDismissed=false;SETUP.open=true;saveSetup();save();closeSheet(true);UI.tab="today";render();focusSetup()};
   var settingsDone=document.getElementById("settingsSetupDone");
   if(settingsDone)settingsDone.onclick=function(){closeSheet(true);UI.tab="today";markSetupDone()};
-  function doExportJSON(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")}
+  function doExportJSON(){exportBackupJSON()}
   function doImportJSON(){document.getElementById("importFile").click()}
   document.getElementById("expJSON").onclick=doExportJSON;
   document.getElementById("expCSV").onclick=function(){shareOrDownload("whatfor-statement.csv",humanCSV(null),"text/csv","WhatFor statement")};
@@ -4652,7 +4893,13 @@ function bind(){
   };
   document.querySelectorAll("[data-setup-step]").forEach(function(b){b.onclick=function(){SETUP.open=true;setupJump(+b.dataset.setupStep)}});
   el=document.getElementById("testPop");if(el)el.onclick=testPop;
-  el=document.getElementById("rescueExport");if(el)el.onclick=function(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")};
+  el=document.getElementById("rescueExport");if(el)el.onclick=function(){exportBackupJSON()};
+  el=document.getElementById("backupExportNow");if(el)el.onclick=function(){exportBackupJSON()};
+  el=document.getElementById("backupSnooze");if(el)el.onclick=function(){
+    DB.flags.backupSnoozeUntil=new Date(Date.now()+7*86400000).toISOString();save();render();
+    toast("Okay — backup reminder snoozed for 7 days");
+  };
+  document.querySelectorAll("[data-sub-history]").forEach(function(b){b.onclick=function(){openSubHistory(b.dataset.subHistory)}});
   el=document.getElementById("rescueHide");if(el)el.onclick=function(){RESCUE_HIDDEN=true;render();window.scrollTo(0,0)};
   el=document.getElementById("loadSample");if(el)el.onclick=function(){if(loadSample())render()};
   el=document.getElementById("clearSample");if(el)el.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE")){clearSample();render()}};
