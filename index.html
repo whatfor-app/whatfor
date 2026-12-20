@@ -357,7 +357,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.7";
+var BUILD = "2026-12-21.8";
 /* Capture diagnostics (param name/length/time only — never SMS content)
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
@@ -366,6 +366,16 @@ var SMS_RELOAD_KEY = "whatfor.smsReloadGuard.v1";
    automation trigger inside. Apple delivers it disabled — the user flips
    Automation ON once (steps under the button say so). */
 var SHORTCUT_URL = "https://www.icloud.com/shortcuts/bb5a55776e724701b02fb543ff506290";
+/* Primary route (build .8): full-screen web app. Icon added with Open as
+   Web App ON; trigger Text = WEBAPP_BASE + URL Encoded Text, so the SMS
+   rides in the path (iOS strips ?query and #hash on webapp:// opens).
+   The exported iCloud package still carries the old https ending, so
+   setup tells the user to edit the Text ending once after installing,
+   until an updated package is re-exported.
+   Safari fallback (existing customers, unaffected): icon OFF + trigger
+   Text = SAFARI_BASE + URL Encoded Text. Both shapes still capture. */
+var WEBAPP_BASE = "webapp://shubho2811.github.io/whatfor/sms/";
+var SAFARI_BASE = "https://shubho2811.github.io/whatfor/#sms=";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
 var CATEGORIES = ["Groceries","Food & dining","Shopping","Electronics","Travel","Fuel","Health","Bills & utilities","Subscriptions","Entertainment","Gifts","Home","Kids","Work","Fees & interest","Other"];
 var CAT_HINTS = [
@@ -839,13 +849,12 @@ function navigate(tab,fromGoto){
 }
 function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(function(t){return t.source==="automation"})}
-/* The Safari-vs-standalone split, as a compact heads-up — never a wall.
-   Two legitimate routes exist: (a) Safari-icon route — Open as Web App OFF,
-   icon and https:// SMS pops share Safari's storage; (b) webapp full-screen
-   route — Open as Web App ON and the trigger opens webapp://…/sms/… so pops
-   land in this full-screen copy. This card only appears while this copy is
-   still empty and unproven; once any data or an automation capture lands
-   here, or the user says they installed it on purpose, it never shows. */
+/* Full-screen is the primary route (build .8): icon ON + trigger opening
+   webapp://…/sms/… so pops land in this copy. The Safari route (icon OFF
+   + https://…/#sms= pops) remains a supported fallback for existing
+   customers. This card only appears while the full-screen copy is still
+   empty and unproven; once any data or an automation capture lands here,
+   or the user says they installed it on purpose, it never shows. */
 function hasStandaloneData(){
   return DB.txns.length>0||DB.cards.length>0||
     (DB.plans&&DB.plans.length>0)||(DB.orders&&DB.orders.length>0)||
@@ -853,19 +862,23 @@ function hasStandaloneData(){
 }
 function standaloneWarning(){
   if(!isStandalone()||hasAutomationCapture()||hasStandaloneData()||DB.flags.standaloneWarnDismissed)return "";
-  return '<section class="splitwarn compact" role="alert"><div class="k">Full-screen copy — still empty</div>'+
-   '<h1>Why you’re seeing this</h1>'+
-   '<p>This icon opened full-screen (<b>Open as Web App ON</b>), so iOS gives it storage separate from Safari — and this copy has no spends yet. Spends labelled in a Safari pop-up won’t appear here. Pick one route:</p>'+
-   '<ul class="routes">'+
-   '<li><b>Safari-icon route:</b> delete this icon, re-add it from Safari with <b>Open as Web App OFF</b>. The icon and <b>https://</b> SMS pops then share Safari’s spends.</li>'+
-   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger’s Text at <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text (the SMS rides in the path — iOS strips both ?query and #hash when opening the web app, which is why the amount went missing). If the pop lands here full-screen with the amount, this becomes your one copy.</li></ul>'+
-   '<p class="small" style="color:#d8c9a8">Either way, this card disappears for good once a pop or any spend lands in this copy.</p>'+
-   '<button class="btn primary block" id="standaloneWarnDismiss">I installed this on purpose — hide</button>'+
+  return '<section class="splitwarn compact" role="alert"><div class="k">Full-screen WhatFor — finish setup</div>'+
+   '<h1>You’re in the right copy. Now the trigger.</h1>'+
+   '<p>This full-screen icon (<b>Open as Web App ON</b>) is WhatFor’s home now — it just has no spends yet, and Safari-labelled spends won’t appear here. Deleted your old trigger? Reinstall it fresh:</p>'+
+   '<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
+   '<ol class="installsteps">'+
+   '<li>Install → <b>Get Shortcut / Add</b>, open it in <b>Shortcuts</b></li>'+
+   '<li><b>Edit its Text action ending</b> — replace the whole address with this, bubble touching it:'+copyRow(WEBAPP_BASE,"WhatFor address copied — paste it in the Text action")+'</li>'+
+   '<li><b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
+   '<li>Test: next card SMS should pop <b>this full-screen app</b> with the amount</li></ol>'+
+   '<p class="small" style="color:#d8c9a8">Already set up on the Safari route (icon OFF + https:// pops)? That still works — keep using that copy, don’t mix the two. This card disappears once a pop or any spend lands here.</p>'+
+   '<button class="btn block setupdonebtn" id="setupDoneBtn" style="border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓ — hide this box</button>'+
+   '<button class="btn ghost block" id="standaloneWarnDismiss" style="margin-top:8px">I installed this on purpose — hide</button>'+
    '<button class="btn ghost block" id="openMoveData" style="margin-top:8px">Move my data — export / import</button></section>';
 }
 function safariSavedBanner(){
   if(isStandalone()||!DB.flags.safariBannerPending)return "";
-  return '<section class="safaribanner"><div class="row" style="align-items:flex-start"><p class="grow"><b>Saved in Safari WhatFor</b> — your home icon must open Safari too (<b>Open as Web App OFF</b>) or it will look empty. If your icon opens full-screen with no Safari bars, delete it and re-add it from Safari with that switch off; everything you label here will then show in both.</p>'+
+  return '<section class="safaribanner"><div class="row" style="align-items:flex-start"><p class="grow"><b>Saved in Safari WhatFor</b> — that’s the Safari route (icon <b>Open as Web App OFF</b> + https:// pops), and it keeps working as-is. If your icon opens full-screen instead, it’s a separate copy and won’t show this; either keep the Safari route, or move your data over (Settings → Export / Import) and point the trigger at <b>webapp://shubho2811.github.io/whatfor/sms/</b>. Don’t mix the two.</p>'+
    '<button class="x" id="safariBannerDismiss" aria-label="Dismiss">×</button></div></section>';
 }
 function copyText(txt,label){
@@ -1038,14 +1051,15 @@ function setupTrouble(){
    '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
    '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
    '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
-   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger’s Text at <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text so pops land in the full-screen copy (path, not ?sms= or #sms= — iOS strips both). Export first if it holds spends you need.</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> Correct — that’s the primary route now (<b>Open as Web App ON</b>). It looks empty until the first pop lands there: the trigger’s Text must be <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text (path, not ?sms= or #sms= — iOS strips both). Spends labelled in Safari won’t show here; move them via Settings → Export / Import.</li>'+
    '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
    '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
    '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
    '<li><b>Notification every spend:</b> turn <b>Notify When Run OFF</b>.</li>'+
-   '<li><b>Pop opens blank:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b> (Safari) or <b>/sms/</b> (full-screen); bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
+   '<li><b>Pop opens blank / no amount:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>/sms/</b> (full-screen) or <b>=</b> (Safari fallback); bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>. Installed from the package? You must edit its Text ending to the <b>/sms/</b> path once — it still carries the old https ending.</li>'+
    '<li><b>Nothing happens:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can hide it; locked, it pops on unlock.</li>'+
-   '<li><b>Opens Safari, not the icon:</b> expected — step 1’s OFF switch makes them one dataset.</li>'+
+   '<li><b>Opens Safari, not the full-screen icon:</b> your trigger still has the old https://…/#sms= Text. For the full-screen route, change it to <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text (icon <b>ON</b>). Or stay on the Safari route (icon <b>OFF</b> + https pops) — existing Safari setups keep working untouched. Pick one; don’t mix.</li>'+
+   '<li><b>Safari fallback route:</b> icon <b>Open as Web App OFF</b>, trigger Text <b>https://shubho2811.github.io/whatfor/#sms=</b> + URL Encoded Text. Pops open Safari WhatFor; icon and pops share one dataset.</li>'+
    '<li><b>Opens another browser:</b> Settings → Apps → Default Apps → Browser → <b>Safari</b>.</li>'+
    '<li><b>Two pops, one spend:</b> two keywords matched. Delete the overlapping automation.</li>'+
    '<li><b>Which word?</b> spent (HDFC, Amex) · debited (ICICI, Kotak) · charged (Axis) · credited (refunds). No Duplicate option? Repeat steps 2–5 with the new word.</li>'+
@@ -1054,11 +1068,15 @@ function setupTrouble(){
 function setupStepBody(base){
   var s=SETUP.step;
   if(s===1){
+    if(isStandalone()){
+      return '<div class="waction"><p>You’re already in the <b>full-screen icon</b> — this step is done.</p></div>'+
+       setupSee("no Safari bars. Correct — pops will land here.");
+    }
     return '<div class="waction"><ol>'+
      '<li>Safari <b>Share</b> → <b>Add to Home Screen</b></li>'+
-     '<li><b>Open as Web App OFF</b></li>'+
-     '<li>Tap <b>Add</b></li></ol></div>'+
-     setupSee("the icon opens with <b>Safari bars</b>. Correct — one dataset.");
+     '<li><b>Open as Web App ON</b></li>'+
+     '<li>Tap <b>Add</b>, open the new icon</li></ol></div>'+
+     setupSee("the icon opens <b>full-screen, no Safari bars</b>. Correct — that’s home now.");
   }
   if(s===2){
     return '<div class="waction"><ol>'+
@@ -1098,8 +1116,8 @@ function setupStepBody(base){
     if(SETUP.sub===2){
       return head+'<div class="waction"><p>Add action: plain <b>Text</b>. Paste:</p></div>'+
        copyRow(base,"WhatFor address copied — paste it in the Text action")+
-       '<div class="waction"><p>Cursor after <b>=</b> → <b>Select Variable → URL Encoded Text</b></p></div>'+
-       setupSee("blue bubble <b>touching the =</b>, no space.");
+       '<div class="waction"><p>Cursor after <b>/sms/</b> → <b>Select Variable → URL Encoded Text</b></p></div>'+
+       setupSee("blue bubble <b>touching /sms/</b>, no space.");
     }
     return head+'<div class="waction"><p>Add action: <b>Open URLs</b></p><ol>'+
      '<li>Blue <b>URL</b> pill → <b>Select Variable → Text</b></li>'+
@@ -1117,7 +1135,7 @@ function setupStepBody(base){
   if(SETUP.sub===2){
     return head6+'<div class="waction"><p>Ask someone to text you:</p></div>'+
      copyRow("Rs.100 spent on HDFC Bank Card 1234 at AMAZON","Test SMS copied — ask someone to text it to you")+
-     setupSee("Safari pops <b>₹100 Amazon</b> within seconds.");
+     setupSee("full-screen WhatFor pops <b>₹100 Amazon</b> within seconds.");
   }
   return head6+'<div class="waction"><p>Tap a word to copy:</p></div>'+
    '<div class="chips"><button class="chip" data-copy="debited" data-copylabel="Trigger word copied">debited</button><button class="chip" data-copy="charged" data-copylabel="Trigger word copied">charged</button><button class="chip" data-copy="credited" data-copylabel="Trigger word copied">credited</button></div>'+
@@ -1132,26 +1150,38 @@ function setupCard(){
      '<span class="grow"><b>SMS pop-ups on</b></span>'+
      '<button type="button" class="wlink" id="setupManage">Manage</button></section>';
   }
-  if(isStandalone())return ""; /* recipe cannot be completed from the standalone copy; the split warning leads instead */
-  var base="https://shubho2811.github.io/whatfor/#sms=";
+  var base=WEBAPP_BASE;
   var pct=Math.round(SETUP.step/6*100);
   var head='<section class="hero setupwiz" id="setupCard">'+
    '<div class="wtop"><span class="wstepof">Step '+SETUP.step+" of 6</span>"+setupDots(SETUP.open)+"</div>"+
    '<div class="wbar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
   if(!SETUP.open){
-    /* Front door: one-tap shortcut install. The 6-step manual wizard is
-       only the fallback for older iOS, behind the secondary link. */
+    /* Front door, primary route in order: 1 full-screen icon ON,
+       2 install the trigger package (then edit its Text ending to the
+       /sms/ path — the package still carries the old https ending) or
+       build it manually, 3 switches, 4 test. Safari route is a
+       collapsed fallback for existing customers, who need change
+       nothing. The 6-step wizard below is the manual trigger build. */
     return '<section class="hero setupwiz" id="setupCard">'+
      '<h1 id="setupHeading" tabindex="-1">Turn on SMS pop-ups</h1>'+
-     '<p class="wcompact-sub">Card SMS opens WhatFor asking “What was it for?” One tap installs it:</p>'+
-     '<a class="btn primary block installbtn" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
+     '<p class="wcompact-sub">Card SMS opens full-screen WhatFor asking “What was it for?” Four steps:</p>'+
      '<ol class="installsteps">'+
-     '<li>Tap <b>Install</b> → <b>Get Shortcut / Add</b></li>'+
-     '<li>Open it in <b>Shortcuts</b> — flip <b>Automation ON</b> (it arrives off), <b>Confirm Before Run OFF</b></li>'+
-     '<li><b>ⓘ → Privacy → Allow Running When Locked ON</b></li></ol>'+
-     '<p class="installnote">Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
+     '<li>'+(isStandalone()
+        ?'<b>Full-screen icon ✓</b> — you’re in it (Open as Web App ON).'
+        :'<b>Add the icon:</b> Safari <b>Share → Add to Home Screen → Open as Web App ON</b> → <b>Add</b>. Open the new icon and finish setup there.')+'</li>'+
+     '<li><b>Install the trigger:</b>'+
+       '<a class="btn primary block installbtn" style="margin:10px 0" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
+       'Install → <b>Get Shortcut / Add</b>. Then open it in Shortcuts and <b>edit its Text action ending</b> — replace the whole address with this, bubble touching it:'+
+       copyRow(WEBAPP_BASE,"WhatFor address copied — paste it in the Text action")+'</li>'+
+     '<li><b>Flip the switches:</b> <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
+     '<li><b>Test:</b> next card SMS (or a test “spent” text) should pop <b>full-screen WhatFor</b> with the amount.</li></ol>'+
+     '<p class="installnote">Spends already saved in Safari? Export there and import in the full-screen icon (Settings), or keep the Safari route below. Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
+     '<details class="setupdetails"><summary>Already set up in Safari? Keep it — change nothing</summary>'+
+     '<p>The Safari route still works exactly as before: icon <b>Open as Web App OFF</b>, trigger Text:</p>'+
+     copyRow(SAFARI_BASE,"Safari address copied")+
+     '<p>+ URL Encoded Text. Pops open Safari WhatFor and share its data. Only new setups should use the full-screen steps above — don’t mix the two routes.</p></details>'+
      '<button type="button" class="btn block setupdonebtn" id="setupDoneBtn">I’ve done this ✓ — hide this box</button>'+
-     '<button type="button" class="wlink manuallink" id="setupContinue">No iOS 27? Set up manually'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
+     '<button type="button" class="wlink manuallink" id="setupContinue">Prefer manual / no iOS 27? Build the trigger yourself'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
   }
   var last=SETUP.step===6&&SETUP.sub===3;
   var first=SETUP.step===1;
@@ -2253,8 +2283,8 @@ function openSettings(){
   var h='<h2 style="margin-top:2px">Settings</h2><p class="sub">Your data lives only on this phone, in this app’s local storage. Export regularly — it’s your backup.</p>'+
    '<p class="small" id="buildStamp">WhatFor build <b>'+BUILD+'</b> — if drag or buttons misbehave, check this stamp first: an old stamp means the phone is still running a cached copy.</p>';
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
-    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a>'
-    :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
+    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, <b>edit its Text ending</b> to the address below, then <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b>.</p>'+copyRow(WEBAPP_BASE,"WhatFor address copied — paste it in the Text action")
+    :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App ON</b>. 2. Install the trigger, then <b>edit its Text ending</b> to the address below. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+copyRow(WEBAPP_BASE,"WhatFor address copied — paste it in the Text action")+'<button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
    '<p class="small" style="margin-top:8px">Web app opened but no amount? The trigger’s Text must be <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text — iOS strips <b>?sms=</b> and <b>#sms=</b> when opening the web app, so the SMS rides in the path. WhatFor also re-checks by itself every time it comes to the front.</p>';
@@ -2264,9 +2294,9 @@ function openSettings(){
    '<li><b>In the copy that has your spends</b>: Settings → Your data → <b>Export JSON</b>. A <b>whatfor-backup.json</b> file downloads — keep it in Files/Downloads.</li>'+
    '<li><b>Open the other copy</b> — for Safari, open Safari and go to <b>shubho2811.github.io/whatfor</b>; for the icon, tap the icon.</li>'+
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
-   '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: re-add the icon with <b>Open as Web App OFF</b> so icon and SMS pops share Safari’s data and this never happens again.</li></ol>'+
+   '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: full-screen route (icon <b>Open as Web App ON</b> + trigger Text <b>webapp://shubho2811.github.io/whatfor/sms/</b>) or Safari route (icon <b>OFF</b> + https:// pops) — never a mix.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
-  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger’s Text at webapp://shubho2811.github.io/whatfor/sms/ + URL Encoded Text so pops land here (path, not ? or # — iOS strips both when opening the web app). Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a trigger whose Text is webapp://shubho2811.github.io/whatfor/sms/ + URL Encoded Text, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
+  h+='<h3>Install</h3><p class="small">Primary route: Safari → Share → Add to Home Screen → <b>Open as Web App ON</b> → Add, plus a trigger whose Text is <b>webapp://shubho2811.github.io/whatfor/sms/</b> + URL Encoded Text, so SMS pops land in the full-screen app (the SMS rides in the path — iOS strips ? and #). Safari fallback for existing setups: icon <b>OFF</b> + trigger Text <b>https://shubho2811.github.io/whatfor/#sms=</b> + URL Encoded Text; pops and icon share Safari’s data, and nothing needs changing. Don’t mix the two — that’s what splits your spends. Move spends between copies with Export / Import above.</p>';
   h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
@@ -2275,6 +2305,7 @@ function openSettings(){
   h+='<hr class="sep"><button class="btn ghost block danger" id="wipeAll">Delete everything on this phone</button>'+
      '<p class="small" style="margin-top:10px">WhatFor never pays bills, shows a credit score, or controls your card — those need your bank. It does one job completely: remembering what every spend was for, per card, so the statement becomes unnecessary.</p>';
   openSheet(h);
+  document.querySelectorAll("#sheet [data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.getElementById("checkSmsPop").onclick=function(){
     if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
     var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
@@ -2282,7 +2313,6 @@ function openSettings(){
   };
   document.getElementById("forceRefresh").onclick=function(){location.reload()};
   document.getElementById("redoSetup").onclick=function(){
-    if(isStandalone()){toast("Setup can’t be completed from this standalone copy — open Safari WhatFor and follow it there");return}
     DB.flags.setupDismissed=false;SETUP.open=true;saveSetup();save();closeSheet(true);UI.tab="today";render();focusSetup()};
   var settingsDone=document.getElementById("settingsSetupDone");
   if(settingsDone)settingsDone.onclick=function(){closeSheet(true);UI.tab="today";markSetupDone()};
@@ -2445,7 +2475,6 @@ function bind(){
   var el;
   el=document.getElementById("setupContinue");if(el)el.onclick=function(){SETUP.open=true;saveSetup();render();focusSetup()};
   el=document.getElementById("setupManage");if(el)el.onclick=function(){
-    if(isStandalone()){toast("Manage setup in Safari WhatFor — this copy cannot run the recipe");return}
     SETUP.open=true;saveSetup();render();focusSetup()};
   el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
   el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
