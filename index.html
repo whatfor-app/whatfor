@@ -332,6 +332,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .wlinks{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .wlink{background:none;border:none;color:var(--gold);font-weight:650;font-size:14px;min-height:48px;padding:8px 10px;text-align:left}
 .setupdone .wlink{flex:0 0 auto}
+.hero.setupwiz .setupdonebtn{border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08);margin-top:14px}
 #setupTroublePanel{border-top:1px solid #37324f;margin-top:4px;padding-top:6px}
 #setupTroublePanel .setup-list li{font-size:14px}
 </style>
@@ -350,7 +351,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.3";
+var BUILD = "2026-12-21.4";
 /* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
    automation trigger inside. Apple delivers it disabled — the user flips
    Automation ON once (steps under the button say so). */
@@ -965,11 +966,25 @@ function loadSetup(){
       s.open=d.open===true;s.autoAdvanced=d.autoAdvanced===true;
     }
   }catch(e){}
-  if(DB.flags.automationDone&&!s.autoAdvanced){s.step=6;s.sub=3;s.autoAdvanced=true;saveSetupState(s)}
+  if(hasAutomationCapture()&&!s.autoAdvanced){s.step=6;s.sub=3;s.open=false;s.autoAdvanced=true;saveSetupState(s)}
   return s;
 }
 function saveSetupState(s){try{localStorage.setItem(SETUP_KEY,JSON.stringify(s))}catch(e){}}
 function saveSetup(){saveSetupState(SETUP)}
+/* Setup is done when a real pop proved it OR the user says so — manual
+   install (or a pop that landed in another copy) never sets the flag by
+   itself, so without this the yellow box could never go away. */
+function markSetupDone(){
+  DB.flags.automationDone=true;
+  SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;
+  saveSetup();var ok=save();render();window.scrollTo(0,0);
+  if(ok)toast("SMS pop-ups on \u2713");
+}
+/* An automation-source spend arriving via import / restore / another tab
+   is proof too: collapse the box once, Manage can still reopen it. */
+function syncSetupDone(){
+  if(hasAutomationCapture()&&!SETUP.autoAdvanced){SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup()}
+}
 function focusSetup(){
   var c=document.getElementById("setupCard");
   if(c)c.scrollIntoView({block:"start"});
@@ -1097,8 +1112,9 @@ function setupStepBody(base){
    setupSee("one automation per word. Done.");
 }
 function setupCard(){
-  /* Proven working: a one-line row forever, recipe only via Manage. */
-  if(DB.flags.automationDone&&!SETUP.open){
+  /* Done (proven by a pop, or confirmed by the user): a one-line row
+     forever, recipe only via Manage. */
+  if(hasAutomationCapture()&&!SETUP.open){
     return '<section class="card setupdone" id="setupCard"><span class="green" aria-hidden="true">✓</span>'+
      '<span class="grow"><b>SMS pop-ups on</b></span>'+
      '<button type="button" class="wlink" id="setupManage">Manage</button></section>';
@@ -1121,6 +1137,7 @@ function setupCard(){
      '<li>Open it in <b>Shortcuts</b> — flip <b>Automation ON</b> (it arrives off), <b>Confirm Before Run OFF</b></li>'+
      '<li><b>ⓘ → Privacy → Allow Running When Locked ON</b></li></ol>'+
      '<p class="installnote">Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
+     '<button type="button" class="btn block setupdonebtn" id="setupDoneBtn">I’ve done this ✓ — hide this box</button>'+
      '<button type="button" class="wlink manuallink" id="setupContinue">No iOS 27? Set up manually'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
   }
   var last=SETUP.step===6&&SETUP.sub===3;
@@ -1131,7 +1148,7 @@ function setupCard(){
    '<div class="wnav">'+
    '<button class="btn" id="setupBack"'+(first?" disabled":"")+'>← Back</button>'+
    (last
-     ?'<button class="btn primary" id="setupFinish">Done</button>'
+     ?'<button class="btn primary" id="setupFinish">I’ve done this ✓</button>'
      :'<button class="btn primary" id="setupNext">Next →</button>')+
    "</div>"+setupTrouble()+"</section>";
 }
@@ -2222,9 +2239,9 @@ function openCardEdit(id){
 function openSettings(){
   var h='<h2 style="margin-top:2px">Settings</h2><p class="sub">Your data lives only on this phone, in this app’s local storage. Export regularly — it’s your backup.</p>'+
    '<p class="small" id="buildStamp">WhatFor build <b>'+BUILD+'</b> — if drag or buttons misbehave, check this stamp first: an old stamp means the phone is still running a cached copy.</p>';
-  h+='<h3>SMS pop-ups</h3>'+(DB.flags.automationDone
-    ?'<p class="small green">✓ SMS pop-ups on — the last pop-up arrived by itself.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a>'
-    :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
+  h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
+    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a>'
+    :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
@@ -2245,6 +2262,8 @@ function openSettings(){
   document.getElementById("redoSetup").onclick=function(){
     if(isStandalone()){toast("Setup can’t be completed from this standalone copy — open Safari WhatFor and follow it there");return}
     DB.flags.setupDismissed=false;SETUP.open=true;saveSetup();save();closeSheet(true);UI.tab="today";render();focusSetup()};
+  var settingsDone=document.getElementById("settingsSetupDone");
+  if(settingsDone)settingsDone.onclick=function(){closeSheet(true);UI.tab="today";markSetupDone()};
   function doExportJSON(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")}
   function doImportJSON(){document.getElementById("importFile").click()}
   document.getElementById("expJSON").onclick=doExportJSON;
@@ -2288,7 +2307,7 @@ document.getElementById("importFile").addEventListener("change",function(){
       '<button class="btn ghost block" id="importCancel">Cancel — keep my current data</button>');
     document.getElementById("importCancel").onclick=function(){closeSheet(true);toast("Import cancelled — nothing changed")};
     document.getElementById("importConfirm").onclick=function(){
-      DB=d;RECOVERY_CACHE=undefined;UI.fCard="";UI.fMonth="";UI.cardDetail="";
+      DB=d;RECOVERY_CACHE=undefined;UI.fCard="";UI.fMonth="";UI.cardDetail="";syncSetupDone();
       var ok=save();closeSheet(true);render();
       if(ok)toast("✓ Imported "+DB.txns.length+" transactions");
     };
@@ -2409,7 +2428,8 @@ function bind(){
   el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
   el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
   el=document.getElementById("setupNext");if(el)el.onclick=function(){setupGo(1)};
-  el=document.getElementById("setupFinish");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();window.scrollTo(0,0);toast(DB.flags.automationDone?"SMS pop-ups on ✓":"Setup saved — revisit anytime from the setup card")};
+  el=document.getElementById("setupDoneBtn");if(el)el.onclick=function(){markSetupDone()};
+  el=document.getElementById("setupFinish");if(el)el.onclick=function(){markSetupDone()};
   el=document.getElementById("setupTrouble");if(el)el.onclick=function(){
     var panel=document.getElementById("setupTroublePanel");
     var show=panel.hidden;panel.hidden=!show;
@@ -2427,7 +2447,7 @@ function bind(){
   el=document.getElementById("planQuickAdd");if(el)el.onclick=function(){openCapture("plan")};
   el=document.getElementById("restoreBackup");if(el)el.onclick=function(){
     var rec=findRecoveryBackup();if(!rec)return;
-    DB=normalizeDB(rec.data);RECOVERY_CACHE=undefined;
+    DB=normalizeDB(rec.data);RECOVERY_CACHE=undefined;syncSetupDone();
     if(save())toast("✓ Restored "+DB.txns.length+" transactions");
     render();
   };
@@ -2531,7 +2551,7 @@ window.addEventListener("storage",function(e){
   try{d=JSON.parse(e.newValue)}catch(err){return}
   if(validateDB(d))return;
   if(SHEET.dirty){toast("WhatFor changed in another tab — finish here, then reopen to sync");return}
-  DB=normalizeDB(d);RECOVERY_CACHE=undefined;
+  DB=normalizeDB(d);RECOVERY_CACHE=undefined;syncSetupDone();
   if(UI.fCard&&!cardById(UI.fCard))UI.fCard="";
   if(UI.cardDetail&&!cardById(UI.cardDetail))UI.cardDetail="";
   render();
