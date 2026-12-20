@@ -99,6 +99,12 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-w
 .splitwarn .k{font-size:12px;letter-spacing:2px;text-transform:uppercase;color:var(--amber);font-weight:800}
 .splitwarn h1{font-size:25px;margin:8px 0 6px}
 .splitwarn p,.splitwarn li{font-size:14.5px;line-height:1.55;color:#f2e7d5}
+.splitwarn.compact{border-width:1px;border-radius:18px;padding:16px}
+.splitwarn.compact h1{font-size:19px;line-height:1.25;margin:6px 0 4px}
+.splitwarn.compact p{margin:6px 0}
+.splitwarn.compact .routes{margin:10px 0 4px;padding-left:18px}
+.splitwarn.compact .routes li{margin:7px 0}
+.splitwarn.compact .btn{min-height:48px}
 .safaribanner{background:#12291f;border:1px solid #2e5c3e;border-radius:16px;padding:14px 16px;margin:10px 0 14px}
 .safaribanner p{margin:0;font-size:14.5px;line-height:1.55;color:#dff2e4}
 .hero h3{color:var(--gold);margin:20px 0 4px}
@@ -351,7 +357,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.4";
+var BUILD = "2026-12-21.5";
 /* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
    automation trigger inside. Apple delivers it disabled — the user flips
    Automation ON once (steps under the button say so). */
@@ -829,26 +835,29 @@ function navigate(tab,fromGoto){
 }
 function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(function(t){return t.source==="automation"})}
-/* The Safari-vs-standalone trap, caught at the moment it bites:
-   the SMS pop opens Safari WhatFor; a full-screen Home Screen icon is a
-   separate copy with separate storage, so labels saved in the pop never
-   appear in that icon. Warn on its first screen until a pop lands here. */
+/* The Safari-vs-standalone split, as a compact heads-up — never a wall.
+   Two legitimate routes exist: (a) Safari-icon route — Open as Web App OFF,
+   icon and https:// SMS pops share Safari's storage; (b) webapp full-screen
+   route — Open as Web App ON and the trigger opens webapp://…/#sms= so pops
+   land in this full-screen copy. This card only appears while this copy is
+   still empty and unproven; once any data or an automation capture lands
+   here, or the user says they installed it on purpose, it never shows. */
+function hasStandaloneData(){
+  return DB.txns.length>0||DB.cards.length>0||
+    (DB.plans&&DB.plans.length>0)||(DB.orders&&DB.orders.length>0)||
+    (DB.attention&&DB.attention.length>0);
+}
 function standaloneWarning(){
-  if(!isStandalone()||hasAutomationCapture()||DB.flags.standaloneWarnDismissed)return "";
-  return '<section class="splitwarn" role="alert"><div class="k">Wrong copy of WhatFor</div>'+
-   '<h1>This icon is a separate copy — SMS pops land in Safari, so labels won’t appear here.</h1>'+
-   '<p>You labelled that spend in the Safari pop-up, and it is safe there. This full-screen icon keeps its own separate storage, which is why it looks empty. Fix it once:</p>'+
-   '<ol class="setup-list">'+
-   '<li>Saved anything <b>in this icon</b> that you need? Tap <b>Move my data</b> below and <b>Export JSON</b> first — deleting the icon can delete this copy’s data. (Nothing here? Skip this.)</li>'+
-   '<li>Close WhatFor. <b>Long-press this WhatFor icon</b> on your Home Screen → <b>Remove App</b> / <b>Delete Bookmark</b> → confirm. Your Safari spends are untouched.</li>'+
-   '<li>Open <b>Safari</b> and go to this address — your labelled spends should already be there:</li></ol>'+
-   copyRow("https://shubho2811.github.io/whatfor/","WhatFor address copied")+
-   '<ol class="setup-list" start="4">'+
-   '<li>In Safari tap <b>Share</b> (square with an arrow) → <b>Add to Home Screen</b>.</li>'+
-   '<li>Turn <b>Open as Web App OFF</b> — this is the step that matters — then tap <b>Add</b>.</li>'+
-   '<li>Open the new icon. It shows Safari’s bars, because it <i>is</i> Safari WhatFor: the icon and every SMS pop now share the same spends. Exported in step 1? <b>Settings → Move my data → Import</b> brings that file in.</li></ol>'+
-   '<button class="btn primary block" id="openMoveData">Move my data — export / import</button>'+
-   '<button class="btn ghost block" id="standaloneWarnDismiss" style="margin-top:8px">Got it — hide this</button></section>';
+  if(!isStandalone()||hasAutomationCapture()||hasStandaloneData()||DB.flags.standaloneWarnDismissed)return "";
+  return '<section class="splitwarn compact" role="alert"><div class="k">Full-screen copy — still empty</div>'+
+   '<h1>Why you’re seeing this</h1>'+
+   '<p>This icon opened full-screen (<b>Open as Web App ON</b>), so iOS gives it storage separate from Safari — and this copy has no spends yet. Spends labelled in a Safari pop-up won’t appear here. Pick one route:</p>'+
+   '<ul class="routes">'+
+   '<li><b>Safari-icon route:</b> delete this icon, re-add it from Safari with <b>Open as Web App OFF</b>. The icon and <b>https://</b> SMS pops then share Safari’s spends.</li>'+
+   '<li><b>webapp full-screen route:</b> keep this icon and point your trigger at <b>webapp://shubho2811.github.io/whatfor/#sms=</b>… If the pop lands here full-screen, this becomes your one copy.</li></ul>'+
+   '<p class="small" style="color:#d8c9a8">Either way, this card disappears for good once a pop or any spend lands in this copy.</p>'+
+   '<button class="btn primary block" id="standaloneWarnDismiss">I installed this on purpose — hide</button>'+
+   '<button class="btn ghost block" id="openMoveData" style="margin-top:8px">Move my data — export / import</button></section>';
 }
 function safariSavedBanner(){
   if(isStandalone()||!DB.flags.safariBannerPending)return "";
@@ -1025,7 +1034,7 @@ function setupTrouble(){
    '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
    '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
    '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
-   '<li><b>Full-screen icon, no Safari bars?</b> Separate empty copy. Export from it first if needed (Settings → Move my data), delete it, re-add with <b>Open as Web App OFF</b>, import.</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> That copy has separate storage. Either re-add the icon with <b>Open as Web App OFF</b> (Safari-icon route, https:// pops) or point the trigger at <b>webapp://…/#sms=</b> so pops land in the full-screen copy. Export first if it holds spends you need.</li>'+
    '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
    '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
    '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
@@ -2250,7 +2259,7 @@ function openSettings(){
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
    '<li>Check Timeline — your spends are now in that copy. Then keep using <b>one</b> copy: re-add the icon with <b>Open as Web App OFF</b> so icon and SMS pops share Safari’s data and this never happens again.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
-  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app. Heads-up: the SMS pop opens WhatFor in Safari, and iOS keeps the two storages separate — export here (Move my data, above), delete this icon, re-add with Open as Web App OFF, then import in Safari so everything lives in one place.":"Safari → Share → Add to Home Screen → Open as Web App OFF → Add. Off, so the icon opens the same Safari WhatFor as the SMS pop — one dataset.")+'</p>';
+  h+='<h3>Install</h3><p class="small">'+(isStandalone()?"You are in the full-screen Home Screen app (Open as Web App ON), which iOS keeps separate from Safari. Two routes, pick one: Safari-icon route — delete this icon, re-add with Open as Web App OFF, and https:// SMS pops share Safari’s data; or webapp full-screen route — keep this icon and point the trigger at webapp://shubho2811.github.io/whatfor/#sms=… so pops land here. Move spends between copies with Export / Import above.":"Safari → Share → Add to Home Screen → Add. Safari-icon route: Open as Web App OFF, so the icon opens the same Safari WhatFor as the https:// SMS pop — one dataset. webapp full-screen route: Open as Web App ON plus a webapp://…/#sms= trigger, so pops land in the full-screen copy instead. Don’t mix the two — that’s what splits your spends.")+'</p>';
   h+='<h3>Your data</h3><div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
