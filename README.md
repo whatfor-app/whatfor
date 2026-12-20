@@ -4,7 +4,7 @@
 
 WhatFor is a local-first iPhone web app that pops up the moment a bank SMS lands and asks one question: *what was it for?* Label it in two seconds — headphones, groceries, mom's medicine — and never decode a statement again.
 
-👉 **Try it now:** https://shubho2811.github.io/whatfor/
+👉 **Try it now:** https://whatfor-app.github.io/whatfor/
 
 ## Why WhatFor
 
@@ -19,7 +19,7 @@ WhatFor is a local-first iPhone web app that pops up the moment a bank SMS lands
 
 ## Install (iPhone, 1 minute)
 
-1. Open https://shubho2811.github.io/whatfor/ in Safari
+1. Open https://whatfor-app.github.io/whatfor/ in Safari
 2. Share → Add to Home Screen → **Open as Web App OFF** (important!)
 3. In the app, tap **Install SMS pop-ups** and flip Automation ON
 
