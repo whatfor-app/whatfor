@@ -318,6 +318,13 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .wsub .sdots i.done{background:var(--gold2)}
 .wsub .sdots i.now{background:var(--gold);width:18px}
 .wcompact-sub{font-size:15px;line-height:1.45;color:#d8d3c4;margin:4px 0 16px}
+.hero.setupwiz .installbtn{min-height:62px;font-size:17.5px;font-weight:750;border-radius:17px}
+.installsteps{list-style:none;counter-reset:istep;margin:16px 2px 2px;padding:0}
+.installsteps li{counter-increment:istep;position:relative;padding:0 0 10px 34px;font-size:14px;line-height:1.45;color:#e6e2d8}
+.installsteps li:last-child{padding-bottom:2px}
+.installsteps li::before{content:counter(istep);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:99px;background:rgba(201,155,69,.16);border:1px solid rgba(201,155,69,.5);color:var(--gold);font-size:12px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.installnote{font-size:13px;line-height:1.5;color:var(--muted);margin:10px 2px 0}
+.manuallink{display:block;width:100%;text-align:center;margin-top:4px}
 .hero.setupwiz .btn{min-height:56px;font-size:16px}
 .hero.setupwiz .btn.sm{min-height:48px;font-size:14px}
 .hero.setupwiz .chip{min-height:48px}
@@ -343,7 +350,11 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.2";
+var BUILD = "2026-12-21.3";
+/* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
+   automation trigger inside. Apple delivers it disabled — the user flips
+   Automation ON once (steps under the button say so). */
+var SHORTCUT_URL = "https://www.icloud.com/shortcuts/bb5a55776e724701b02fb543ff506290";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
 var CATEGORIES = ["Groceries","Food & dining","Shopping","Electronics","Travel","Fuel","Health","Bills & utilities","Subscriptions","Entertainment","Gifts","Home","Kids","Work","Fees & interest","Other"];
 var CAT_HINTS = [
@@ -1099,10 +1110,18 @@ function setupCard(){
    '<div class="wtop"><span class="wstepof">Step '+SETUP.step+" of 6</span>"+setupDots(SETUP.open)+"</div>"+
    '<div class="wbar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
   if(!SETUP.open){
-    return head+
+    /* Front door: one-tap shortcut install. The 6-step manual wizard is
+       only the fallback for older iOS, behind the secondary link. */
+    return '<section class="hero setupwiz" id="setupCard">'+
      '<h1 id="setupHeading" tabindex="-1">Turn on SMS pop-ups</h1>'+
-     '<p class="wcompact-sub">Card SMS opens WhatFor asking “What was it for?”</p>'+
-     '<button class="btn primary block" id="setupContinue">Continue</button></section>';
+     '<p class="wcompact-sub">Card SMS opens WhatFor asking “What was it for?” One tap installs it:</p>'+
+     '<a class="btn primary block installbtn" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
+     '<ol class="installsteps">'+
+     '<li>Tap <b>Install</b> → <b>Get Shortcut / Add</b></li>'+
+     '<li>Open it in <b>Shortcuts</b> — flip <b>Automation ON</b> (it arrives off), <b>Confirm Before Run OFF</b></li>'+
+     '<li><b>ⓘ → Privacy → Allow Running When Locked ON</b></li></ol>'+
+     '<p class="installnote">Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
+     '<button type="button" class="wlink manuallink" id="setupContinue">No iOS 27? Set up manually'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
   }
   var last=SETUP.step===6&&SETUP.sub===3;
   var first=SETUP.step===1;
@@ -2204,8 +2223,8 @@ function openSettings(){
   var h='<h2 style="margin-top:2px">Settings</h2><p class="sub">Your data lives only on this phone, in this app’s local storage. Export regularly — it’s your backup.</p>'+
    '<p class="small" id="buildStamp">WhatFor build <b>'+BUILD+'</b> — if drag or buttons misbehave, check this stamp first: an old stamp means the phone is still running a cached copy.</p>';
   h+='<h3>SMS pop-ups</h3>'+(DB.flags.automationDone
-    ?'<p class="small green">✓ SMS pop-ups on — the last pop-up arrived by itself.</p><button class="btn block" id="redoSetup">Manage setup</button>'
-    :'<button class="btn block" id="redoSetup">Continue setup — step '+SETUP.step+' of 6</button>');
+    ?'<p class="small green">✓ SMS pop-ups on — the last pop-up arrived by itself.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a>'
+    :'<a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><p class="small" style="margin-top:8px">Then in Shortcuts: <b>Automation ON</b> (arrives off), <b>Confirm Before Run OFF</b>, <b>ⓘ → Privacy → Allow Running When Locked ON</b>. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><button class="btn ghost block" id="redoSetup">No iOS 27? Set up manually — step '+SETUP.step+' of 6</button>');
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
@@ -2390,7 +2409,7 @@ function bind(){
   el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
   el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
   el=document.getElementById("setupNext");if(el)el.onclick=function(){setupGo(1)};
-  el=document.getElementById("setupFinish");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();window.scrollTo(0,0);toast(DB.flags.automationDone?"SMS pop-ups on ✓":"Setup saved — tap Continue anytime to revisit")};
+  el=document.getElementById("setupFinish");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();window.scrollTo(0,0);toast(DB.flags.automationDone?"SMS pop-ups on ✓":"Setup saved — revisit anytime from the setup card")};
   el=document.getElementById("setupTrouble");if(el)el.onclick=function(){
     var panel=document.getElementById("setupTroublePanel");
     var show=panel.hidden;panel.hidden=!show;
