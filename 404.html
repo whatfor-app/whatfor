@@ -341,6 +341,27 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .hero.setupwiz .setupdonebtn{border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08);margin-top:14px}
 #setupTroublePanel{border-top:1px solid #37324f;margin-top:4px;padding-top:6px}
 #setupTroublePanel .setup-list li{font-size:14px}
+/* ===== The Apple trap: Open as Web App defaults ON. Show, don't tell. ===== */
+.webapptrap{margin:14px 0 6px;border:2px solid var(--amber);border-radius:18px;padding:14px;background:linear-gradient(160deg,#3a2410,#241611)}
+.iosmock{background:#f5f5f7;color:#1c1c1e;border-radius:16px;padding:14px 16px;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+.iosmock .mockhead{font-size:12px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#8a8a8e;text-align:center;margin-bottom:10px}
+.iosmock .mockrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px;border-top:1px solid #e3e3e8}
+.iosmock .mockrow:first-of-type{border-top:none}
+.iosmock .mocklabel{font-size:17px;font-weight:650;line-height:1.25}
+.iosmock .mocksub{font-size:13px;color:#6e6e73;margin-top:2px;line-height:1.35}
+.iosswitch{flex:0 0 auto;width:78px;height:40px;border-radius:99px;background:#c7c7cc;position:relative;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)}
+.iosswitch i{position:absolute;left:3px;top:3px;width:34px;height:34px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.3)}
+.iosswitch .offtag{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:850;letter-spacing:.8px;color:#48484a}
+.mockpoint{text-align:right;font-size:14px;font-weight:800;color:#c62f2f;margin-top:8px}
+.trapcallout{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:15.5px;font-weight:700;line-height:1.45;color:#ffe3b3}
+.trapcallout .bang{flex:0 0 26px;width:26px;height:26px;border-radius:50%;background:var(--amber);color:#241a05;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:17px;margin-top:1px}
+.correctcopy{display:flex;gap:10px;align-items:center;background:rgba(95,214,138,.1);border:1px solid rgba(95,214,138,.5);border-radius:14px;padding:12px 14px;margin:12px 0;font-size:15px;font-weight:650;line-height:1.4;color:#dff2e4}
+.correctcopy .tick{flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--green);color:#0c2416;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:16px}
+.splitwarn.rescue{padding:20px 18px}
+.splitwarn.rescue h1{font-size:28px;line-height:1.15}
+.splitwarn.rescue .installsteps li{font-size:15.5px;color:#f2e7d5;padding-bottom:14px}
+.splitwarn.rescue .btn{min-height:54px;font-size:16px}
+.splitwarn.rescue .webapptrap{margin:10px 0 2px}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -357,7 +378,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.9";
+var BUILD = "2026-12-21.10";
 /* Capture diagnostics (param name/length/time only — never SMS content)
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
@@ -845,26 +866,50 @@ function navigate(tab,fromGoto){
 function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(function(t){return t.source==="automation"})}
 /* Safari is the only route: icon OFF, so pops and icon share Safari's
-   storage. A full-screen icon (Open as Web App ON) is a separate, empty
-   copy pops can never reach — warn while it is still empty and
-   unproven; once data lands here or the user dismisses, never show. */
+   storage. Apple defaults Open as Web App ON, so forgetting one switch
+   silently creates a separate full-screen copy pops can never reach.
+   Harden against the default, not the user: show the switch, rescue
+   immediately if it was left ON, confirm loudly when it's right. */
 function hasStandaloneData(){
   return DB.txns.length>0||DB.cards.length>0||
     (DB.plans&&DB.plans.length>0)||(DB.orders&&DB.orders.length>0)||
     (DB.attention&&DB.attention.length>0);
 }
+/* The one switch, drawn the way it must look: grey, knob left, OFF. */
+function webAppTrapMock(){
+  return '<div class="webapptrap" role="img" aria-label="iOS Add to Home Screen sheet with the Open as Web App switch turned off, grey">'+
+   '<div class="iosmock" aria-hidden="true"><div class="mockhead">Add to Home Screen</div>'+
+   '<div class="mockrow"><span class="mocklabel">Open as Web App</span>'+
+   '<span class="iosswitch"><i></i><span class="offtag">OFF</span></span></div>'+
+   '<div class="mockpoint">↑ Make it grey like this</div></div>'+
+   '<div class="trapcallout"><span class="bang" aria-hidden="true">!</span><span>Apple turns this <b>ON</b> by default — switch it <b>OFF</b> or pops won’t reach your data.</span></div></div>';
+}
+function correctCopyBanner(){
+  if(isStandalone())return "";
+  var ua=navigator.userAgent||"";
+  var iosSafari=/iPhone|iPad|iPod/.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
+  return '<div class="correctcopy"><span class="tick" aria-hidden="true">✓</span><span><b>Correct copy.</b> '+
+   (iosSafari?"This is Safari WhatFor — SMS pops land right here.":"SMS pops land right here.")+'</span></div>';
+}
+/* Session-only escape hatch: hiding the rescue never persists, so the
+   next launch of a wrong copy rescues again instead of going silent. */
+var RESCUE_HIDDEN=false;
 function standaloneWarning(){
-  if(!isStandalone()||hasAutomationCapture()||hasStandaloneData()||DB.flags.standaloneWarnDismissed)return "";
-  return '<section class="splitwarn compact" role="alert"><div class="k">Wrong copy — full-screen icon</div>'+
-   '<h1>This copy can’t receive SMS pops.</h1>'+
-   '<p>This icon was added with <b>Open as Web App ON</b>, so it is a separate copy with its own empty storage. SMS pops land in <b>Safari WhatFor</b> — they will never appear here, and spends labelled there won’t show in this copy.</p>'+
-   '<ol class="installsteps">'+
-   '<li><b>Delete this Home Screen icon</b> (long-press → Remove App → Delete from Home Screen)</li>'+
-   '<li>In Safari, open <b>shubho2811.github.io/whatfor</b> → <b>Share → Add to Home Screen → Open as Web App OFF</b> → <b>Add</b></li>'+
-   '<li>Use that icon — it opens Safari WhatFor, the same copy the pops land in</li></ol>'+
-   '<p class="small" style="color:#d8c9a8">Already saved spends in this full-screen copy? Export them first (Settings → Export JSON), then import in Safari WhatFor.</p>'+
-   '<button class="btn ghost block" id="openMoveData">Move my data — export / import</button>'+
-   '<button class="btn ghost block" id="standaloneWarnDismiss" style="margin-top:8px">I installed this on purpose — hide</button></section>';
+  if(!isStandalone()||RESCUE_HIDDEN)return "";
+  var hasData=hasStandaloneData();
+  return '<section class="splitwarn rescue" role="alert"><div class="k">Wrong copy</div>'+
+   '<h1>Wrong copy — 30-second fix</h1>'+
+   '<p>Apple added this icon as a web app, so SMS pops can’t reach this copy. Easy fix:</p>'+
+   (hasData
+     ?'<p><b>'+DB.txns.length+' spend'+(DB.txns.length===1?"":"s")+' saved here.</b> Export first, import in the right copy after.</p>'+
+      '<button class="btn primary block" id="rescueExport">Export my spends first</button>'
+     :"")+
+   '<ol class="installsteps" style="margin-top:16px">'+
+   '<li><b>Delete this icon</b> — long-press it → Remove App → Delete from Home Screen</li>'+
+   '<li><b>Open Safari</b> and paste the WhatFor link'+
+     '<button class="btn block" style="margin-top:10px" data-copy="https://shubho2811.github.io/whatfor/" data-copylabel="Link copied — paste it in Safari">Copy WhatFor link</button></li>'+
+   '<li><b>Share → Add to Home Screen</b>, then:'+webAppTrapMock()+'<span style="display:block;margin-top:10px">Tap <b>Add</b>. Done — that icon opens this same Safari copy.</span></li></ol>'+
+   '<button class="btn ghost block" id="rescueHide">Not now — use this copy anyway</button></section>';
 }
 function safariSavedBanner(){
   if(isStandalone()||!DB.flags.safariBannerPending)return "";
@@ -872,7 +917,7 @@ function safariSavedBanner(){
    '<button class="x" id="safariBannerDismiss" aria-label="Dismiss">×</button></div></section>';
 }
 function copyText(txt,label){
-  function done(){toast((label||"Copied")+" — paste it in Shortcuts")}
+  function done(){toast(label&&label.indexOf("—")>-1?label:(label||"Copied")+" — paste it in Shortcuts")}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback()})}else fallback();
   function fallback(){var ta=document.createElement("textarea");ta.value=txt;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();
     var ok=false;try{ok=document.execCommand("copy")}catch(e){}
@@ -1060,12 +1105,15 @@ function setupStepBody(base){
   if(s===1){
     if(isStandalone()){
       return '<div class="waction"><p>You’re in the <b>full-screen copy</b> — wrong one. Pops land in Safari WhatFor.</p></div>'+
-       setupSee("delete this icon, re-add with <b>Open as Web App OFF</b>, finish setup there.");
+       webAppTrapMock()+
+       setupSee("delete this icon, re-add with the switch <b>grey / OFF</b> as shown, finish setup there.");
     }
-    return '<div class="waction"><ol>'+
+    return correctCopyBanner()+
+     '<div class="waction"><ol>'+
      '<li>Safari <b>Share</b> → <b>Add to Home Screen</b></li>'+
-     '<li><b>Open as Web App OFF</b></li>'+
-     '<li>Tap <b>Add</b>, open the new icon</li></ol></div>'+
+     '<li>Switch <b>Open as Web App OFF</b>:</li></ol></div>'+
+     webAppTrapMock()+
+     '<div class="waction"><p>Tap <b>Add</b>, open the new icon.</p></div>'+
      setupSee("the icon opens <b>Safari WhatFor</b> (Safari bars visible). Correct — pops land in this same copy.");
   }
   if(s===2){
@@ -1137,7 +1185,7 @@ function setupCard(){
      forever, recipe only via Manage. */
   if(hasAutomationCapture()&&!SETUP.open){
     return '<section class="card setupdone" id="setupCard"><span class="green" aria-hidden="true">✓</span>'+
-     '<span class="grow"><b>SMS pop-ups on</b></span>'+
+     '<span class="grow"><b>SMS pop-ups on</b>'+(isStandalone()?'':'<span class="small" style="display:block">✓ Correct copy — pops land here</span>')+'</span>'+
      '<button type="button" class="wlink" id="setupManage">Manage</button></section>';
   }
   var base=SAFARI_BASE;
@@ -1152,11 +1200,13 @@ function setupCard(){
        is the manual trigger build. */
     return '<section class="hero setupwiz" id="setupCard">'+
      '<h1 id="setupHeading" tabindex="-1">Turn on SMS pop-ups</h1>'+
+     correctCopyBanner()+
      '<p class="wcompact-sub">Card SMS opens WhatFor in Safari asking “What was it for?” Four steps:</p>'+
      '<ol class="installsteps">'+
      '<li>'+(isStandalone()
-        ?'<b>Wrong copy:</b> this full-screen icon can’t receive pops. Delete it, then in Safari: <b>Share → Add to Home Screen → Open as Web App OFF</b> → <b>Add</b>, and finish setup in that icon.'
-        :'<b>Add the icon:</b> Safari <b>Share → Add to Home Screen → Open as Web App OFF</b> → <b>Add</b>. The icon opens this same Safari copy, so pops and icon share your spends.')+'</li>'+
+        ?'<b>Wrong copy:</b> this full-screen icon can’t receive pops. Delete it, then in Safari: <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()
+        :'<b>Add the icon:</b> Safari <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()+
+         '<span style="display:block;margin-top:10px">That icon opens this same Safari copy, so pops and icon share your spends.</span>')+'</li>'+
      '<li><b>Install the trigger:</b>'+
        '<a class="btn primary block installbtn" style="margin:10px 0" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
        'Install → <b>Get Shortcut / Add</b>. That is it — the WhatFor address is already inside, nothing to edit.</li>'+
@@ -1187,14 +1237,17 @@ function viewToday(){
   var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy});
   var totalDue=dues.reduce(function(a,x){return a+x.tot.outstanding},0);
   var rec=findRecoveryBackup();
-  /* One banner at a time, in priority order — never a stack. */
-  var banner="";
-  if(rec)banner='<section class="splitwarn" role="alert"><div class="k">Your spends were found</div>'+
+  /* One banner at a time, in priority order — never a stack. The
+     wrong-copy rescue outranks everything: nothing else matters
+     until pops can actually reach this copy. */
+  var banner=standaloneWarning();
+  if(banner){}
+  else if(rec)banner='<section class="splitwarn" role="alert"><div class="k">Your spends were found</div>'+
     '<p>An earlier version set your saved data aside instead of loading it. WhatFor found <b>'+rec.data.txns.length+' transactions on '+rec.data.cards.length+' cards</b> kept safe on this phone. Restore them?</p>'+
     '<button class="btn primary block" id="restoreBackup">Restore my spends</button>'+
     '<button class="btn ghost block" id="dismissRecovery" style="margin-top:8px">Not now — keep the empty app</button></section>';
   else if(DB.flags.storageWarn)banner='<section class="splitwarn" role="alert"><div class="k">Saved data protected</div><p>'+esc(DB.flags.storageWarn)+'</p><button class="btn ghost block" id="storageWarnDismiss">Got it — hide this</button></section>';
-  else banner=standaloneWarning()||safariSavedBanner()||setupCard();
+  else banner=safariSavedBanner()||setupCard();
   var h=banner;
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
@@ -2436,6 +2489,11 @@ function render(){
   document.getElementById("tabs").innerHTML='<div class="in">'+TABS.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'"><span class="ic">'+ICONS[t[0]]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
   }).join("")+'</div>';
+  /* While setup or the wrong-copy rescue owns Today, the floating +
+     button hides: one job at a time, and it can never cover the
+     Install button on a phone screen. */
+  var fab=document.getElementById("fab");
+  if(fab)fab.style.display=(UI.tab==="today"&&(!hasAutomationCapture()||(isStandalone()&&!RESCUE_HIDDEN)))?"none":"";
   bind();renderWidget();
 }
 function bind(){
@@ -2472,8 +2530,8 @@ function bind(){
   };
   document.querySelectorAll("[data-setup-step]").forEach(function(b){b.onclick=function(){SETUP.open=true;setupJump(+b.dataset.setupStep)}});
   el=document.getElementById("testPop");if(el)el.onclick=testPop;
-  el=document.getElementById("openMoveData");if(el)el.onclick=openSettings;
-  el=document.getElementById("standaloneWarnDismiss");if(el)el.onclick=function(){DB.flags.standaloneWarnDismissed=true;save();render()};
+  el=document.getElementById("rescueExport");if(el)el.onclick=function(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")};
+  el=document.getElementById("rescueHide");if(el)el.onclick=function(){RESCUE_HIDDEN=true;render();window.scrollTo(0,0)};
   el=document.getElementById("safariBannerDismiss");if(el)el.onclick=function(){DB.flags.safariBannerPending=false;DB.flags.safariBannerSeen=true;save();render()};
   el=document.getElementById("loadSample");if(el)el.onclick=function(){if(loadSample())render()};
   el=document.getElementById("clearSample");if(el)el.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE")){clearSample();render()}};
