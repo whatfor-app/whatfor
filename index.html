@@ -279,6 +279,54 @@ nav.tabs button.on{color:var(--gold)}
 .quickchips::-webkit-scrollbar{display:none}
 .quickchips .chip{flex:0 0 auto;min-height:40px;font-size:13.5px}
 .sectlink{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;color:var(--gold);font-weight:680;font-size:14.5px;min-height:48px;padding:6px 2px;text-align:left}
+/* ===== Setup wizard: one step per card, never a scroll dump ===== */
+.hero.setupwiz{padding:20px}
+.wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.wstepof{font-size:12.5px;font-weight:750;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
+.wdots{display:flex;gap:2px;align-items:center}
+.wdot{width:26px;height:26px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center}
+.wdot i{display:block;width:8px;height:8px;border-radius:99px;background:#3a3752;transition:width .2s ease,background .2s ease}
+.wdot.done i{background:var(--gold2)}
+.wdot.now i{width:22px;background:var(--gold)}
+@media(prefers-reduced-motion:reduce){.wdot i{transition:none}}
+.wbar{height:4px;border-radius:99px;background:#262637;overflow:hidden;margin:10px 0 4px}
+.wbar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.hero.setupwiz h1{font-size:26px;margin:10px 0 6px}
+.hero.setupwiz h1:focus{outline:none}
+.waction{font-size:15.5px;line-height:1.55;color:#ece8db;margin:8px 0}
+.waction ol,.waction ul{margin:8px 0;padding-left:22px}
+.waction li{margin:8px 0}
+.wsee{background:rgba(95,214,138,.09);border:1px solid rgba(95,214,138,.35);border-radius:14px;padding:12px 14px;margin:14px 0;font-size:14.5px;line-height:1.5;color:#dff2e4}
+.wsee b{color:var(--green)}
+.wnav{display:grid;grid-template-columns:1fr 1.5fr;gap:10px;margin-top:16px}
+.wnav .btn{min-height:52px}
+.wlater{width:100%;margin-top:6px}
+.switchrows{margin:12px 0;border:1px solid #37324f;border-radius:14px;overflow:hidden}
+.switchrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;background:rgba(10,10,18,.55);border-bottom:1px solid #2c2942;font-size:15px}
+.switchrow:last-child{border-bottom:none}
+.switchrow .where{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;line-height:1.4}
+.onoff{flex:0 0 auto;font-size:12px;font-weight:850;letter-spacing:1px;border-radius:999px;padding:5px 12px}
+.onoff.on{background:rgba(95,214,138,.16);color:var(--green);border:1px solid rgba(95,214,138,.45)}
+.onoff.off{background:rgba(255,122,122,.12);color:var(--red);border:1px solid rgba(255,122,122,.4)}
+details.setupdetails{border:1px solid #37324f;border-radius:14px;padding:2px 14px;margin:12px 0;background:rgba(10,10,18,.45)}
+details.setupdetails summary{font-size:14.5px}
+details.setupdetails .setup-list{margin-top:2px}
+details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
+.wsub{display:flex;align-items:center;gap:8px;margin:12px 0 2px;font-size:12.5px;font-weight:750;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted)}
+.wsub .sdots{display:flex;gap:5px}
+.wsub .sdots i{width:7px;height:7px;border-radius:99px;background:#3a3752;display:block}
+.wsub .sdots i.done{background:var(--gold2)}
+.wsub .sdots i.now{background:var(--gold);width:18px}
+.wcompact-sub{font-size:15px;line-height:1.45;color:#d8d3c4;margin:4px 0 16px}
+.hero.setupwiz .btn{min-height:56px;font-size:16px}
+.hero.setupwiz .btn.sm{min-height:48px;font-size:14px}
+.hero.setupwiz .chip{min-height:48px}
+.setupdone{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;margin:10px 0 14px;font-size:15px}
+.wlinks{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
+.wlink{background:none;border:none;color:var(--gold);font-weight:650;font-size:14px;min-height:48px;padding:8px 10px;text-align:left}
+.setupdone .wlink{flex:0 0 auto}
+#setupTroublePanel{border-top:1px solid #37324f;margin-top:4px;padding-top:6px}
+#setupTroublePanel .setup-list li{font-size:14px}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -295,7 +343,7 @@ nav.tabs button.on{color:var(--gold)}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.1";
+var BUILD = "2026-12-21.2";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
 var CATEGORIES = ["Groceries","Food & dining","Shopping","Electronics","Travel","Fuel","Health","Bills & utilities","Subscriptions","Entertainment","Gifts","Home","Kids","Work","Fees & interest","Other"];
 var CAT_HINTS = [
@@ -888,123 +936,185 @@ function txnRow(t){
    (t.autoLabelled?' <span class="pill auto">Auto</span>':"")+'</div></span>'+
    '<span class="amt '+(sign?"green":"")+'">'+sign+fmt(t.amountPaise)+'</span></button>';
 }
+/* ---------- setup wizard: compact by default, one action per screen ----------
+   Progress lives in its own localStorage key, separate from the spends DB,
+   so it can never trip DB validation or ride along in an export.
+   Hard budget: under ~40 visible words on any step screen. Everything
+   else (wrong screens, older iOS, symptoms) hides behind one link. */
+var SETUP_KEY="whatfor.setup.v1";
+var SETUP_TITLES=["Add the Home Screen icon","Open Shortcuts","Message contains spent","Three switches","Add 3 actions","Test it, copy it"];
+var SETUP=loadSetup();
+function loadSetup(){
+  var s={step:1,sub:1,open:false,autoAdvanced:false};
+  try{
+    var d=JSON.parse(localStorage.getItem(SETUP_KEY)||"null");
+    if(d&&typeof d==="object"){
+      if(d.step>=1&&d.step<=6)s.step=Math.floor(d.step);
+      if(d.sub>=1&&d.sub<=3)s.sub=Math.floor(d.sub);
+      s.open=d.open===true;s.autoAdvanced=d.autoAdvanced===true;
+    }
+  }catch(e){}
+  if(DB.flags.automationDone&&!s.autoAdvanced){s.step=6;s.sub=3;s.autoAdvanced=true;saveSetupState(s)}
+  return s;
+}
+function saveSetupState(s){try{localStorage.setItem(SETUP_KEY,JSON.stringify(s))}catch(e){}}
+function saveSetup(){saveSetupState(SETUP)}
+function focusSetup(){
+  var c=document.getElementById("setupCard");
+  if(c)c.scrollIntoView({block:"start"});
+  var h=document.getElementById("setupHeading");
+  if(h)h.focus({preventScroll:true});
+}
+function setupGo(delta){
+  var subs=(SETUP.step===5||SETUP.step===6)?3:1;
+  if(delta>0&&SETUP.sub<subs)SETUP.sub++;
+  else if(delta<0&&SETUP.sub>1)SETUP.sub--;
+  else{SETUP.step=Math.min(6,Math.max(1,SETUP.step+delta));SETUP.sub=delta<0?3:1;
+    if(SETUP.step!==5&&SETUP.step!==6)SETUP.sub=1}
+  saveSetup();render();focusSetup();
+}
+function setupJump(n){
+  SETUP.step=Math.min(6,Math.max(1,n));SETUP.sub=1;
+  saveSetup();render();focusSetup();
+}
+function setupDots(interactive){
+  var h='<div class="wdots"'+(interactive?' role="group" aria-label="Setup progress"':' aria-hidden="true"')+">";
+  for(var i=1;i<=6;i++){
+    var cls="wdot"+(i<SETUP.step?" done":i===SETUP.step?" now":"");
+    h+=interactive
+      ?'<button type="button" class="'+cls+'" data-setup-step="'+i+'" aria-label="Go to step '+i+": "+esc(SETUP_TITLES[i-1])+'"'+(i===SETUP.step?' aria-current="step"':"")+'><i></i></button>'
+      :'<span class="'+cls+'"><i></i></span>';
+  }
+  return h+"</div>";
+}
+function setupSee(text){return '<div class="wsee"><b>You should see:</b> '+text+"</div>"}
+function setupSubHead(label){
+  var dots="";
+  for(var i=1;i<=3;i++)dots+='<i class="'+(i<SETUP.sub?"done":i===SETUP.sub?"now":"")+'"></i>';
+  return '<div class="wsub"><span>'+label+" "+SETUP.sub+' of 3</span><span class="sdots">'+dots+"</span></div>";
+}
+function setupTrouble(){
+  return '<div class="wlinks"><button type="button" class="wlink" id="setupTrouble" aria-expanded="false" aria-controls="setupTroublePanel">Something not working?</button>'+
+   '<button type="button" class="wlink" id="setupCollapse">Collapse</button></div>'+
+   '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
+   '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
+   '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> Separate empty copy. Export from it first if needed (Settings → Move my data), delete it, re-add with <b>Open as Web App OFF</b>, import.</li>'+
+   '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
+   '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
+   '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
+   '<li><b>Notification every spend:</b> turn <b>Notify When Run OFF</b>.</li>'+
+   '<li><b>Pop opens blank:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b>; bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
+   '<li><b>Nothing happens:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can hide it; locked, it pops on unlock.</li>'+
+   '<li><b>Opens Safari, not the icon:</b> expected — step 1’s OFF switch makes them one dataset.</li>'+
+   '<li><b>Opens another browser:</b> Settings → Apps → Default Apps → Browser → <b>Safari</b>.</li>'+
+   '<li><b>Two pops, one spend:</b> two keywords matched. Delete the overlapping automation.</li>'+
+   '<li><b>Which word?</b> spent (HDFC, Amex) · debited (ICICI, Kotak) · charged (Axis) · credited (refunds). No Duplicate option? Repeat steps 2–5 with the new word.</li>'+
+   "</ul></div>";
+}
+function setupStepBody(base){
+  var s=SETUP.step;
+  if(s===1){
+    return '<div class="waction"><ol>'+
+     '<li>Safari <b>Share</b> → <b>Add to Home Screen</b></li>'+
+     '<li><b>Open as Web App OFF</b></li>'+
+     '<li>Tap <b>Add</b></li></ol></div>'+
+     setupSee("the icon opens with <b>Safari bars</b>. Correct — one dataset.");
+  }
+  if(s===2){
+    return '<div class="waction"><ol>'+
+     '<li>Open <b>Shortcuts</b> below</li>'+
+     '<li><b>Library → Automation → +</b></li>'+
+     '<li><b>Edit → Automation → Message</b> trigger</li></ol></div>'+
+     '<a class="btn primary block" href="shortcuts://automations">Open Shortcuts</a>'+
+     setupSee("dashed box: <i>“Sender is Sender”</i>. Warning is normal.");
+  }
+  if(s===3){
+    return copyRow("spent","Trigger word copied — paste it in Message Contains")+
+     '<div class="waction"><ol>'+
+     '<li>Tap first blue <b>Sender</b> → choose <b>Message</b></li>'+
+     '<li>Tap blue <b>Text</b> → paste → blue <b>✓</b></li>'+
+     '<li>Never tap <b>+ Add Filter</b></li></ol></div>'+
+     setupSee("<i>Message contains <b>spent</b></i>, warning gone.");
+  }
+  if(s===4){
+    return '<div class="waction"><p>Blue arrow after “where”, then <b>ⓘ → Privacy</b>:</p></div>'+
+     '<div class="switchrows">'+
+     '<div class="switchrow"><span>Automation</span><span class="onoff on">ON</span></div>'+
+     '<div class="switchrow"><span>Confirm Before Run</span><span class="onoff off">OFF</span></div>'+
+     '<div class="switchrow"><span>Allow Running When Locked</span><span class="onoff on">ON</span></div>'+
+     "</div>"+
+     setupSee("all three match. It now runs unasked.");
+  }
+  if(s===5){
+    var head=setupSubHead("Action");
+    if(SETUP.sub===1){
+      return head+'<div class="waction"><p>Add: <b>URL Encode</b></p><ol>'+
+       '<li>Tap blue <b>Text</b> pill</li>'+
+       '<li>Pick <b>Message</b> bubble below trigger</li>'+
+       '<li>Tap → <b>Get → Content</b></li></ol>'+
+       '<p><b>Never Shortcut Input.</b></p></div>'+
+       setupSee("<i>URL Encode [Message · Content]</i>");
+    }
+    if(SETUP.sub===2){
+      return head+'<div class="waction"><p>Add action: plain <b>Text</b>. Paste:</p></div>'+
+       copyRow(base,"WhatFor address copied — paste it in the Text action")+
+       '<div class="waction"><p>Cursor after <b>=</b> → <b>Select Variable → URL Encoded Text</b></p></div>'+
+       setupSee("blue bubble <b>touching the =</b>, no space.");
+    }
+    return head+'<div class="waction"><p>Add action: <b>Open URLs</b></p><ol>'+
+     '<li>Blue <b>URL</b> pill → <b>Select Variable → Text</b></li>'+
+     '<li>Rename it:</li></ol></div>'+
+     copyRow("WhatFor Pop","Name copied")+
+     setupSee("three actions, that order, nothing else.");
+  }
+  /* step 6, three parts */
+  var head6=setupSubHead("Part");
+  if(SETUP.sub===1){
+    return head6+'<div class="waction"><p>See the pop first — fake ₹2,499 Amazon, labelled TEST:</p></div>'+
+     '<button class="btn primary block" id="testPop">Test pop</button>'+
+     setupSee("“What was it for?” Delete it later in Timeline.");
+  }
+  if(SETUP.sub===2){
+    return head6+'<div class="waction"><p>Ask someone to text you:</p></div>'+
+     copyRow("Rs.100 spent on HDFC Bank Card 1234 at AMAZON","Test SMS copied — ask someone to text it to you")+
+     setupSee("Safari pops <b>₹100 Amazon</b> within seconds.");
+  }
+  return head6+'<div class="waction"><p>Tap a word to copy:</p></div>'+
+   '<div class="chips"><button class="chip" data-copy="debited" data-copylabel="Trigger word copied">debited</button><button class="chip" data-copy="charged" data-copylabel="Trigger word copied">charged</button><button class="chip" data-copy="credited" data-copylabel="Trigger word copied">credited</button></div>'+
+   '<div class="waction"><p><b>Long-press WhatFor Pop → Duplicate</b>, change only the word.</p></div>'+
+   setupSee("one automation per word. Done.");
+}
 function setupCard(){
-  if(DB.flags.setupDismissed)return "";
+  /* Proven working: a one-line row forever, recipe only via Manage. */
+  if(DB.flags.automationDone&&!SETUP.open){
+    return '<section class="card setupdone" id="setupCard"><span class="green" aria-hidden="true">✓</span>'+
+     '<span class="grow"><b>SMS pop-ups on</b></span>'+
+     '<button type="button" class="wlink" id="setupManage">Manage</button></section>';
+  }
   if(isStandalone())return ""; /* recipe cannot be completed from the standalone copy; the split warning leads instead */
   var base="https://shubho2811.github.io/whatfor/#sms=";
-  return '<section class="hero" id="setupCard"><div class="k">One-time setup · every tap spelled out</div>'+
-   '<h1>Turn on SMS pop-ups</h1>'+
-   (DB.flags.automationDone?'<p class="small green" style="margin:6px 0">✓ First trigger works — a real SMS popped. Keep going: copy it for <b>debited</b>, <b>charged</b> and <b>credited</b> (step 5) so every bank wording is covered, then tap Later to hide this card.</p>':"")+
-   '<p class="sub" style="color:#d8d3c4">After this, a card SMS opens WhatFor straight into <b>“What was it for?”</b> — amount and merchant pre-filled, card auto-created, no pasting ever again. Apple does not let any app create this trigger for you, so follow this top to bottom and do not skip: you will build <b>one</b> automation first (for the word <b>spent</b>), test it, then copy it for the other bank words. <b>iOS 27 is the main path below</b> — that is your phone; the older layout is kept underneath each step.</p>'+
-   '<div class="fork"><div class="wrong"><div class="tag">✕ Wrong screen — Actions</div>'+
-   '<div class="mock">Search: message</div><div class="mock dim">Send Message</div><div class="mock dim">Find Message</div><div class="mock dim">Delete Messages</div>'+
-   '<p>You searched <b>Actions</b>. None of these is correct — do not tap any of them.</p></div>'+
-   '<div class="right"><div class="tag">✓ Right screen — Automation</div>'+
-   '<div class="mock hit">◷ Automation</div><div class="mock">When I receive a message…</div><div class="mock">Message contains <b>spent</b></div>'+
-   '<p>The <b>Message trigger</b> — it <i>starts</i> the shortcut when an SMS arrives.</p></div></div>'+
-   '<div class="step"><div class="stepn">0</div><div class="grow"><p><b>Start here — are you on the wrong screen?</b></p>'+
-   '<p>Seeing <b>Send Message / Find Message / Delete Messages</b> (with <b>Automation · Scripting · Controls</b> chips at the top)? You are in the <b>Add Action</b> search. That list is things a shortcut <i>does</i> — none of them can watch for an incoming SMS, so <b>none of those is correct</b>.</p>'+
-   '<ul class="setup-list"><li>Tap the <b>Automation</b> chip at the top of that sheet. <i>Or:</i> close the search with <b>✕</b>, then tap <b>Edit → Automation</b>.</li>'+
-   '<li>Then choose the <b>Message</b> trigger — the one that says <b>“When I receive a message”</b>. Not Send Message, not Find Message.</li>'+
-   '<li>Searching actions becomes correct <i>later</i> (step 3, for URL Encode / Text / Open URLs) — but the trigger always comes first.</li></ul></div></div>'+
-   '<div class="warnbox"><b>Read this first — the Safari truth.</b>'+
-   '<p>The automation opens WhatFor in <b>Safari</b>, not in the full-screen Home Screen app. iOS keeps their storage separate, so spends you name in the pop-up would <b>not</b> appear inside a standalone Home Screen icon — two different datasets.</p>'+
-   '<p><b>Fix:</b> when Safari’s <b>Add to Home Screen</b> sheet shows <b>Open as Web App</b>, turn it <b>OFF</b> before tapping <b>Add</b>. The icon then opens the same Safari WhatFor as the pop-up — one dataset, everything together. It looks like Safari because it is Safari; that is the price of the pop and the icon sharing your spends.</p>'+
-   '<p><b>Already installed full-screen</b> (no Safari bars)? Either label spends in the Safari pop-up that opens and use that Safari WhatFor from then on, or export your data from the standalone app first (Settings → Export JSON), delete that icon, re-add it with <b>Open as Web App OFF</b>, and import. Do not split your spends across both.</p></div>'+
-   '<a class="btn primary block" href="shortcuts://automations">Open the Shortcuts app</a>'+
-   '<p class="small" style="margin-top:8px">That button only opens Shortcuts — Apple forbids it from creating the automation for you. Keep this page open in Safari and switch back and forth; the Copy buttons below put each value on your clipboard.</p>'+
-
-   '<div class="step"><div class="stepn">1</div><div class="grow"><p><b>Get to the Message trigger (iOS 27).</b> In iOS 27 there is no Automation tab — the trigger lives inside a shortcut’s editor:</p>'+
-   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → <b>Library</b> → <b>Automation</b> → tap <b>+</b> to create a new one (or open the shortcut you already started).</li>'+
-   '<li>If it opens on <b>Describe a shortcut</b>, tap <b>Edit</b> to get the manual editor.</li>'+
-   '<li>Tap <b>Edit → Automation</b>, then choose the <b>Message</b> trigger — <b>“When I receive a message”</b>.</li>'+
-   '<li>You land on a dashed trigger box that reads, top to bottom: <i>“Configure “Sender” to enable this automation”</i> · <i>“When I receive a message where”</i> with a <b>round blue arrow</b> after “where” · <i>“<b>Sender</b> is <b>Sender</b>”</i> (both blue) · <i>“+ Add Filter”</i>. <b>That exact box is the right screen</b> — do not be put off by the “Configure Sender” warning; step 2 clears it. A <b>Search</b> bar sits at the bottom, with Undo / Redo / <b>ⓘ</b> / Share / ▶ under it.</li></ul>'+
-   '<h3>Older iPhone (iOS 26 and earlier) — only if you see an Automation tab</h3>'+
-   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → tap <b>Automation</b> at the bottom → tap <b>+</b> (first time it may say <b>New Automation</b> / <b>Create Personal Automation</b>).</li>'+
-   '<li>In the trigger list, scroll to <b>Message</b> and tap it. You land on the <b>Sender / Message Contains</b> screen — use the “older iPhone” options in step 2.</li></ul></div></div>'+
-
-   '<div class="step"><div class="stepn">2</div><div class="grow"><p><b>Set every option on the trigger screen.</b> This is the screen with many options — here is exactly what each one must be. Copy the trigger word first:</p>'+copyRow("spent","Trigger word copied — paste it in Message Contains")+
-   '<h3>iOS 27 — from the “Sender is Sender” box, tap by tap</h3>'+
-   '<ul class="setup-list">'+
-   '<li><b>1.</b> Tap the <b>FIRST blue “Sender”</b> (the one before “is”) and choose <b>Message</b>. The condition changes to <i>“<b>Message</b> contains <b>Text</b>”</i> and the “Configure Sender” warning clears. Never pick a sender: that picker only lists Contacts, and bank sender IDs like <b>HDFCBK</b> or <b>VM-ICICIB</b> are not contacts and cannot be picked — any sender is fine, the word does the filtering.</li>'+
-   '<li><b>2.</b> Tap the blue <b>Text</b>, paste/type exactly <b>spent</b> — one word only, no quotes, nothing after it — then tap the <b>blue ✓ tick on the keyboard</b>. The box now reads <i>“Message contains spent”</i>.</li>'+
-   '<li><b>3.</b> <span class="optname">Do NOT tap + Add Filter.</span> It adds a second, empty condition that blocks the automation from ever running. Tapped it already? Tap the <b>Undo curved arrow</b> (bottom-left, above the Search bar) once to remove it.</li>'+
-   '<li><b>4.</b> Tap the <b>round blue arrow right after the word “where”</b> to open the trigger options: <span class="optname">Automation → ON</span> and <span class="optname">Confirm Before Run → OFF</span>. Confirm Before Run left on means it asks first, every time — that kills the pop.</li>'+
-   '<li>One more switch comes at the end (step 4): tap <b>ⓘ in the bottom bar → Privacy → Allow Running When Locked → ON</b>.</li></ul>'+
-   '<h3>Older iPhone (iOS 26 and earlier) — Sender / Message Contains screen</h3>'+
-   '<ul class="setup-list">'+
-   '<li><span class="optname">Sender → leave it EMPTY.</span> Do not tap it, do not pick anyone — bank IDs are not contacts. Empty means “any sender”.</li>'+
-   '<li><span class="optname">Message Contains → tap it, paste/type exactly:</span> <b>spent</b> — one word only. Tap <b>Done</b> on the keyboard.</li>'+
-   '<li><span class="optname">Run Immediately → tap to select it.</span> Do <b>not</b> choose <b>Run After Confirmation</b>.</li>'+
-   '<li><span class="optname">Notify When Run → OFF</span> if it appears. Left on, you get a Shortcuts notification for every spend.</li>'+
-   '<li>Tap <b>Next</b> → tap <b>New Blank Automation</b>. If shown existing shortcuts instead, choose the “new / blank” option — do not pick an existing shortcut.</li></ul>'+
-   '<p class="small">Why one word? Message Contains matches the exact text you type. “spent debited” in one box would only match an SMS containing that whole phrase — which no bank sends. One automation per word; step 5 copies this one.</p></div></div>'+
-
-   '<div class="step"><div class="stepn">3</div><div class="grow"><p><b>Add exactly 3 actions, in this order.</b> <i>Now</i> the action search is the right place — the trigger above it is what starts everything. Each time: tap <b>Add Action</b> (or the <b>Search actions</b> bar at the bottom), type the action name, tap the result. (Searching “message” here is still wrong — you will search <b>URL Encode</b>, <b>Text</b>, <b>Open URLs</b>.)</p>'+
-   '<h3>Action 1 — URL Encode (the iOS 27 trap — read carefully)</h3>'+
-   '<div class="warnbox" style="margin:8px 0"><b>On iOS 27, Shortcut Input is EMPTY.</b><p>In a shortcut started by a trigger, <b>Shortcut Input carries nothing</b> — pick it and WhatFor opens with no amount. The SMS lives in the trigger’s own <b>Message</b> variable. This is the one step that silently breaks everything.</p></div>'+
-   '<ul class="setup-list"><li>Search <b>URL Encode</b> and tap it. A block appears below the trigger box reading <i>URL Encode [Text]</i>.</li>'+
-   '<li>Tap the blue <b>Text</b> pill inside the block. In the variable bar, tap the <b>small blue “Message” bubble that sits just under the trigger box</b> — that is the incoming SMS. <b>Do NOT tap Shortcut Input.</b></li>'+
-   '<li>Now tap that blue <b>Message</b> token <b>inside the URL Encode block</b> and, under <b>Get</b>, choose <b>Content</b>. <b>Not Sender</b> — Sender is only “HDFCBK”, with no amount in it. Content is the full SMS text. The block now reads <i>URL Encode [Message · Content]</i>.</li>'+
-   '<li>If the block shows a <b>Mode</b> row, leave it on <b>Encode</b>.</li>'+
-   '<li class="small"><b>Older iPhone (iOS 26 and earlier) only:</b> there is no Message bubble — choose <b>Shortcut Input</b> there, then tap it and choose <b>Content</b> the same way. Shortcut Input only works on the old layout.</li></ul>'+
-   '<h3>Action 2 — Text</h3>'+
-   '<ul class="setup-list"><li>Tap <b>Add Action</b>, search <b>Text</b>, and tap the plain <b>Text</b> action (not Send Message, not Text Message).</li>'+
-   '<li>Tap its empty text box and paste this address — copy it here first:</li></ul>'+copyRow(base,"WhatFor address copied — paste it in the Text action")+
-   '<ul class="setup-list"><li>Put the cursor at the <b>very end</b>, right after the <b>=</b> sign. No space, no new line after it.</li>'+
-   '<li>Insert the variable: tap <b>Select Variable</b> above the keyboard (or the variable bar), then tap <b>URL Encoded Text</b> — the output of Action 1. Finished, the Text box reads <b>https://shubho2811.github.io/whatfor/#sms=</b> with the blue <b>URL Encoded Text</b> bubble <b>touching the =</b>, nothing between them.</li>'+
-   '<li>The <b>#</b> in the address matters: everything after it stays on your phone and is never sent to a server. Your bank SMS never leaves the device.</li></ul>'+
-   '<h3>Action 3 — Open URLs</h3>'+
-   '<ul class="setup-list"><li>Tap <b>Add Action</b>, search <b>Open URLs</b> (plural — that is the action’s real name) and tap it.</li>'+
-   '<li>Tap the blue <b>URL</b> pill in the block and choose <b>Select Variable → Text</b> (the output of Action 2). If it already shows <b>Text</b> by itself, leave it exactly as it is.</li>'+
-   '<li>Do not paste the address again here — this action must open the <b>Text variable</b>, because that is where the SMS gets attached.</li></ul>'+
-   '<p><b>Check your screen against this stack before continuing:</b></p>'+
-   '<div class="stack">'+
-   '<div class="kv"><span>1 · URL Encode</span><b>Message → Content</b></div>'+
-   '<div class="kv"><span>2 · Text</span><b>…/whatfor/#sms= + URL Encoded Text</b></div>'+
-   '<div class="kv" style="border:none"><span>3 · Open URLs</span><b>Text</b></div></div>'+
-   '<p class="small">Exactly those three, in that order, nothing else — and on iOS 27 action 1 must say <b>Message → Content</b>, never Shortcut Input. An extra block? Tap its <b>×</b> to remove it.</p></div></div>'+
-
-   '<div class="step"><div class="stepn">4</div><div class="grow"><p><b>Finish and name it.</b></p>'+
-   '<ul class="setup-list"><li><b>iOS 27:</b> tap the name at the top and rename it <b>WhatFor Pop</b>. Then tap <b>ⓘ in the bottom bar</b> (between the Undo/Redo arrows and Share) → <b>Privacy</b> → <span class="optname">Allow Running When Locked → ON</span> — this is what lets it run without asking, even from the lock screen. Go back to save, and double-check the <b>round blue arrow after “where”</b>: <b>Automation ON</b>, <b>Confirm Before Run OFF</b>.</li>'+
-   '<li><b>Older iPhone:</b> tap <b>Next</b>, name it <b>WhatFor Pop</b> if a name field is shown, then tap <b>Done</b>. Back in the Automation list it should read <i>Message contains “spent”</i> and <i>Run Immediately</i>.</li></ul>'+copyRow("WhatFor Pop","Name copied")+'</div></div>'+
-
-   '<div class="step"><div class="stepn">5</div><div class="grow"><p><b>Copy it for the other bank words.</b> Banks word their SMS differently, and one automation watches one word: <b>spent</b> (HDFC, Amex style), <b>debited</b> (ICICI, Kotak style), <b>charged</b> (Axis style), <b>credited</b> (refunds landing back). Tap a word to copy it:</p>'+
-   '<div class="chips"><button class="chip" data-copy="debited" data-copylabel="Trigger word copied">debited</button><button class="chip" data-copy="charged" data-copylabel="Trigger word copied">charged</button><button class="chip" data-copy="credited" data-copylabel="Trigger word copied">credited</button></div>'+
-   '<ul class="setup-list"><li>In <b>Library → Automation</b>, <b>long-press WhatFor Pop → Duplicate</b>.</li>'+
-   '<li>Open the copy and change <b>only</b> the Message Contains word (e.g. spent → debited). Touch nothing else — the 3 actions stay identical.</li>'+
-   '<li>Rename it <b>WhatFor Pop debited</b> (and so on), tap <b>Done</b>, and repeat for each word your banks use.</li>'+
-   '<li>No <b>Duplicate</b> option on your version? Repeat steps 1–4 with the new word — it takes two minutes now that you have done it once.</li></ul>'+
-   '<p class="small">Not sure which word your bank uses? Open your last card SMS in Messages and look: the verb in it — spent, debited, charged — is your word. Make that one first if it is not “spent”.</p></div></div>'+
-
-   '<div class="step"><div class="stepn">6</div><div class="grow"><p><b>Test it — two ways.</b></p>'+
-   '<button class="btn block" id="testPop">Test pop — simulate an SMS arriving</button>'+
-   '<p class="small" style="margin-top:8px">That fires a fake ₹2,499 Amazon spend through the same <b>#sms=</b> path the automation uses, so you see the exact pop. It is labelled <b>TEST</b>; name it or tap Later, then delete it from Timeline. It tests WhatFor, not your automation — and it will not hide this setup card.</p>'+
-   '<p><b>Real automation test:</b> with your phone unlocked, ask someone to text or iMessage you this exact line (copy it and send it to them):</p>'+copyRow("Rs.100 spent on HDFC Bank Card 1234 at AMAZON","Test SMS copied — ask someone to text it to you")+
-   '<p class="small">Within seconds Safari should open WhatFor with a ₹100 Amazon pop. Name it “test”, then delete it from Timeline. When your first <b>real</b> bank SMS pops, this whole setup card disappears by itself — that is how WhatFor knows the automation works.</p></div></div>'+
-
-   '<details class="trouble"><summary>Something wrong? Match your symptom</summary>'+
-   '<ul class="setup-list">'+
-   '<li><b>I only see Send Message / Find Message / Delete Messages:</b> you are searching <b>Actions</b> — none of those is the trigger. Tap the <b>Automation</b> chip at the top of that sheet (or close the search with <b>✕</b>, then <b>Edit → Automation</b>) and choose <b>Message — “When I receive a message”</b>. See step 0 at the top.</li>'+
-   '<li><b>It asks before running</b> (a notification you must tap): iOS 27 — tap the <b>round blue arrow after “where”</b> and set <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; then tap <b>ⓘ in the bottom bar → Privacy → Allow Running When Locked ON</b>. Older iPhone — open the automation and choose <b>Run Immediately</b>, not Run After Confirmation.</li>'+
-   '<li><b>A Shortcuts notification every time, but it does run:</b> <b>Notify When Run</b> is on — open the automation and turn it <b>OFF</b>.</li>'+
-   '<li><b>The pop opens with no amount / blank (iOS 27):</b> you picked <b>Shortcut Input</b> — in a trigger-started shortcut it is <b>empty</b>. Open the automation, tap the blue variable inside <b>URL Encode</b>, and replace it with the <b>small blue Message bubble under the trigger box</b>, then tap that Message token and under <b>Get</b> choose <b>Content</b> (not Sender — Sender is just “HDFCBK”). Also check there is <b>no space</b> after the <b>=</b> in the Text action, the <b>URL Encoded Text</b> bubble touches the <b>=</b>, <b>Open URLs</b> opens the <b>Text</b> variable, and URL Encode’s Mode is <b>Encode</b>, not Decode.</li>'+
-   '<li><b>Nothing happens at all:</b> first, iOS 27 — is the trigger box still showing <i>“Configure “Sender” to enable this automation”</i> or <i>“Sender is Sender”</i>? Then it was never enabled: tap the <b>first blue Sender → Message</b>, tap <b>Text</b>, type your word, tap the <b>blue ✓</b>. Did you tap <b>+ Add Filter</b>? That empty second condition blocks running — tap the <b>Undo curved arrow</b> (bottom-left) to remove it. Then tap the <b>round blue arrow after “where”</b>: <b>Automation ON</b>, <b>Confirm Before Run OFF</b>. Still nothing? The word does not match — open a real bank SMS and check its exact verb (spent vs debited vs charged), and that <b>Message contains</b> holds that one word alone. A <b>Focus</b> mode can silence the arrival so you miss it, and if the phone is <b>locked</b>, Open URLs needs the unlocked screen — the pop appears when you unlock (keep <b>ⓘ → Privacy → Allow Running When Locked ON</b>). After a restart, unlock once before expecting it to fire. Older iPhone: check <b>Sender</b> is empty, <b>Run Immediately</b> is chosen, and it is not set to <b>Don’t Run</b>.</li>'+
-   '<li><b>It opens Safari, not your Home Screen icon:</b> that is expected — see “the Safari truth” at the top. Re-add the icon with <b>Open as Web App OFF</b> so the icon and the pop share one dataset.</li>'+
-   '<li><b>It opens Chrome or another browser:</b> Open URLs uses your default browser, and your spends would live in that browser’s storage. Set Safari as default: <b>Settings → Apps → Default Apps → Browser → Safari</b>.</li>'+
-   '<li><b>Two pops for one spend:</b> two of your keywords matched the same SMS. Delete the overlapping automation, or narrow its word. WhatFor also flags the second as a possible duplicate so you can delete it.</li>'+
-   '</ul></details>'+
-   '<button class="btn ghost block" id="setupLater" style="margin-top:10px">Later — show me the app first</button></section>';
-}
-function installCard(){
-  if(isStandalone()||DB.flags.installDismissed||DB.flags.automationDone||DB.flags.safariBannerSeen||!DB.flags.setupDismissed)return "";
-  return '<section class="card installbar"><img src="data:image/png;base64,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" alt="" width="46" height="46" style="border-radius:12px">'+
-   '<div class="grow"><b style="font-size:16px">Adding to Home Screen? “Open as Web App” must be OFF.</b>'+
-   '<div class="small" style="margin-top:5px">Why: SMS pops open WhatFor in Safari, and iOS gives a web-app icon separate storage — leave it on and your labels will never appear in the icon.</div>'+
-   '<ol class="setup-list" style="margin-top:8px"><li>In Safari tap <b>Share</b> (the square with an arrow) → <b>Add to Home Screen</b>.</li>'+
-   '<li>Turn <b>Open as Web App OFF</b>. Do not skip this.</li>'+
-   '<li>Tap <b>Add</b>. The icon now opens this same Safari WhatFor — one dataset for icon and pops.</li></ol></div>'+
-   '<button class="x" id="installDismiss" aria-label="Dismiss install tip">×</button></section>';
+  var pct=Math.round(SETUP.step/6*100);
+  var head='<section class="hero setupwiz" id="setupCard">'+
+   '<div class="wtop"><span class="wstepof">Step '+SETUP.step+" of 6</span>"+setupDots(SETUP.open)+"</div>"+
+   '<div class="wbar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
+  if(!SETUP.open){
+    return head+
+     '<h1 id="setupHeading" tabindex="-1">Turn on SMS pop-ups</h1>'+
+     '<p class="wcompact-sub">Card SMS opens WhatFor asking “What was it for?”</p>'+
+     '<button class="btn primary block" id="setupContinue">Continue</button></section>';
+  }
+  var last=SETUP.step===6&&SETUP.sub===3;
+  var first=SETUP.step===1;
+  return head+
+   '<h1 id="setupHeading" tabindex="-1">'+esc(SETUP_TITLES[SETUP.step-1])+"</h1>"+
+   setupStepBody(base)+
+   '<div class="wnav">'+
+   '<button class="btn" id="setupBack"'+(first?" disabled":"")+'>← Back</button>'+
+   (last
+     ?'<button class="btn primary" id="setupFinish">Done</button>'
+     :'<button class="btn primary" id="setupNext">Next →</button>')+
+   "</div>"+setupTrouble()+"</section>";
 }
 function viewToday(){
   var un=unlabelled();
@@ -1022,7 +1132,7 @@ function viewToday(){
     '<button class="btn primary block" id="restoreBackup">Restore my spends</button>'+
     '<button class="btn ghost block" id="dismissRecovery" style="margin-top:8px">Not now — keep the empty app</button></section>';
   else if(DB.flags.storageWarn)banner='<section class="splitwarn" role="alert"><div class="k">Saved data protected</div><p>'+esc(DB.flags.storageWarn)+'</p><button class="btn ghost block" id="storageWarnDismiss">Got it — hide this</button></section>';
-  else banner=standaloneWarning()||safariSavedBanner()||setupCard()||installCard();
+  else banner=standaloneWarning()||safariSavedBanner()||setupCard();
   var h=banner;
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
@@ -2094,8 +2204,8 @@ function openSettings(){
   var h='<h2 style="margin-top:2px">Settings</h2><p class="sub">Your data lives only on this phone, in this app’s local storage. Export regularly — it’s your backup.</p>'+
    '<p class="small" id="buildStamp">WhatFor build <b>'+BUILD+'</b> — if drag or buttons misbehave, check this stamp first: an old stamp means the phone is still running a cached copy.</p>';
   h+='<h3>SMS pop-ups</h3>'+(DB.flags.automationDone
-    ?'<p class="small green">✓ Automation is working — the last pop-up arrived by itself.</p><button class="btn block" id="redoSetup">Show the setup recipe again</button>'
-    :'<button class="btn block" id="redoSetup">Show the full setup recipe</button>');
+    ?'<p class="small green">✓ SMS pop-ups on — the last pop-up arrived by itself.</p><button class="btn block" id="redoSetup">Manage setup</button>'
+    :'<button class="btn block" id="redoSetup">Continue setup — step '+SETUP.step+' of 6</button>');
   h+='<h3>Move my data between copies</h3>'+
    '<p class="small">Safari WhatFor and a full-screen Home Screen icon are two separate copies with separate storage. To move spends from one to the other:</p>'+
    '<ol class="setup-list">'+
@@ -2114,8 +2224,8 @@ function openSettings(){
      '<p class="small" style="margin-top:10px">WhatFor never pays bills, shows a credit score, or controls your card — those need your bank. It does one job completely: remembering what every spend was for, per card, so the statement becomes unnecessary.</p>';
   openSheet(h);
   document.getElementById("redoSetup").onclick=function(){
-    if(isStandalone()){toast("The recipe can’t be completed from this standalone copy — open Safari WhatFor and follow it there");return}
-    DB.flags.setupDismissed=false;save();closeSheet(true);UI.tab="today";render();window.scrollTo(0,0)};
+    if(isStandalone()){toast("Setup can’t be completed from this standalone copy — open Safari WhatFor and follow it there");return}
+    DB.flags.setupDismissed=false;SETUP.open=true;saveSetup();save();closeSheet(true);UI.tab="today";render();focusSetup()};
   function doExportJSON(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")}
   function doImportJSON(){document.getElementById("importFile").click()}
   document.getElementById("expJSON").onclick=doExportJSON;
@@ -2125,7 +2235,7 @@ function openSettings(){
   var cs=document.getElementById("clearSample2");if(cs)cs.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE data")){clearSample();closeSheet(true);render()}};
   document.getElementById("wipeAll").onclick=function(){
     if(armConfirm(this,"Tap again to delete everything — no undo")){
-      DB=blank();RECOVERY_CACHE=undefined;save();SHEET.dirty=false;closeSheet(true);
+      DB=blank();RECOVERY_CACHE=undefined;SETUP={step:1,sub:1,open:false,autoAdvanced:false};saveSetup();save();SHEET.dirty=false;closeSheet(true);
       UI.tab="today";UI.cardDetail="";UI.fCard="";UI.fMonth="";UI.search="";render();toast("Everything deleted. Fresh start.");
     }
   };
@@ -2273,9 +2383,22 @@ function bind(){
     DB.plans=DB.plans.filter(function(p){return p.id!==b.dataset.delplan});save();render();toast("Plan removed");
   }});
   var el;
-  el=document.getElementById("setupLater");if(el)el.onclick=function(){DB.flags.setupDismissed=true;save();render();toast("Recipe lives in Settings whenever you’re ready")};
+  el=document.getElementById("setupContinue");if(el)el.onclick=function(){SETUP.open=true;saveSetup();render();focusSetup()};
+  el=document.getElementById("setupManage");if(el)el.onclick=function(){
+    if(isStandalone()){toast("Manage setup in Safari WhatFor — this copy cannot run the recipe");return}
+    SETUP.open=true;saveSetup();render();focusSetup()};
+  el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
+  el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
+  el=document.getElementById("setupNext");if(el)el.onclick=function(){setupGo(1)};
+  el=document.getElementById("setupFinish");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();window.scrollTo(0,0);toast(DB.flags.automationDone?"SMS pop-ups on ✓":"Setup saved — tap Continue anytime to revisit")};
+  el=document.getElementById("setupTrouble");if(el)el.onclick=function(){
+    var panel=document.getElementById("setupTroublePanel");
+    var show=panel.hidden;panel.hidden=!show;
+    this.setAttribute("aria-expanded",show?"true":"false");
+    if(show)panel.scrollIntoView({block:"nearest"});
+  };
+  document.querySelectorAll("[data-setup-step]").forEach(function(b){b.onclick=function(){SETUP.open=true;setupJump(+b.dataset.setupStep)}});
   el=document.getElementById("testPop");if(el)el.onclick=testPop;
-  el=document.getElementById("installDismiss");if(el)el.onclick=function(){DB.flags.installDismissed=true;save();render()};
   el=document.getElementById("openMoveData");if(el)el.onclick=openSettings;
   el=document.getElementById("standaloneWarnDismiss");if(el)el.onclick=function(){DB.flags.standaloneWarnDismissed=true;save();render()};
   el=document.getElementById("safariBannerDismiss");if(el)el.onclick=function(){DB.flags.safariBannerPending=false;DB.flags.safariBannerSeen=true;save();render()};
@@ -2359,8 +2482,9 @@ function handleSMSParam(){
   }
   var txn=captureParsed(p,"automation");
   DB.flags.automationDone=true;
-  /* Setup card stays until the user dismisses it — other bank-word
-     triggers may still need adding. */
+  /* Proven: setup collapses to the one-line row. Manage reopens the
+     wizard at the duplicate-words part, the only job left. */
+  SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup();
   if(!isStandalone()&&!DB.flags.safariBannerSeen)DB.flags.safariBannerPending=true;
   save();
   UI.tab="today";render();
