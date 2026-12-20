@@ -104,6 +104,16 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-w
 .stack .kv span:first-child{color:#e6e2d8}
 .stack .kv b{color:var(--gold);font-weight:650}
 .optname{font-weight:700;color:var(--text)}
+.fork{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.fork>div{border-radius:14px;padding:12px;border:1px solid var(--line);background:#0a0a12;min-width:0}
+.fork .wrong{border-color:#6b3232}
+.fork .right{border-color:#2e5c3e}
+.fork .tag{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:8px}
+.fork .wrong .tag{color:var(--red)} .fork .right .tag{color:var(--green)}
+.mock{background:#1c1c28;border-radius:9px;padding:7px 9px;font-size:12.5px;margin:6px 0;color:#cfcbd9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mock.dim{opacity:.55;text-decoration:line-through}
+.mock.hit{border:1px solid var(--gold2);color:var(--gold);font-weight:700}
+.fork p{font-size:12.5px;line-height:1.45;color:var(--muted);margin:8px 0 0}
 details.trouble{border-top:1px solid #37324f;margin-top:16px;padding-top:4px}
 details.trouble summary{color:var(--gold)}
 .stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:12px 0}
@@ -420,7 +430,18 @@ function setupCard(){
   var base="https://shubho2811.github.io/whatfor/#sms=";
   return '<section class="hero" id="setupCard"><div class="k">One-time setup · every tap spelled out</div>'+
    '<h1>Turn on SMS pop-ups</h1>'+
-   '<p class="sub" style="color:#d8d3c4">After this, a card SMS opens WhatFor straight into <b>“What was it for?”</b> — amount and merchant pre-filled, card auto-created, no pasting ever again. Apple does not let any app create this trigger for you, so follow this top to bottom and do not skip: you will build <b>one</b> automation first (for the word <b>spent</b>), test it, then copy it for the other bank words.</p>'+
+   '<p class="sub" style="color:#d8d3c4">After this, a card SMS opens WhatFor straight into <b>“What was it for?”</b> — amount and merchant pre-filled, card auto-created, no pasting ever again. Apple does not let any app create this trigger for you, so follow this top to bottom and do not skip: you will build <b>one</b> automation first (for the word <b>spent</b>), test it, then copy it for the other bank words. <b>iOS 27 is the main path below</b> — that is your phone; the older layout is kept underneath each step.</p>'+
+   '<div class="fork"><div class="wrong"><div class="tag">✕ Wrong screen — Actions</div>'+
+   '<div class="mock">⌕ message</div><div class="mock dim">Send Message</div><div class="mock dim">Find Message</div><div class="mock dim">Delete Messages</div>'+
+   '<p>You searched <b>Actions</b>. None of these is correct — do not tap any of them.</p></div>'+
+   '<div class="right"><div class="tag">✓ Right screen — Automation</div>'+
+   '<div class="mock hit">◷ Automation</div><div class="mock">When I receive a message…</div><div class="mock">Message contains <b>spent</b></div>'+
+   '<p>The <b>Message trigger</b> — it <i>starts</i> the shortcut when an SMS arrives.</p></div></div>'+
+   '<div class="step"><div class="stepn">0</div><div class="grow"><p><b>Start here — are you on the wrong screen?</b></p>'+
+   '<p>Seeing <b>Send Message / Find Message / Delete Messages</b> (with <b>Automation · Scripting · Controls</b> chips at the top)? You are in the <b>Add Action</b> search. That list is things a shortcut <i>does</i> — none of them can watch for an incoming SMS, so <b>none of those is correct</b>.</p>'+
+   '<ul class="setup-list"><li>Tap the <b>Automation</b> chip at the top of that sheet. <i>Or:</i> close the search with <b>✕</b>, then tap <b>Edit → Automation</b>.</li>'+
+   '<li>Then choose the <b>Message</b> trigger — the one that says <b>“When I receive a message”</b>. Not Send Message, not Find Message.</li>'+
+   '<li>Searching actions becomes correct <i>later</i> (step 3, for URL Encode / Text / Open URLs) — but the trigger always comes first.</li></ul></div></div>'+
    '<div class="warnbox"><b>Read this first — the Safari truth.</b>'+
    '<p>The automation opens WhatFor in <b>Safari</b>, not in the full-screen Home Screen app. iOS keeps their storage separate, so spends you name in the pop-up would <b>not</b> appear inside a standalone Home Screen icon — two different datasets.</p>'+
    '<p><b>Fix:</b> when Safari’s <b>Add to Home Screen</b> sheet shows <b>Open as Web App</b>, turn it <b>OFF</b> before tapping <b>Add</b>. The icon then opens the same Safari WhatFor as the pop-up — one dataset, everything together. It looks like Safari because it is Safari; that is the price of the pop and the icon sharing your spends.</p>'+
@@ -428,34 +449,33 @@ function setupCard(){
    '<a class="btn primary block" href="shortcuts://automations">Open the Shortcuts app</a>'+
    '<p class="small" style="margin-top:8px">That button only opens Shortcuts — Apple forbids it from creating the automation for you. Keep this page open in Safari and switch back and forth; the Copy buttons below put each value on your clipboard.</p>'+
 
-   '<div class="step"><div class="stepn">1</div><div class="grow"><p><b>Get to the Message trigger.</b> Pick the screen you actually see — you do not need to know your iOS version (it is in Settings → General → About, if curious).</p>'+
-   '<h3>If Shortcuts has an Automation tab at the bottom (iOS 26 and earlier)</h3>'+
-   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → tap <b>Automation</b> at the bottom.</li>'+
-   '<li>Tap <b>+</b> (top corner). First time, the button may say <b>New Automation</b> or <b>Create Personal Automation</b> — tap that.</li>'+
-   '<li>In the trigger list, scroll to <b>Message</b> and tap it. You are now on the screen with <b>Sender</b> and <b>Message Contains</b> — go to step 2A.</li></ul>'+
-   '<h3>If there is no Automation tab (iOS 27)</h3>'+
-   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → tap <b>Library</b> → tap <b>Automation</b> → tap <b>+</b>.</li>'+
+   '<div class="step"><div class="stepn">1</div><div class="grow"><p><b>Get to the Message trigger (iOS 27).</b> In iOS 27 there is no Automation tab — the trigger lives inside a shortcut’s editor:</p>'+
+   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → <b>Library</b> → <b>Automation</b> → tap <b>+</b> to create a new one (or open the shortcut you already started).</li>'+
    '<li>If it opens on <b>Describe a shortcut</b>, tap <b>Edit</b> to get the manual editor.</li>'+
-   '<li>Tap <b>Automation</b>, then tap <b>Message</b>. The trigger becomes the first step, reading <i>“When I receive a message where Sender is Sender”</i> — go to step 2B.</li></ul></div></div>'+
+   '<li>Tap <b>Edit → Automation</b>, then choose the <b>Message</b> trigger — <b>“When I receive a message”</b>.</li>'+
+   '<li>The trigger becomes the first step, reading <i>“When I receive a message where Sender is Sender”</i>. That sentence is the right screen — go to step 2.</li></ul>'+
+   '<h3>Older iPhone (iOS 26 and earlier) — only if you see an Automation tab</h3>'+
+   '<ul class="setup-list"><li>Open <b>Shortcuts</b> → tap <b>Automation</b> at the bottom → tap <b>+</b> (first time it may say <b>New Automation</b> / <b>Create Personal Automation</b>).</li>'+
+   '<li>In the trigger list, scroll to <b>Message</b> and tap it. You land on the <b>Sender / Message Contains</b> screen — use the “older iPhone” options in step 2.</li></ul></div></div>'+
 
    '<div class="step"><div class="stepn">2</div><div class="grow"><p><b>Set every option on the trigger screen.</b> This is the screen with many options — here is exactly what each one must be. Copy the trigger word first:</p>'+copyRow("spent","Trigger word copied — paste it in Message Contains")+
-   '<h3>2A · iOS 26 and earlier — Sender / Message Contains screen</h3>'+
+   '<h3>iOS 27 — “When I receive a message where…”</h3>'+
    '<ul class="setup-list">'+
-   '<li><span class="optname">Sender → leave it EMPTY.</span> Do not tap it, do not pick anyone. That picker only lists people in your Contacts; bank sender IDs like <b>HDFCBK</b> or <b>VM-ICICIB</b> are not contacts and will never be found there. Empty means “any sender” — the word below does the filtering.</li>'+
-   '<li><span class="optname">Message Contains → tap it, paste/type exactly:</span> <b>spent</b> — one word only, no quotes, no full sentence, nothing after it. Tap <b>Done</b> on the keyboard.</li>'+
-   '<li><span class="optname">Run Immediately → tap to select it.</span> Do <b>not</b> choose <b>Run After Confirmation</b> — that asks you before every run, which kills the pop.</li>'+
-   '<li><span class="optname">Notify When Run → OFF</span> if it appears (it shows after choosing Run Immediately on some versions). Left on, you get a Shortcuts notification for every spend.</li>'+
-   '<li>Tap <b>Next</b> (top corner) → tap <b>New Blank Automation</b>. If you are shown a list of existing shortcuts instead, choose the “new / blank” option at the top — do not pick an existing shortcut.</li></ul>'+
-   '<h3>2B · iOS 27 — “When I receive a message where…”</h3>'+
-   '<ul class="setup-list">'+
-   '<li>Tap the <b>first blue “Sender”</b> in the sentence and choose <b>Message</b>. The sentence now reads <i>“Message contains Text”</i>. Do not add a Sender filter — bank IDs like HDFCBK are not contacts and cannot be picked.</li>'+
-   '<li>Tap <b>Text</b>, paste/type exactly <b>spent</b> — one word only — then tap the blue <b>✓</b> / <b>Done</b> on the keyboard.</li>'+
+   '<li><span class="optname">Sender → leave it blank / any.</span> Tap the <b>first blue “Sender”</b> in the sentence and choose <b>Message</b> instead. The sentence now reads <i>“Message contains Text”</i>. Do not add a Sender filter — that picker only lists Contacts, and bank sender IDs like <b>HDFCBK</b> or <b>VM-ICICIB</b> are not contacts and cannot be picked. Any sender is fine; the word below does the filtering.</li>'+
+   '<li><span class="optname">Message Contains → tap Text, paste/type exactly</span> <b>spent</b> — one word only, no quotes, nothing after it — then tap the blue <b>✓</b> / <b>Done</b> on the keyboard.</li>'+
    '<li><span class="optname">Do NOT tap Add Filter.</span> It adds a second, empty condition and the automation will never run.</li>'+
-   '<li>Tap the <b>arrow (›)</b> at the end of the trigger line: <span class="optname">Automation → ON</span>, <span class="optname">Confirm Before Run → OFF</span>. Confirm Before Run on means it asks first, every time.</li>'+
-   '<li>One more switch comes at the end (step 4): <b>ⓘ → Privacy → Allow Running When Locked → ON</b>.</li></ul>'+
+   '<li>Tap the <b>arrow (›)</b> at the end of the trigger line: <span class="optname">Automation → ON</span>, <span class="optname">Confirm Before Run → OFF</span>. Confirm Before Run on means it asks first, every time — that kills the pop.</li>'+
+   '<li>One more switch comes at the end (step 4): <b>Edit → ⓘ Info → Privacy → Allow Running When Locked → ON</b>, so it can run without asking even from the lock screen.</li></ul>'+
+   '<h3>Older iPhone (iOS 26 and earlier) — Sender / Message Contains screen</h3>'+
+   '<ul class="setup-list">'+
+   '<li><span class="optname">Sender → leave it EMPTY.</span> Do not tap it, do not pick anyone — bank IDs are not contacts. Empty means “any sender”.</li>'+
+   '<li><span class="optname">Message Contains → tap it, paste/type exactly:</span> <b>spent</b> — one word only. Tap <b>Done</b> on the keyboard.</li>'+
+   '<li><span class="optname">Run Immediately → tap to select it.</span> Do <b>not</b> choose <b>Run After Confirmation</b>.</li>'+
+   '<li><span class="optname">Notify When Run → OFF</span> if it appears. Left on, you get a Shortcuts notification for every spend.</li>'+
+   '<li>Tap <b>Next</b> → tap <b>New Blank Automation</b>. If shown existing shortcuts instead, choose the “new / blank” option — do not pick an existing shortcut.</li></ul>'+
    '<p class="small">Why one word? Message Contains matches the exact text you type. “spent debited” in one box would only match an SMS containing that whole phrase — which no bank sends. One automation per word; step 5 copies this one.</p></div></div>'+
 
-   '<div class="step"><div class="stepn">3</div><div class="grow"><p><b>Add exactly 3 actions, in this order.</b> Each time: tap <b>Add Action</b> (or the <b>Search actions</b> bar at the bottom), type the action name, tap the result.</p>'+
+   '<div class="step"><div class="stepn">3</div><div class="grow"><p><b>Add exactly 3 actions, in this order.</b> <i>Now</i> the action search is the right place — the trigger above it is what starts everything. Each time: tap <b>Add Action</b> (or the <b>Search actions</b> bar at the bottom), type the action name, tap the result. (Searching “message” here is still wrong — you will search <b>URL Encode</b>, <b>Text</b>, <b>Open URLs</b>.)</p>'+
    '<h3>Action 1 — URL Encode</h3>'+
    '<ul class="setup-list"><li>Search <b>URL Encode</b> and tap it. A block appears reading <i>URL Encode [Text]</i>.</li>'+
    '<li>Tap the blue <b>Text</b> pill inside the block. Choose the variable <b>Shortcut Input</b> — on iOS 27 it may be labelled <b>Message</b> (the blue bubble just under the trigger). This is the incoming SMS.</li>'+
@@ -479,12 +499,12 @@ function setupCard(){
    '<p class="small">Exactly those three, in that order, nothing else. An extra block? Tap its <b>×</b> to remove it.</p></div></div>'+
 
    '<div class="step"><div class="stepn">4</div><div class="grow"><p><b>Finish and name it.</b></p>'+
-   '<ul class="setup-list"><li><b>iOS 26 and earlier:</b> tap <b>Next</b>. If a name field is shown (or tap the title), name it <b>WhatFor Pop</b>, then tap <b>Done</b>. Back in the Automation list it should read <i>Message contains “spent”</i> and <i>Run Immediately</i>.</li>'+
-   '<li><b>iOS 27:</b> tap the name at the top and rename it <b>WhatFor Pop</b>. Then tap <b>ⓘ</b> at the bottom → <b>Privacy</b> → <span class="optname">Allow Running When Locked → ON</span>. Tap <b>✓</b> / back to save, and check its switch in <b>Library → Automation</b> is <b>ON</b>.</li></ul>'+copyRow("WhatFor Pop","Name copied")+'</div></div>'+
+   '<ul class="setup-list"><li><b>iOS 27:</b> tap the name at the top and rename it <b>WhatFor Pop</b>. Then <b>Edit → ⓘ Info → Privacy →</b> <span class="optname">Allow Running When Locked → ON</span> — this is what lets it run without asking. Tap <b>✓</b> / back to save, and check its switch in <b>Library → Automation</b> is <b>ON</b> and <b>Confirm Before Run</b> is still <b>OFF</b>.</li>'+
+   '<li><b>Older iPhone:</b> tap <b>Next</b>, name it <b>WhatFor Pop</b> if a name field is shown, then tap <b>Done</b>. Back in the Automation list it should read <i>Message contains “spent”</i> and <i>Run Immediately</i>.</li></ul>'+copyRow("WhatFor Pop","Name copied")+'</div></div>'+
 
    '<div class="step"><div class="stepn">5</div><div class="grow"><p><b>Copy it for the other bank words.</b> Banks word their SMS differently, and one automation watches one word: <b>spent</b> (HDFC, Amex style), <b>debited</b> (ICICI, Kotak style), <b>charged</b> (Axis style), <b>credited</b> (refunds landing back). Tap a word to copy it:</p>'+
    '<div class="chips"><button class="chip" data-copy="debited" data-copylabel="Trigger word copied">debited</button><button class="chip" data-copy="charged" data-copylabel="Trigger word copied">charged</button><button class="chip" data-copy="credited" data-copylabel="Trigger word copied">credited</button></div>'+
-   '<ul class="setup-list"><li>In the automation list, <b>long-press WhatFor Pop → Duplicate</b>.</li>'+
+   '<ul class="setup-list"><li>In <b>Library → Automation</b>, <b>long-press WhatFor Pop → Duplicate</b>.</li>'+
    '<li>Open the copy and change <b>only</b> the Message Contains word (e.g. spent → debited). Touch nothing else — the 3 actions stay identical.</li>'+
    '<li>Rename it <b>WhatFor Pop debited</b> (and so on), tap <b>Done</b>, and repeat for each word your banks use.</li>'+
    '<li>No <b>Duplicate</b> option on your version? Repeat steps 1–4 with the new word — it takes two minutes now that you have done it once.</li></ul>'+
@@ -498,7 +518,8 @@ function setupCard(){
 
    '<details class="trouble"><summary>Something wrong? Match your symptom</summary>'+
    '<ul class="setup-list">'+
-   '<li><b>It asks before running</b> (a notification you must tap): iOS 26 — open the automation and choose <b>Run Immediately</b>, not Run After Confirmation. iOS 27 — tap the arrow beside the trigger and turn <b>Confirm Before Run OFF</b>.</li>'+
+   '<li><b>I only see Send Message / Find Message / Delete Messages:</b> you are searching <b>Actions</b> — none of those is the trigger. Tap the <b>Automation</b> chip at the top of that sheet (or close the search with <b>✕</b>, then <b>Edit → Automation</b>) and choose <b>Message — “When I receive a message”</b>. See step 0 at the top.</li>'+
+   '<li><b>It asks before running</b> (a notification you must tap): iOS 27 — tap the arrow beside the trigger and turn <b>Confirm Before Run OFF</b>, and set <b>Edit → ⓘ → Privacy → Allow Running When Locked ON</b>. Older iPhone — open the automation and choose <b>Run Immediately</b>, not Run After Confirmation.</li>'+
    '<li><b>A Shortcuts notification every time, but it does run:</b> <b>Notify When Run</b> is on — open the automation and turn it <b>OFF</b>.</li>'+
    '<li><b>WhatFor opens but with no amount / blank:</b> Action 1 is set to <b>Sender</b> instead of <b>Content</b> — tap the blue variable in URL Encode and choose Content. Also check there is <b>no space</b> after the <b>=</b> in the Text action, the <b>URL Encoded Text</b> bubble is actually inserted, and URL Encode’s Mode is <b>Encode</b>, not Decode.</li>'+
    '<li><b>Nothing happens at all:</b> the word does not match — open a real bank SMS and check its exact verb (spent vs debited vs charged), and that Message Contains holds that one word alone. Check the automation is enabled (not <b>Don’t Run</b>; switch <b>ON</b> on iOS 27), <b>Sender</b> is empty / no Sender filter was added, and on iOS 27 that you did not tap <b>Add Filter</b> (delete any extra empty condition). A <b>Focus</b> mode can silence the arrival so you miss it, and if the phone is <b>locked</b>, Open URLs needs the unlocked screen — the pop appears when you unlock (iOS 27: keep <b>Allow Running When Locked ON</b>). After a restart, unlock once before expecting it to fire.</li>'+
