@@ -215,7 +215,7 @@ html[data-hatch-size="large"] #widget .wv{font-size:48px;line-height:52px}
 :root{--bg:#0a0a0f;--bg2:#101018;--card:#15151f;--card2:#1c1c29;--line:#262637;--text:#f5f2ea;--muted:#a8a4ba;--faint:#76728c;--r:20px}
 body{font-size:16px;-webkit-font-smoothing:antialiased}
 .wrap{padding-left:18px;padding-right:18px}
-h1{font-size:31px;letter-spacing:-.2px}
+h1{font-size:26px;letter-spacing:-.2px;margin:2px 0 10px}
 h2{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);margin:26px 2px 10px;font-weight:750}
 h2.plain{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text)}
 .money,.popamt,.stat .v,.txn .amt{font-family:var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.3px}
@@ -228,8 +228,9 @@ h2.plain{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text)}
 @media(prefers-reduced-motion:reduce){.btn,.chip,.txn,.bankcard{transition:none}.btn:active,.chip:active,.txn:active,.bankcard:active{transform:none}}
 .appbar{display:flex;align-items:center;justify-content:space-between;margin:2px 0 14px}
 .appbar .date{font-size:13px;color:var(--muted);font-weight:650;letter-spacing:.4px}
-.gearbtn{min-height:44px;padding:0 15px;gap:7px;border-radius:999px;font-size:13.5px;font-weight:680;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center}
-.gearbtn:active{color:var(--gold)}
+.gearbtn,.iconbtn{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--muted);display:flex;align-items:center;justify-content:center}
+.iconbtn{color:var(--gold)}
+.gearbtn:active,.iconbtn:active{color:var(--gold);transform:scale(.96)}
 nav.tabs{background:rgba(10,10,15,.9)}
 nav.tabs .ic{display:flex;line-height:0}
 nav.tabs button{gap:3px;font-size:10.5px;letter-spacing:.3px}
@@ -441,7 +442,7 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 /* ===== Header calendar button + real maps + pin picker (.15) ===== */
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .headrow h1{margin:4px 0}
-.calbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--gold);font-weight:680;font-size:13.5px}
+.calbtn{flex:0 0 auto;width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--gold);display:flex;align-items:center;justify-content:center}
 .calbtn:active{transform:scale(.97)}
 .realmap{position:relative;height:300px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#141422;margin:10px 0 4px}
 .realmap.sm{height:220px}
@@ -483,7 +484,7 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.17";
+var BUILD = "2026-12-21.18";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -1698,13 +1699,13 @@ function viewToday(){
   h+='<div class="rowline"><span>Explained this month</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
   noDateCards.forEach(function(c){h+=datesPrompt(c)});
   if(un.length)h+='<button class="btn primary block" data-goto="inbox" style="margin-top:14px">Name '+un.length+' waiting spend'+(un.length>1?"s":"")+' — 3 seconds each</button>';
-  else h+='<p class="small green" style="margin:12px 0 0">Every spend has a name. Nothing waiting.</p>';
+  
   h+='</section>';
   if(DB.flags.sampleLoaded)h+='<p class="small amber">Numbers above include SAMPLE data — clear it from Settings when you’re done exploring.</p>';
   h+=backupNudgeHtml();
   var daily=dailyCols(14);
   h+='<section class="chartcard"><div class="charthead"><span class="t">Last 14 days</span><span class="v">'+fmt(daily.total)+'</span></div>'+
-     '<div class="chartsub">Net spend per day, refunds subtracted. Tap a day to see its things.</div>'+daily.html+'</section>';
+     daily.html+'</section>';
   if(dues.length){
     h+='<h2>Coming due</h2>';
     dues.forEach(function(x){
@@ -1716,21 +1717,21 @@ function viewToday(){
   }
   var waitingPlans=DB.plans.filter(function(pl){return pl.status==="waiting"});
   if(waitingPlans.length){
-    h+='<h2>Planning to buy</h2><p class="small" style="margin:-4px 2px 8px">These label themselves when the charge lands.</p>';
+    h+='<h2>Planning to buy</h2>';
     waitingPlans.forEach(function(pl){h+='<div class="card flat row between"><div class="grow"><b>'+esc(pl.itemName)+'</b><div class="small">~'+fmt(pl.expectedAmountPaise)+(pl.merchant?" · "+esc(pl.merchant):"")+'</div></div><button class="btn sm ghost" data-delplan="'+esc(pl.id)+'">Remove</button></div>'});
-    h+='<button class="sectlink" id="planQuickAdd">Plan another purchase <span aria-hidden="true">›</span></button>';
+    h+='<button class="sectlink" id="planQuickAdd">Plan another <span aria-hidden="true">›</span></button>';
   }else{
-    h+='<button class="sectlink" id="planQuickAdd">Plan a purchase — it labels itself when charged <span aria-hidden="true">›</span></button>';
+    h+='<button class="sectlink" id="planQuickAdd">Plan a purchase <span aria-hidden="true">›</span></button>';
   }
-  h+='<h2>Recent things</h2>'+DB.txns.slice(0,4).map(txnRow).join("")+
-     '<button class="sectlink" data-goto="timeline">Search everything you bought <span aria-hidden="true">›</span></button>';
+  h+='<h2>Recent</h2>'+DB.txns.slice(0,4).map(txnRow).join("")+
+     '<button class="sectlink" data-goto="timeline">All spends <span aria-hidden="true">›</span></button>';
   return h;
 }
 
 function attentionHtml(){
   var att=DB.attention||[];
   if(!att.length)return "";
-  var h='<h2>Needs attention — SMS WhatFor couldn’t read</h2><p class="small">Kept safe here instead of being thrown away. Add it manually via Capture, or delete it.</p>';
+  var h='<h2>Needs attention</h2>';
   att.forEach(function(a){
     h+='<div class="card flat"><p class="small" style="white-space:pre-wrap;color:var(--text)">'+esc(a.rawText)+'</p>'+
        '<div class="small">'+dstr(a.date)+' · via '+esc(a.source)+'</div>'+
@@ -1740,8 +1741,8 @@ function attentionHtml(){
 }
 function viewInbox(){
   var un=unlabelled();
-  var h='<h1>Inbox</h1><p class="sub">Spends waiting for a name. One at a time, 3 seconds each.</p>';
-  if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox.</div><p class="small">Every spend has a name. Your statement has nothing left to hide.</p></div>'+duplicatesHtml()+attentionHtml();
+  var h='<h1>Inbox</h1>';
+  if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox.</div></div>'+duplicatesHtml()+attentionHtml();
   var total=un.length;var idx=Math.min(UI.inboxSkip,total-1);var t=un[idx];var c=cardById(t.cardId);
   var doneCount=DB.txns.filter(function(x){return (x.type==="spend"||x.type==="emi"||x.type==="fee")&&txnStatus(x)==="labelled"}).length;
   h+='<div class="row between" style="margin:14px 0 6px"><span class="small">'+(idx+1)+' of '+total+' waiting · '+doneCount+' already named</span><span class="small">'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'% named</span></div>'+
@@ -1750,7 +1751,7 @@ function viewInbox(){
      '<div class="popamt" style="margin:10px 0 4px">'+fmt(t.amountPaise)+'</div><p class="sub" style="color:#d8d3c4">What was it for?</p>'+
      (t.duplicateFlag?'<p class="amber" style="font-size:13.5px">Same amount + merchant on this card within 48 hours — possible duplicate charge.</p>':"")+
      '<button class="btn primary block" data-pop="'+esc(t.id)+'">Name it</button>'+
-     '<div class="grid2" style="margin-top:8px"><button class="btn" id="inboxSkip">Skip for now</button><button class="btn ghost danger" data-deltxn="'+esc(t.id)+'">Not mine / delete</button></div></section>';
+     '<div class="grid2" style="margin-top:8px"><button class="btn" id="inboxSkip">Skip</button><button class="btn ghost danger" data-deltxn="'+esc(t.id)+'"aria-label="Not mine — delete">Delete</button></div></section>';
   if(total>1){var rest=un.filter(function(x){return x.id!==t.id});
     h+='<h2>Also waiting</h2>'+rest.slice(0,10).map(txnRow).join("")+
     (rest.length>10?'<p class="small">Showing 10 of '+rest.length+' also waiting — Skip cycles through all of them.</p>':"")}
@@ -1760,7 +1761,7 @@ function viewInbox(){
 function duplicatesHtml(){
   var dups=DB.txns.filter(function(t){return t.duplicateFlag});
   if(!dups.length)return "";
-  var h='<h2>Possible duplicates</h2><p class="small" style="margin:-4px 2px 8px">Same amount + merchant + card within 48 hours. Real double charge, or two genuine buys? Open one to delete the copy — Undo is offered.</p>';
+  var h='<h2>Possible duplicates</h2>';
   return h+dups.map(txnRow).join("");
 }
 var MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
@@ -2026,8 +2027,8 @@ function viewTimeline(){
   var months=searchIndex().months;
   if(UI.fCard&&!cardById(UI.fCard))UI.fCard="";
   if(UI.fMonth&&months.indexOf(UI.fMonth)<0)UI.fMonth="";
-  var h='<h1>Timeline</h1><p class="sub">Search the thing, not the merchant.</p>';
-  h+='<div style="margin:14px 0 4px"><input type="search" id="searchBox" placeholder="amazon · headphones · hdfc gifts" value="'+esc(UI.search)+'" autocomplete="off" enterkeyhint="search"></div>';
+  var h='<h1>Timeline</h1>';
+  h+='<div style="margin:14px 0 4px"><input type="search" id="searchBox" placeholder="Search" value="'+esc(UI.search)+'" autocomplete="off" enterkeyhint="search"></div>';
   h+='<div class="quickchips" id="quickChips">'+[["Unnamed","unlabelled"],["Amazon","amazon"],["Refunds","refund"],["Duplicates","duplicate"]].map(function(q){return '<button class="chip'+(UI.search===q[1]?" on":"")+'" data-quick="'+q[1]+'">'+q[0]+'</button>'}).join("")+
      (UI.fDay?'<button class="chip on" id="clearDay">'+esc(UI.fDay)+' ×</button>':"")+'</div>';
   h+='<div class="grid2"><select id="fCard" aria-label="Filter by card"><option value="">All cards</option>'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+(UI.fCard===c.id?" selected":"")+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'+
@@ -2041,11 +2042,11 @@ function bankCardFace(c,extra){
    (c.nickname&&c.nickname.indexOf(c.last4)<0?'<div class="nick" style="margin-top:4px">'+esc(c.nickname)+'</div>':"")+(extra||"");
 }
 function calButton(fixedCardId){
-  return '<button type="button" class="calbtn" data-open-calendar="'+esc(fixedCardId||"")+'" aria-label="Review activity by date">'+ICONS.calendar+'Activity</button>';
+  return '<button type="button" class="calbtn" data-open-calendar="'+esc(fixedCardId||"")+'" aria-label="Review activity">'+ICONS.calendar+'</button>';
 }
 function viewCards(){
-  var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div><p class="sub">Cards appear by themselves when an SMS pop-up arrives. Tap one for its Statement Killer. Activity (top right) reviews spends by date.</p>';
-  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add a card manually</button>';
+  var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div>';
+  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add card</button>';
   DB.cards.forEach(function(c){
     var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
     if(!hasConfirmedDates(c)){
@@ -2072,12 +2073,11 @@ function viewCards(){
       '<span class="duechip" style="margin-left:6px">'+tot.pct+'% explained this cycle</span>'+
       '</button>';
   });
-  h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add a card manually</button>'+
-     '<p class="small" style="margin-top:8px">Wrong bank or last-4 from an SMS? Open the card → Edit card details to correct, merge or delete it.</p>';
+  h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add card</button>';
   return h;
 }
 function viewCardDetail(c){
-  var h='<div class="headrow"><button class="btn sm ghost" data-goto="cards">← All cards</button>'+calButton(c.id)+'</div>';
+  var h='<div class="headrow"><button class="iconbtn" data-goto="cards" aria-label="All cards"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'+calButton(c.id)+'</div>';
   h+='<div class="bankcard" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+bankCardFace(c)+'</div>';
   if(!hasConfirmedDates(c)){
     /* Statement Killer without invented dates: every spend on the
@@ -2086,7 +2086,7 @@ function viewCardDetail(c){
       .slice().sort(function(a,b){return new Date(b.date)-new Date(a.date)});
     var expl=explainedOf(cardTxns);
     var refunds=cardTxns.reduce(function(a,t){return a+(t.type==="refund"?t.amountPaise:0)},0);
-    h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Every spend on this card, in human language — you don’t need the bank’s version.</p>'+
+    h+='<h2 style="margin-top:6px">Statement Killer</h2>'+
        datesPrompt(c);
     h+='<section class="chartcard"><div class="ringwrap">'+ringSVG(expl.pct,84,expl.pct>=90?"#5fd68a":expl.pct>=50?"#ffb35c":"#ff7a7a","Explained "+expl.pct+" percent")+
        '<div class="grow"><div style="font-size:24px;font-weight:750" class="money">'+fmt(netOf(cardTxns))+'</div><div class="small">Net spend'+(refunds?" · after "+fmt(refunds)+" refunds":"")+'<br>'+
@@ -2096,17 +2096,17 @@ function viewCardDetail(c){
        (c.limitPaise?'<div class="kv"><span>Credit limit</span><b>'+fmt(c.limitPaise)+'</b></div>':"")+
        '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
     if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(expl.unexplained)+'</button>';
-    h+='<h2>All spends, translated</h2>';
+    h+='<h2>Spends</h2>';
     h+=cardTxns.length?cardTxns.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
-    h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export human statement (CSV)</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card details</button></div>';
-    h+='<p class="small" style="margin-top:10px">Paying the bill happens in your bank / CRED / BBPS app — WhatFor’s job is making sure you know what every rupee was for before you pay it.</p>';
+    h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card</button></div>';
+    
     return h;
   }
   var r=cycleRange(c);var tot=cycleTotals(c);
   var prev=cycleTotals(c,-1);var pr=prev.range;
   var owed=prev.outstanding+tot.outstanding;
   var util=c.limitPaise?Math.round(owed/c.limitPaise*100):null;
-  h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">Cycle '+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'. This is the statement, in human language — you don’t need the bank’s version.</p>';
+  h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">'+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'</p>';
   if(prev.list.length||prev.outstanding>0){
     h+='<div class="card" style="border-color:#6b551f"><b>Previous bill</b> <span class="small">'+dstr(pr.start.toISOString())+' → '+dstr(pr.end.toISOString())+' · generated '+dstrShort(pr.statement.toISOString())+'</span>'+
        '<div class="kv"><span>Bill total (net of refunds)</span><b>'+fmt(prev.net)+'</b></div>'+
@@ -2124,10 +2124,10 @@ function viewCardDetail(c){
      (c.limitPaise?'<div class="kv"><span>Limit utilisation (all outstanding)</span><b>'+util+'% of '+fmt(c.limitPaise)+'</b></div><div class="bar"><i style="width:'+Math.min(100,util)+'%"></i></div>':"")+
      '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
   if(tot.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(tot.unexplained)+'</button>';
-  h+='<h2>This cycle, translated</h2>';
+  h+='<h2>This cycle</h2>';
   h+=tot.list.length?tot.list.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured this cycle yet.</p></div>';
-  h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export human statement (CSV)</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card details</button></div>';
-  h+='<p class="small" style="margin-top:10px">Paying the bill happens in your bank / CRED / BBPS app — WhatFor’s job is making sure you know what every rupee was for before you pay it.</p>';
+  h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card</button></div>';
+  
   return h;
 }
 
@@ -2844,8 +2844,8 @@ function subscriptionRadarHtml(){
   var subs=detectSubscriptions();
   var h='<section class="chartcard"><div class="charthead"><span class="t">Subscription radar</span>'+
     (subs.length?'<span class="v">'+fmt(subs.reduce(function(a,s){return a+s.latestAmt},0))+'<span class="small"> / cycle</span></span>':"")+'</div>'+
-    '<div class="chartsub">Recurring merchant + similar amount, weekly or monthly. Tap one for its full history.</div>';
-  if(!subs.length)return h+'<p class="small">Nothing recurring spotted yet — two similar charges from the same merchant, about a week or a month apart, will show up here with the next expected date.</p></section>';
+    '';
+  if(!subs.length)return h+'<p class="small">Nothing recurring yet.</p></section>';
   h+=subs.map(function(s){
     var c=cardById(s.last.cardId);
     var when=s.state==="stale"?"Expected "+dstrShort(new Date(s.nextMs).toISOString())+" — not seen since, may have ended"
@@ -2938,7 +2938,7 @@ function whichCardHtml(){
   var rows=whichCardByCategory();
   if(!rows.length||DB.cards.filter(function(c){return !c.sampleCard}).length<2)return "";
   return '<section class="chartcard"><div class="charthead"><span class="t">Which card for what</span></div>'+
-    '<div class="chartsub">The card you actually reach for, by category. Tap a row to see those spends.</div>'+
+    ''+
     rows.map(function(e){
       return '<button class="rankrow" data-drill-search="'+esc(e.category.toLowerCase())+'">'+
         '<span class="dot" style="background:'+esc(e.card.colour)+';margin-top:0"></span><span class="grow">'+
@@ -2960,7 +2960,7 @@ function viewInsights(){
   return html;
 }
 function buildInsights(){
-  var h='<h1>Insights</h1><p class="sub">Where the money actually went — by thing, not by merchant code. Tap any chart to see the things behind it.</p>';
+  var h='<h1>Insights</h1>';
   var spends=DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"||t.type==="fee"});
   if(!spends.length)return h+'<div class="card empty"><div class="big">Insights need named spends.</div><p class="small">Load the SAMPLE month from Today to see this page alive.</p></div>';
   var now=new Date();var mk=monthKey(now.toISOString());
@@ -2996,7 +2996,7 @@ function buildInsights(){
   var topCats=catEntries.slice(0,6);
   if(catEntries.length>6){var rest=catEntries.slice(6).reduce(function(a,e){return a+e[1]},0);topCats.push(["Other",rest])}
   h+='<section class="chartcard"><div class="charthead"><span class="t">By category</span><span class="v">'+fmt(catTotal)+'</span></div>'+
-     '<div class="chartsub">'+esc(catScope)+' · named things by category, unnamed shown honestly. Tap a row to list them.</div>'+
+     '<div class="chartsub">'+esc(catScope)+'</div>'+
      '<div class="donutwrap">'+donutSVG(topCats,catTotal)+'<div class="legend">'+
      topCats.map(function(e,i){
        var drill=e[0]==="Unnamed"?"unlabelled":e[0]==="Other"?"":e[0].toLowerCase();
@@ -3018,7 +3018,7 @@ function buildInsights(){
   }
   var mMax=Math.max.apply(null,months.map(function(x){return Math.max(0,x.net)}).concat([1]));
   h+='<section class="chartcard"><div class="charthead"><span class="t">Month over month</span><span class="v">'+fmt(thisNet)+'</span></div>'+
-     '<div class="chartsub">Net spend per month. Tap a month to open it in Timeline.</div>'+
+     ''+
      '<div class="cols" style="height:118px" role="img" aria-label="Monthly net spend trend">'+months.map(function(x){
        var hgt=x.net>0?Math.max(5,Math.round(x.net/mMax*72)):3;
        return '<button data-drill-month="'+x.key+'" aria-label="'+esc(x.label)+': '+esc(fmt(x.net))+'"><span class="small" style="text-align:center;font-size:10.5px">'+fmtShort(x.net)+'</span><span class="col '+(x.cur?"today":x.net>0?"":"dim")+'" style="height:'+hgt+'px"></span><span class="cl">'+esc(x.label)+'</span></button>';
@@ -3067,17 +3067,17 @@ function buildInsights(){
       return '<button class="rankrow" data-drill-search="'+esc((drillPrefix||"")+e[0].toLowerCase())+'"><span class="rk">'+(i+1)+'</span><span class="grow"><span class="nm">'+esc(e[0])+'</span></span><span class="am">'+fmt(e[1])+'</span></button>';
     }).join("");
   }
-  if(Object.keys(byItem).length)h+='<section class="chartcard"><div class="charthead"><span class="t">Top things</span></div><div class="chartsub">All time, by the name you gave it.</div>'+ranked(byItem,6)+'</section>';
-  h+='<section class="chartcard"><div class="charthead"><span class="t">Top merchants</span></div><div class="chartsub">All time, net of refunds — the statement’s view, for reference.</div>'+ranked(byMerchant,6)+'</section>';
+  if(Object.keys(byItem).length)h+='<section class="chartcard"><div class="charthead"><span class="t">Top things</span></div>'+ranked(byItem,6)+'</section>';
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Top merchants</span></div>'+ranked(byMerchant,6)+'</section>';
 
   /* --- Places: grouped by the label you gave the pin --- */
   var placeEntries=placeEntriesFromDB();
   if(placeEntries.length){
     h+='<section class="chartcard"><div class="charthead"><span class="t">Places</span><span class="v">'+
        fmt(placeEntries.reduce(function(a,p){return a+p.total},0))+'</span></div>'+
-       '<div class="chartsub">Where spends happened, by place name. Pins are saved on this phone; showing the map loads map tiles for the area around your pins.</div>'+
+       '<div class="chartsub">Pins stay on this phone; the map loads tiles around them.</div>'+
        placesMapHtml(placeEntries)+
-       '<h3 style="margin:16px 0 4px">All places</h3>'+
+       ''+
        placeEntries.slice(0,8).map(function(p){
          return '<div class="rankrow"><span style="color:var(--gold)">'+PIN_ICON+'</span>'+
            '<button type="button" class="grow" style="background:none;border:none;text-align:left;color:var(--text);padding:0;min-height:44px" data-drill-search="'+esc(p.label.toLowerCase())+'">'+
@@ -3092,7 +3092,7 @@ function buildInsights(){
 
   /* --- Cards: utilisation + which card carries what --- */
   if(DB.cards.length){
-    h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div><div class="chartsub">Net spend per card, and how much of it is explained.</div>';
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Your cards</span></div>';
     DB.cards.forEach(function(c){
       var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
       var cardNet=netOf(cardTxns);
@@ -3115,7 +3115,7 @@ function buildInsights(){
 
   /* Subscription radar lives above (subscriptionRadarHtml). */
   var dups=DB.txns.filter(function(t){return t.duplicateFlag});
-  if(dups.length)h+='<button class="sectlink" data-goto="inbox">'+dups.length+' possible duplicate'+(dups.length>1?"s":"")+' to review in Inbox <span aria-hidden="true">›</span></button>';
+  if(dups.length)h+='<button class="sectlink" data-goto="inbox">'+dups.length+' possible duplicate'+(dups.length>1?"s":"")+' <span aria-hidden="true">›</span></button>';
   var soon=[];var nowMs=Date.now();
   DB.txns.forEach(function(t){(t.items||[]).forEach(function(i){
     if(i.returnBy&&new Date(i.returnBy).getTime()>nowMs-86400000&&new Date(i.returnBy).getTime()<nowMs+14*86400000)soon.push({label:"Return by "+dstr(i.returnBy),name:i.name,amt:i.amountPaise});
@@ -4645,14 +4645,14 @@ function openCardEdit(id){
   };
 }
 function openSettings(){
-  var h='<h2 style="margin-top:2px">Settings</h2><p class="sub">Your data lives only on this phone, in this app’s local storage. Export regularly — it’s your backup.</p>'+
-   '<p class="small" id="buildStamp">WhatFor build <b>'+BUILD+'</b> — if drag or buttons misbehave, check this stamp first: an old stamp means the phone is still running a cached copy.</p>';
+  var h='<h2 class="plain" style="margin-top:2px">Settings</h2>'+
+   '<p class="small" id="buildStamp">Build <b>'+BUILD+'</b></p>';
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
     ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
     :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
-     '<div class="s">On by default: the pop’s “Save with location” toggle starts on, and tapping Save pins where you are in the background. Pins are saved on this phone. Showing a map loads map tiles for the area around a pin, and Open in Maps hands the pin to Apple Maps. Turn this off to make the pop toggle start off; you can still switch it on per spend.</div></div>'+
+     '<div class="s">On by default — Save pins where you are. Pins stay on this phone; maps load tiles around a pin.</div></div>'+
      '<button type="button" class="switchbtn" id="locDefaultToggle" role="switch" aria-checked="'+(DB.flags.locationByDefault!==false)+'" aria-label="Save location with spends by default"><i></i></button></div>';
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
@@ -4676,7 +4676,7 @@ function openSettings(){
     ?'<button class="btn block" id="clearSample2">Clear SAMPLE data</button>'
     :'<button class="btn block" id="loadSample2">Load labelled SAMPLE month</button>');
   h+='<hr class="sep"><button class="btn ghost block danger" id="wipeAll">Delete everything on this phone</button>'+
-     '<p class="small" style="margin-top:10px">WhatFor never pays bills, shows a credit score, or controls your card — those need your bank. It does one job completely: remembering what every spend was for, per card, so the statement becomes unnecessary.</p>';
+     '';
   openSheet(h);
   bindLockSettings();
   var locT=document.getElementById("locDefaultToggle");
@@ -4841,7 +4841,7 @@ function render(){
   else if(UI.tab==="insights")body=viewInsights();
   /* One innerHTML assignment: reading it back to prepend the appbar used
      to serialise and re-parse the entire DOM on every render. */
-  app.innerHTML='<div class="appbar"><span class="date">'+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",timeZone:IST})+'</span><button class="gearbtn" data-open-settings="1" aria-label="Settings — export, import, setup">'+ICONS.gear+'Settings</button></div>'+body;
+  app.innerHTML='<div class="appbar"><span class="date">'+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",timeZone:IST})+'</span><button class="gearbtn" data-open-settings="1" aria-label="Settings">'+ICONS.gear+'</button></div>'+body;
   var un=unlabelled().length;
   document.getElementById("tabs").innerHTML='<div class="in">'+TABS.map(function(t){
     return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'"><span class="ic">'+ICONS[t[0]]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
