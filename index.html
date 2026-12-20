@@ -105,8 +105,6 @@ label.f{display:block;font-size:13px;color:var(--muted);margin:14px 0 6px;font-w
 .splitwarn.compact .routes{margin:10px 0 4px;padding-left:18px}
 .splitwarn.compact .routes li{margin:7px 0}
 .splitwarn.compact .btn{min-height:48px}
-.safaribanner{background:#12291f;border:1px solid #2e5c3e;border-radius:16px;padding:14px 16px;margin:10px 0 14px}
-.safaribanner p{margin:0;font-size:14.5px;line-height:1.55;color:#dff2e4}
 .hero h3{color:var(--gold);margin:20px 0 4px}
 .setup-list{margin:6px 0 10px;padding-left:20px}
 .setup-list li{font-size:14.5px;line-height:1.55;color:#e6e2d8;margin:7px 0}
@@ -334,10 +332,8 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .hero.setupwiz .btn{min-height:56px;font-size:16px}
 .hero.setupwiz .btn.sm{min-height:48px;font-size:14px}
 .hero.setupwiz .chip{min-height:48px}
-.setupdone{display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;margin:10px 0 14px;font-size:15px}
 .wlinks{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:8px}
 .wlink{background:none;border:none;color:var(--gold);font-weight:650;font-size:14px;min-height:48px;padding:8px 10px;text-align:left}
-.setupdone .wlink{flex:0 0 auto}
 .hero.setupwiz .setupdonebtn{border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08);margin-top:14px}
 #setupTroublePanel{border-top:1px solid #37324f;margin-top:4px;padding-top:6px}
 #setupTroublePanel .setup-list li{font-size:14px}
@@ -378,7 +374,7 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.10";
+var BUILD = "2026-12-21.11";
 /* Capture diagnostics (param name/length/time only — never SMS content)
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
@@ -911,11 +907,6 @@ function standaloneWarning(){
    '<li><b>Share → Add to Home Screen</b>, then:'+webAppTrapMock()+'<span style="display:block;margin-top:10px">Tap <b>Add</b>. Done — that icon opens this same Safari copy.</span></li></ol>'+
    '<button class="btn ghost block" id="rescueHide">Not now — use this copy anyway</button></section>';
 }
-function safariSavedBanner(){
-  if(isStandalone()||!DB.flags.safariBannerPending)return "";
-  return '<section class="safaribanner"><div class="row" style="align-items:flex-start"><p class="grow"><b>Saved in Safari WhatFor</b> — this is the copy your icon opens too (icon added with <b>Open as Web App OFF</b>), so pops and icon always show the same spends. If your icon opens full-screen with no Safari bars, it is a separate empty copy: delete it and re-add with <b>Open as Web App OFF</b>.</p>'+
-   '<button class="x" id="safariBannerDismiss" aria-label="Dismiss">×</button></div></section>';
-}
 function copyText(txt,label){
   function done(){toast(label&&label.indexOf("—")>-1?label:(label||"Copied")+" — paste it in Shortcuts")}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(txt).then(done,function(){fallback()})}else fallback();
@@ -1042,7 +1033,7 @@ function markSetupDone(){
   if(ok)toast("SMS pop-ups on \u2713");
 }
 /* An automation-source spend arriving via import / restore / another tab
-   is proof too: collapse the box once, Manage can still reopen it. */
+   is proof too: setup leaves Today, Settings can still reopen it. */
 function syncSetupDone(){
   if(hasAutomationCapture()&&!SETUP.autoAdvanced){SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup()}
 }
@@ -1181,13 +1172,11 @@ function setupStepBody(base){
    setupSee("one automation per word. Done.");
 }
 function setupCard(){
-  /* Done (proven by a pop, or confirmed by the user): a one-line row
-     forever, recipe only via Manage. */
-  if(hasAutomationCapture()&&!SETUP.open){
-    return '<section class="card setupdone" id="setupCard"><span class="green" aria-hidden="true">✓</span>'+
-     '<span class="grow"><b>SMS pop-ups on</b>'+(isStandalone()?'':'<span class="small" style="display:block">✓ Correct copy — pops land here</span>')+'</span>'+
-     '<button type="button" class="wlink" id="setupManage">Manage</button></section>';
-  }
+  /* Done (proven by a pop, or confirmed by the user): nothing on Today.
+     Manage / reinstall live in Settings; reopening from there sets
+     SETUP.open and shows the wizard again. The correct-copy
+     confirmation appears only inside setup, never as a permanent row. */
+  if(hasAutomationCapture()&&!SETUP.open)return "";
   var base=SAFARI_BASE;
   var pct=Math.round(SETUP.step/6*100);
   var head='<section class="hero setupwiz" id="setupCard">'+
@@ -1247,7 +1236,7 @@ function viewToday(){
     '<button class="btn primary block" id="restoreBackup">Restore my spends</button>'+
     '<button class="btn ghost block" id="dismissRecovery" style="margin-top:8px">Not now — keep the empty app</button></section>';
   else if(DB.flags.storageWarn)banner='<section class="splitwarn" role="alert"><div class="k">Saved data protected</div><p>'+esc(DB.flags.storageWarn)+'</p><button class="btn ghost block" id="storageWarnDismiss">Got it — hide this</button></section>';
-  else banner=safariSavedBanner()||setupCard();
+  else banner=setupCard();
   var h=banner;
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
@@ -2515,8 +2504,6 @@ function bind(){
   }});
   var el;
   el=document.getElementById("setupContinue");if(el)el.onclick=function(){SETUP.open=true;saveSetup();render();focusSetup()};
-  el=document.getElementById("setupManage");if(el)el.onclick=function(){
-    SETUP.open=true;saveSetup();render();focusSetup()};
   el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
   el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
   el=document.getElementById("setupNext");if(el)el.onclick=function(){setupGo(1)};
@@ -2532,7 +2519,6 @@ function bind(){
   el=document.getElementById("testPop");if(el)el.onclick=testPop;
   el=document.getElementById("rescueExport");if(el)el.onclick=function(){shareOrDownload("whatfor-backup.json",JSON.stringify(DB,null,2),"application/json","WhatFor backup")};
   el=document.getElementById("rescueHide");if(el)el.onclick=function(){RESCUE_HIDDEN=true;render();window.scrollTo(0,0)};
-  el=document.getElementById("safariBannerDismiss");if(el)el.onclick=function(){DB.flags.safariBannerPending=false;DB.flags.safariBannerSeen=true;save();render()};
   el=document.getElementById("loadSample");if(el)el.onclick=function(){if(loadSample())render()};
   el=document.getElementById("clearSample");if(el)el.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE")){clearSample();render()}};
   el=document.getElementById("openSettings");if(el)el.onclick=openSettings;
@@ -2706,10 +2692,9 @@ function handleSMSParam(trigger){
     }
     var txn=captureParsed(p,"automation");
     DB.flags.automationDone=true;
-    /* Proven: setup collapses to the one-line row. Manage reopens the
-       wizard at the duplicate-words part, the only job left. */
+    /* Proven: setup leaves Today entirely. Settings → Manage setup
+       reopens the wizard at the duplicate-words part, the only job left. */
     SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;saveSetup();
-    if(!isStandalone()&&!DB.flags.safariBannerSeen)DB.flags.safariBannerPending=true;
     save();
     captured("pop");
     UI.tab="today";render();
