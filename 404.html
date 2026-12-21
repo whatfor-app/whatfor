@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="whatfor-build" content="2026-12-21.37">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -364,8 +365,8 @@ details.setupdetails p{font-size:14px;line-height:1.55;color:#e6e2d8}
 .splitwarn.rescue .btn{min-height:54px;font-size:16px}
 .splitwarn.rescue .webapptrap{margin:10px 0 2px}
 /* ===== App lock: PIN pad + Face ID shortcut ===== */
-body.locked #app,body.locked nav.tabs,body.locked .fab,body.locked .scrim,body.locked .toast,
-body.privacy #app,body.privacy nav.tabs,body.privacy .fab,body.privacy .scrim,body.privacy .toast{visibility:hidden}
+body.locked #app,body.locked nav.tabs,body.locked .fab,body.locked .scrim,body.locked .toast,body.locked .updatepill,
+body.privacy #app,body.privacy nav.tabs,body.privacy .fab,body.privacy .scrim,body.privacy .toast,body.privacy .updatepill{visibility:hidden}
 body.locked #app,body.privacy #app{filter:blur(18px)}
 .lockscreen{position:fixed;inset:0;z-index:200;display:none;overflow-y:auto;
  background:radial-gradient(130% 120% at 90% -20%,#57451c 0%,transparent 55%),radial-gradient(110% 120% at -15% 115%,#262152 0%,transparent 55%),linear-gradient(165deg,#17152a,#0a0a0f)}
@@ -684,6 +685,19 @@ details.ordermore summary{min-height:44px;font-size:14.5px}
 .toast.expanded .toastmsg{white-space:normal;overflow:visible;padding-top:2px}
 .toast.expanded button{margin-top:-8px}
 @media(prefers-reduced-motion:reduce){.toast,.toast.show{transition:none;transform:none}}
+/* .37 slim Update pill: one line, above tab bar, clear of the FAB,
+   below sheets (z 45 < scrim 50) so it never fights an open Pop. */
+.updatepill{position:fixed;left:16px;z-index:45;display:flex;align-items:center;gap:7px;
+  min-height:44px;max-width:calc(100vw - 104px);padding:4px 16px;border-radius:999px;
+  background:rgba(30,30,44,.92);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(232,196,118,.45);color:var(--text);font-size:13.5px;font-weight:650;letter-spacing:-.1px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px);
+  box-shadow:0 10px 30px rgba(0,0,0,.5);animation:updatepill-in .24s cubic-bezier(.2,.9,.3,1)}
+.updatepill b{color:var(--gold);font-weight:800}
+.updatepill:active{opacity:.65}
+@keyframes updatepill-in{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.updatepill{animation:none}}
 
 /* ===== .34: minimal sheets — one question, progressive disclosure =====
    Pop/Edit/Capture follow the SME playbook: Apple restraint, one
@@ -737,13 +751,14 @@ body.kbopen .popamt{font-size:30px!important}
 <nav class="tabs" id="tabs" aria-label="Main"></nav>
 <div class="scrim" id="scrim"><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="WhatFor panel"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<button type="button" class="updatepill" id="updatePill" hidden></button>
 <div class="lockscreen" id="lockScreen" role="dialog" aria-modal="true" aria-label="WhatFor is locked"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
 <script>
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.36"; /* .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.37"; /* .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1096,7 +1111,7 @@ var ID_MAPS=null;      /* card/txn id -> object */
 function dataChanged(){DATA_VER++;DERIVED=null;SEARCH_INDEX=null;ID_MAPS=null}
 function derived(){
   if(!DERIVED||DERIVED.ver!==DATA_VER||DERIVED.db!==DB)
-    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},cal:{},line:{},unlab:null,insights:null,insightsDay:""};
+    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},cal:{},line:{},unlab:null}; /* aggregates only — never cached view HTML (.37) */
   return DERIVED;
 }
 function idMaps(){
@@ -1816,6 +1831,11 @@ function actionLocked(key){
   ACTION_LOCKS[key]=nowMs;return false;
 }
 function navigate(tab,fromGoto){
+  /* .37: every tab switch — same tab included — re-renders the view
+     fresh from the running code; nothing per-view is cached. A
+     throttled stamp check rides along so a new build is noticed
+     without refreshing each page. */
+  if(typeof checkForUpdate==="function")checkForUpdate("tab");
   UI.tab=tab;
   UI.cardDetail=""; /* ← All cards and the Cards tab always land on the list */
   if(tab==="timeline"&&fromGoto){UI.search="";UI.fCard="";UI.fMonth="";UI.fDay="";UI.tlLimit=60}
@@ -3943,17 +3963,10 @@ function whichCardHtml(){
     }).join("")+'</section>';
 }
 
-/* Insights HTML is a pure function of (data version, IST day) — memoise
-   it so re-entering the tab never rebuilds charts from scratch. */
-function viewInsights(){
-  var d=derived();
-  var today=isoDate(new Date().toISOString());
-  var key=today+"|"+UI.lineRange+"|"+UI.lineMode+"|"+UI.lineSel+"|"+UI.placeSel;
-  if(d.insights&&d.insightsDay===key)return d.insights;
-  var html=buildInsights();
-  d.insights=html;d.insightsDay=key;
-  return html;
-}
+/* .37: no per-view cached HTML anywhere. Insights (like every tab)
+   rebuilds from the running code on every render, so a tab can never
+   show yesterday's markup after an update or a data change. */
+function viewInsights(){return buildInsights()}
 function buildInsights(){
   var h='<h1>Insights</h1>';
   var spends=DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"||t.type==="fee"});
@@ -7729,21 +7742,161 @@ setTimeout(function(){backfillPlaceNames(0)},1200);
 handleIngress("load");
 setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},700);
 setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},2500);
-/* Fresh-build delivery: ask the service worker to check for a new version
-   on every load, and offer a reload when one takes over — a stale cached
-   build must never silently keep running. Registration only on the live
-   GitHub Pages origin, where sw.js is served network-first. */
+/* ===== .37 freshness: one build, every view, no page-by-page refresh =====
+   WhatFor is a single-file SPA: Today/Inbox/Timeline/Cards/Insights are
+   not separate pages and hold no cached HTML — render() rebuilds the
+   current view from the running code on every tab switch. The only way
+   a view can look stale is the whole file being stale (Safari / GitHub
+   Pages / service-worker cache serving an old index). So: on load, on
+   return to the front, and (throttled) on tab switch, fetch the index
+   with cache:"no-store", read its build stamp from the head meta, and
+   if it is newer than the running BUILD show one slim Update pill.
+   Tapping it reloads once, cache-busting, so every view updates at
+   once. A session guard stops a still-stale cache nagging in a loop. */
+var UPDATE_STAMP="";        /* newer stamp found on the server, "" = none */
+var UPDATE_CHECK_AT=0;      /* last stamp check (throttle) */
+var UPDATE_INFLIGHT=false;
+var UPDATE_ATTEMPT_KEY="whatfor.updateAttempt.v1";
+function parseBuildStamp(v){
+  var m=/^(\d{4})-(\d{2})-(\d{2})\.(\d+)$/.exec(String(v||"").trim());
+  return m?[+m[1],+m[2],+m[3],+m[4]]:null;
+}
+function buildIsNewer(candidate,current){
+  var a=parseBuildStamp(candidate),b=parseBuildStamp(current);
+  if(!a||!b)return false;
+  for(var i=0;i<4;i++){if(a[i]!==b[i])return a[i]>b[i]}
+  return false;
+}
+function updateAttempted(stamp){
+  try{return sessionStorage.getItem(UPDATE_ATTEMPT_KEY)===stamp}catch(e){return false}
+}
+function showUpdatePill(stamp){
+  if(document.documentElement.dataset.hatchView==="widget")return;
+  if(stamp&&updateAttempted(stamp))return; /* already reloaded for it this session */
+  UPDATE_STAMP=stamp||UPDATE_STAMP||"new";
+  var pill=document.getElementById("updatePill");
+  if(!pill)return;
+  pill.innerHTML="<b>Update ready</b><span>tap to refresh"+(stamp?" · "+esc(stamp):"")+"</span>";
+  pill.setAttribute("aria-label","A newer WhatFor is ready. Tap to refresh.");
+  pill.hidden=false;
+  pill.onclick=function(){reloadForUpdate()};
+}
+function hideUpdatePill(){
+  UPDATE_STAMP="";
+  var pill=document.getElementById("updatePill");
+  if(pill){pill.hidden=true;pill.onclick=null}
+}
+function reloadForUpdate(){
+  var stamp=UPDATE_STAMP||"new";
+  try{sessionStorage.setItem(UPDATE_ATTEMPT_KEY,stamp)}catch(e){}
+  hideUpdatePill();
+  /* Cache-busting replace (not reload): a plain reload can be served
+     the same stale index by HTTP/SW cache. The query forces a fresh
+     index; hash is preserved so an SMS/receipt pop still lands, and
+     the query is cleaned back off on the next load. One tap, one
+     reload, every view new at once. */
+  var path=/\/(?:whatfor\/)?sms\//i.test(location.pathname||"")?appRootPath():(location.pathname||"/");
+  location.replace(path+"?wf-update="+encodeURIComponent(stamp)+(location.hash||""));
+}
+function cleanUpdateParam(){
+  try{
+    var q=new URLSearchParams(location.search);
+    if(!q.has("wf-update"))return;
+    q.delete("wf-update");
+    var rest=q.toString();
+    history.replaceState(null,"",location.pathname+(rest?"?"+rest:"")+(location.hash||""));
+  }catch(e){}
+}
+function indexFetchUrl(){
+  var path=location.pathname||"/";
+  if(/\/(?:whatfor\/)?sms\//i.test(path))path=appRootPath()+"index.html";
+  else if(/\/$/.test(path))path=path+"index.html";
+  /* A route with no trailing slash / .html (the Muse shell) serves
+     the index itself — fetch it as-is. */
+  return path+"?wf-check="+Date.now();
+}
+function checkForUpdate(reason){
+  if(document.documentElement.dataset.hatchView==="widget")return;
+  if(typeof fetch!=="function")return;
+  if(document.visibilityState==="hidden")return;
+  var now=Date.now();
+  /* Load always checks; focus/visibility/tab are throttled so
+     returning to the app notices a push within ~20s without
+     fetching the index on every tap. */
+  var minGap=reason==="tab"?60000:20000;
+  if(reason!=="load"&&now-UPDATE_CHECK_AT<minGap)return;
+  if(UPDATE_INFLIGHT)return;
+  UPDATE_CHECK_AT=now;UPDATE_INFLIGHT=true;
+  var opts={cache:"no-store",credentials:"same-origin",
+    headers:{"Range":"bytes=0-8191"}}; /* stamp meta is in the head */
+  var timer=null;
+  try{
+    if(typeof AbortController==="function"){
+      var ctl=new AbortController();opts.signal=ctl.signal;
+      timer=setTimeout(function(){try{ctl.abort()}catch(e){}},8000);
+    }
+  }catch(e){}
+  fetch(indexFetchUrl(),opts).then(function(r){
+    if(!r||(r.status!==200&&r.status!==206))throw new Error("stamp check "+(r&&r.status));
+    return r.text();
+  }).then(function(text){
+    var m=/name="whatfor-build"\s+content="([^"]+)"/.exec(text)||
+          /var BUILD\s*=\s*"([^"]+)"/.exec(text);
+    var stamp=m?m[1]:"";
+    if(stamp&&buildIsNewer(stamp,BUILD))showUpdatePill(stamp);
+    else if(stamp&&!buildIsNewer(stamp,BUILD)&&UPDATE_STAMP&&UPDATE_STAMP!=="new")hideUpdatePill();
+    /* No stamp readable (shell/offline/partial): stay silent — never
+       nag or reload on a guess. */
+  }).catch(function(){}).then(function(){
+    if(timer)clearTimeout(timer);
+    UPDATE_INFLIGHT=false;
+  });
+}
+/* Return-to-front freshness: re-render the current view from the
+   running code (date, totals, labels) and check the build stamp.
+   Skipped while a sheet is open, locked, or a field is focused, so
+   nothing the user is doing is ever clobbered; scroll is preserved. */
+var FRESH_RENDER_AT=0;
+function freshenOnReturn(reason){
+  checkForUpdate(reason);
+  if(document.documentElement.dataset.hatchView==="widget")return;
+  if(LOCK&&LOCK.locked)return;
+  var scrim=document.getElementById("scrim");
+  if(scrim&&scrim.classList.contains("open"))return;
+  var ae=document.activeElement;
+  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+  var now=Date.now();
+  if(reason!=="pageshow"&&now-FRESH_RENDER_AT<10000)return;
+  FRESH_RENDER_AT=now;
+  var y=window.scrollY||0;
+  render();
+  window.scrollTo(0,y);
+}
+cleanUpdateParam();
+window.addEventListener("focus",function(){freshenOnReturn("focus")});
+document.addEventListener("visibilitychange",function(){
+  if(document.visibilityState==="visible")freshenOnReturn("visibility");
+});
+window.addEventListener("pageshow",function(){freshenOnReturn("pageshow")});
+setTimeout(function(){checkForUpdate("load")},600);
+/* Service worker (live GitHub Pages origin only, where sw.js is served
+   network-first): ask it to check on load and on return to the front;
+   if a new worker takes over, the same slim pill offers the reload. */
 (function(){
   if(!("serviceWorker" in navigator))return;
   var hadController=!!navigator.serviceWorker.controller;
-  var prompted=false;
   navigator.serviceWorker.addEventListener("controllerchange",function(){
-    if(!hadController||prompted)return;
-    prompted=true;
-    toast("A newer WhatFor is ready","Reload",function(){location.reload()});
+    if(!hadController)return;
+    showUpdatePill("");
+    checkForUpdate("load");
   });
   function check(reg){if(reg&&reg.update)reg.update().catch(function(){})}
-  if(navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(check).catch(function(){});
+  function checkSW(){
+    if(navigator.serviceWorker.getRegistration)
+      navigator.serviceWorker.getRegistration().then(check).catch(function(){});
+  }
+  checkSW();
+  window.addEventListener("focus",checkSW);
   if(/\.github\.io$/.test(location.hostname)){
     navigator.serviceWorker.register("/whatfor/sw.js").then(check).catch(function(){});
   }
