@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.38">
+<meta name="whatfor-build" content="2026-12-21.39">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -740,6 +740,57 @@ body.kbopen .popamt{font-size:30px!important}
 .cols .cl.today{color:var(--gold);font-weight:800}
 .detailcat{display:inline-flex;align-items:center;min-height:30px;padding:3px 11px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--muted);font-size:12.5px;font-weight:650;vertical-align:2px;margin-left:8px}
 [hidden]{display:none!important}
+
+/* ===== .39: scale — month/cycle sections + compact day groups =====
+   History grows forever, so the list must not: current month/cycle
+   open, older ones one-line headers (Dec 2026 · ₹X · n spends) that
+   expand on tap; the open section's header sticks with its total
+   while scrolling. Rows live compact inside ONE card per day,
+   separated by hairlines — no fat card per transaction. Swipe
+   actions still hide behind the opaque row face. */
+.dayhead{margin:16px 2px 6px}
+.daygroup{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:0 0 12px}
+.daygroup .swipewrap{margin:0;border-radius:0}
+.daygroup .swipewrap+.swipewrap{border-top:1px solid #222233}
+.daygroup .txn{border:none;border-radius:0;background:var(--card);padding:11px 14px;min-height:56px;align-items:center;margin:0}
+.daygroup .txn:active{transform:none;background:var(--card2)}
+.daygroup .txn .title{font-size:15px}
+.daygroup .txn .meta{font-size:12px;margin-top:2px}
+.daygroup .txn .amt{font-size:16px}
+.daygroup .dot{margin-top:0}
+.swipewrap.is-pinned .txn{box-shadow:inset 3px 0 0 var(--gold)}
+.monthsec{margin:10px 0}
+.monthhead{display:flex;align-items:center;gap:7px;width:100%;min-height:48px;padding:8px 13px;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:15px;color:var(--text);font-size:14.5px}
+.monthhead .mname{font-weight:740;white-space:nowrap}
+.monthhead .mmeta{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--muted);font-variant-numeric:tabular-nums}
+.monthhead .mdue{flex:0 0 auto;color:var(--amber);font-weight:720;font-size:12.5px;white-space:nowrap}
+.monthhead .mchev{flex:0 0 auto;color:var(--faint);font-size:13px;transition:transform .18s ease}
+.monthsec.open>.monthhead{position:sticky;top:calc(env(safe-area-inset-top,0px) + 6px);z-index:35;
+  background:rgba(24,24,36,.92);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);
+  border-color:#3a3752;box-shadow:0 10px 26px rgba(0,0,0,.42)}
+.monthsec.open>.monthhead .mchev{transform:rotate(180deg)}
+.monthbody{padding:2px 0 4px}
+.monthbody .dayhead:first-child{margin-top:10px}
+@media(prefers-reduced-motion:reduce){.monthhead .mchev{transition:none}}
+.showmorebtn{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:2px 0 12px;
+  background:none;border:1px dashed #3a3752;border-radius:14px;color:var(--gold);font-weight:680;font-size:14px}
+.showmorebtn:active{background:rgba(232,196,118,.08)}
+/* Cards list: one compact row per card, however many cards arrive. */
+.cardlist{display:flex;flex-direction:column;gap:10px;margin:12px 0}
+.cardrow{background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.cardrowmain{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:12px 14px;background:none;border:none;text-align:left;color:var(--text)}
+.cardrowmain:active{background:rgba(255,255,255,.04)}
+.cardmini{flex:0 0 54px;height:38px;border-radius:9px;border:1px solid rgba(255,255,255,.18);display:flex;align-items:flex-end;padding:5px 7px;
+  font-family:ui-monospace,Menlo,monospace;font-size:11px;letter-spacing:.6px;color:#fff}
+.cardrow .ct{display:block;font-weight:720;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardrow .cm{display:block;font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardrow .camt{flex:0 0 auto;margin-left:auto;text-align:right}
+.cardrow .camt b{display:block;font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cardrow .camt span{display:block;font-size:11px;color:var(--faint);margin-top:2px;white-space:nowrap}
+.cardrow .cchev{flex:0 0 auto;color:var(--faint);font-size:18px}
+.carddatelink{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 14px;
+  background:rgba(232,196,118,.07);border:none;border-top:1px solid var(--line);color:var(--gold);font-weight:660;font-size:13.5px;text-align:left}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -758,7 +809,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.38"; /* .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.39"; /* .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1111,7 +1162,7 @@ var ID_MAPS=null;      /* card/txn id -> object */
 function dataChanged(){DATA_VER++;DERIVED=null;SEARCH_INDEX=null;ID_MAPS=null}
 function derived(){
   if(!DERIVED||DERIVED.ver!==DATA_VER||DERIVED.db!==DB)
-    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},cal:{},line:{},unlab:null}; /* aggregates only — never cached view HTML (.37) */
+    DERIVED={ver:DATA_VER,db:DB,monthNet:{},daily:{},cycle:{},alloc:{},cal:{},line:{},unlab:null}; /* aggregates only — never cached view HTML (.37) */
   return DERIVED;
 }
 function idMaps(){
@@ -1480,7 +1531,7 @@ function queueAttention(rawText,source){
 }
 
 /* ---------- UI state ---------- */
-var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},
+var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},openSections:{},sectionLimits:{},sectionListLimits:{},pinLimit:20,cardListLimit:12,
  calMonth:"",calDay:"",calCard:"",lineRange:30,lineMode:"daily",lineSel:"",placeSel:""};
 /* Drafts survive a Safari tab eviction/reload: typing the user was
    told is "kept" must actually be kept. On-device only, wiped with
@@ -1688,7 +1739,11 @@ function splitPinned(list){
 }
 function pinnedSectionHtml(pinned){
   if(!pinned.length)return "";
-  return '<h2 class="pinnedhead">'+PUSH_PIN_ICON+'Pinned</h2>'+groupedRows(pinned);
+  /* Windowed like everything else (.39): a pin pile can never turn
+     Today/Timeline into the huge scrollbar it was meant to escape. */
+  var shown=pinned.slice(0,UI.pinLimit||20);
+  return '<h2 class="pinnedhead">'+PUSH_PIN_ICON+'Pinned</h2>'+groupedRows(shown)+
+    (pinned.length>shown.length?'<button type="button" class="showmorebtn" data-pin-more="1">Show more pinned — '+(pinned.length-shown.length)+' more</button>':"");
 }
 /* Rows inside sheets (Places, calendar, subscriptions, detail) are
    not re-rendered by render(), so flip their Pin label / pushpin
@@ -1959,6 +2014,9 @@ function cycleTotals(card,offset){
    the previous cycle (older unpaid bills vanished), and let
    future-dated payments clear today's bill. */
 function cycleAlloc(card){
+  var cache=derived().alloc;
+  var ck=card.id+"|"+isoDate(new Date().toISOString());
+  if(ck in cache)return cache[ck];
   var offsets=[];for(var o=-36;o<=0;o++)offsets.push(o);
   var cycles=offsets.map(function(off){
     var r=cycleRange(card,null,off);
@@ -2003,6 +2061,7 @@ function cycleAlloc(card){
       labelled:cy.lab,unexplained:Math.max(0,cy.spend-cy.lab),
       pct:cy.spend?Math.round(cy.lab/cy.spend*100):100,offset:cy.offset};
   });
+  cache[ck]=out;
   return out;
 }
 function cycleTotalsInner(card,offset){
@@ -2275,19 +2334,140 @@ function txnRow(t,opts){
    opts: hidePlace / hideMerchant when the screen already says it
    (Places panel, subscription history); noDayHeads when the screen
    is already one day (calendar). */
+function compactDayLabel(iso){
+  var lab=dayLabel(iso);
+  if(lab==="Today"||lab==="Yesterday")return lab;
+  var p=istParts(iso);
+  var wd=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][new Date(Date.UTC(p.y,p.m,p.d)).getUTCDay()];
+  return wd+" "+p.d;
+}
+/* .39: one card per day, compact rows, hairlines between. The date
+   is said once (day header); inside a month section the header is
+   just "Fri 18" — the month header above already said Dec 2026. */
 function groupedRows(list,opts){
   opts=opts||{};
   var rows=(list||[]).slice();
   if(!opts.keepOrder)rows.sort(function(a,b){return new Date(b.date)-new Date(a.date)});
-  var h="",lastDay="";
+  var h="",lastDay="",groupOpen=false;
+  function closeGroup(){if(groupOpen){h+="</div>";groupOpen=false}}
   rows.forEach(function(t){
     if(!opts.noDayHeads){
       var k=dayKeyIso(t.date);
-      if(k!==lastDay){lastDay=k;h+='<h3 class="dayhead">'+esc(dayLabel(t.date))+'</h3>'}
-    }
+      if(k!==lastDay){
+        lastDay=k;closeGroup();
+        h+='<h3 class="dayhead">'+esc(opts.compactDayHeads?compactDayLabel(t.date):dayLabel(t.date))+'</h3><div class="daygroup">';
+        groupOpen=true;
+      }
+    }else if(!groupOpen){h+='<div class="daygroup">';groupOpen=true}
     h+=txnRow(t,opts);
   });
+  closeGroup();
   return h;
+}
+/* ===== .39: month / cycle sections — the scale answer =====
+   Current month (or cycle) expanded; every older one a one-line
+   header — Dec 2026 · ₹X · n spends — tap to expand. The open
+   section's header sticks with its total while scrolling. Rows are
+   windowed: SECTION_ROW_CAP per open section, SECTION_LIST_CAP
+   section headers, each with a Show more. 2,000 spends render as
+   ~60 rows + a short index of months, never 2,000 fat cards. */
+var SECTION_ROW_CAP=60,SECTION_LIST_CAP=24;
+function spendCountLabel(list){
+  var n=0;
+  list.forEach(function(t){if(t.type==="spend"||t.type==="emi"||t.type==="fee")n++});
+  if(!n&&list.length)return list.length+(list.length===1?" transaction":" transactions");
+  return n+(n===1?" spend":" spends");
+}
+function sectionIsOpen(key,defaultOpen){
+  return key in UI.openSections?!!UI.openSections[key]:!!defaultOpen;
+}
+function sectionHeadHtml(key,label,meta,open,rightHtml){
+  return '<button type="button" class="monthhead" data-toggle-section="'+esc(key)+'" aria-expanded="'+(open?"true":"false")+'">'+
+   '<span class="mname">'+esc(label)+'</span><span class="mmeta">'+esc(meta)+'</span>'+
+   (rightHtml||"")+'<span class="mchev" aria-hidden="true">⌄</span></button>';
+}
+function sectionMoreHtml(key,remaining){
+  return remaining>0?'<button type="button" class="showmorebtn" data-section-more="'+esc(key)+'">Show more — '+remaining+' more</button>':"";
+}
+function sectionListMoreHtml(context,remaining,what){
+  return remaining>0?'<button type="button" class="showmorebtn" data-sections-more="'+esc(context)+'">Show older '+what+' — '+remaining+' more</button>':"";
+}
+/* Month sections over a newest-first (or any) list. opts:
+   context (state key), forceOpenAll (a month/day filter is active),
+   openFirst (search/card filter: newest matched month open),
+   neverOpen (archive: everything starts collapsed). */
+function monthSectionsHtml(list,opts){
+  opts=opts||{};
+  var context=opts.context||"months";
+  var groups=[],byKey={};
+  (list||[]).forEach(function(t){
+    var mk=monthKey(t.date);
+    if(!byKey[mk]){byKey[mk]={mk:mk,list:[]};groups.push(byKey[mk])}
+    byKey[mk].list.push(t);
+  });
+  groups.sort(function(a,b){return a.mk<b.mk?1:-1});
+  groups.forEach(function(g){g.list.sort(function(a,b){return new Date(b.date)-new Date(a.date)})});
+  if(!groups.length)return "";
+  var curMk=monthKey(new Date().toISOString());
+  var hasCur=groups.some(function(g){return g.mk===curMk});
+  var listCap=UI.sectionListLimits[context]||SECTION_LIST_CAP;
+  var shownGroups=groups.slice(0,listCap);
+  var h="";
+  shownGroups.forEach(function(g,gi){
+    var key=context+":"+g.mk;
+    var p=g.mk.split("-");
+    var label=MONTH_ABBR[+p[1]-1]+" "+p[0];
+    var defaultOpen=!opts.neverOpen&&(opts.forceOpenAll||g.mk===curMk||((opts.openFirst||!hasCur)&&gi===0));
+    var open=sectionIsOpen(key,defaultOpen);
+    h+='<section class="monthsec'+(open?" open":"")+'">'+
+      sectionHeadHtml(key,label,"· "+fmt(netOf(g.list))+" · "+spendCountLabel(g.list),open);
+    if(open){
+      var cap=UI.sectionLimits[key]||SECTION_ROW_CAP;
+      var shown=g.list.slice(0,cap);
+      h+='<div class="monthbody">'+groupedRows(shown,{compactDayHeads:true})+
+        sectionMoreHtml(key,g.list.length-shown.length)+"</div>";
+    }
+    h+="</section>";
+  });
+  h+=sectionListMoreHtml(context,groups.length-shownGroups.length,"months");
+  return h;
+}
+/* Toggle / Show-more for sections, pinned piles and the card list.
+   Timeline re-renders only its results box (search focus survives);
+   everywhere else a full render keeps scroll position. */
+function refreshAfterSectionToggle(){
+  if(UI.tab==="timeline"&&document.getElementById("tlResults"))updateTimelineResults();
+  else render();
+}
+function bindSectionControls(root){
+  if(!root)return;
+  root.querySelectorAll("[data-toggle-section]").forEach(function(b){
+    b.onclick=function(){
+      var key=b.dataset.toggleSection;
+      UI.openSections[key]=b.getAttribute("aria-expanded")!=="true";
+      refreshAfterSectionToggle();
+    };
+  });
+  root.querySelectorAll("[data-section-more]").forEach(function(b){
+    b.onclick=function(){
+      var key=b.dataset.sectionMore;
+      UI.sectionLimits[key]=(UI.sectionLimits[key]||SECTION_ROW_CAP)+SECTION_ROW_CAP;
+      refreshAfterSectionToggle();
+    };
+  });
+  root.querySelectorAll("[data-sections-more]").forEach(function(b){
+    b.onclick=function(){
+      var ctx=b.dataset.sectionsMore;
+      UI.sectionListLimits[ctx]=(UI.sectionListLimits[ctx]||SECTION_LIST_CAP)+SECTION_LIST_CAP;
+      refreshAfterSectionToggle();
+    };
+  });
+  root.querySelectorAll("[data-pin-more]").forEach(function(b){
+    b.onclick=function(){UI.pinLimit=(UI.pinLimit||20)+20;refreshAfterSectionToggle()};
+  });
+  root.querySelectorAll("[data-cards-more]").forEach(function(b){
+    b.onclick=function(){UI.cardListLimit=(UI.cardListLimit||12)+12;render()};
+  });
 }
 /* ---------- setup wizard: compact by default, one action per screen ----------
    Progress lives in its own localStorage key, separate from the spends DB,
@@ -2573,12 +2753,13 @@ function viewToday(){
      daily.html+'</section>';
   if(dues.length){
     h+='<h2>Coming due</h2>';
-    dues.forEach(function(x){
+    dues.slice(0,3).forEach(function(x){
       h+='<button class="txn" data-card="'+esc(x.c.id)+'"><span class="dot" style="background:'+esc(x.c.colour)+'"></span><span class="grow"><span class="title">'+esc(cardLabel(x.c))+'</span>'+
       '<div class="meta">Pay by <b class="gold">'+dayLabel(x.r.payBy.toISOString())+'</b>'+(x.billed?"":" · current cycle")+' · '+x.tot.pct+'% explained'+(x.tot.unexplained?' · <span class="amber">'+fmt(x.tot.unexplained)+' unnamed</span>':"")+(x.tot.paid?' · '+fmt(x.tot.paid)+' paid':"")+'</div>'+
       '<div class="bar"><i style="width:'+x.tot.pct+'%"></i></div></span>'+
       '<span class="amt">'+fmt(x.tot.outstanding)+'</span></button>';
     });
+    if(dues.length>3)h+='<button class="sectlink" data-goto="cards">All '+dues.length+' cards <span aria-hidden="true">›</span></button>';
   }
   var waitingPlans=DB.plans.filter(function(pl){return pl.status==="waiting"});
   if(waitingPlans.length){
@@ -2590,8 +2771,10 @@ function viewToday(){
   }
   var todaySplit=splitPinned(DB.txns);
   h+=pinnedSectionHtml(todaySplit.pinned);
-  h+=groupedRows(todaySplit.rest.slice(0,4))+
-     '<button class="sectlink" data-goto="timeline">All spends <span aria-hidden="true">›</span></button>';
+  /* Recent is a glance, never the archive (.39): five rows, then
+     Timeline's month sections take over. */
+  if(todaySplit.rest.length)h+='<h2>Recent</h2>'+groupedRows(todaySplit.rest.slice(0,5));
+  h+='<button class="sectlink" data-goto="timeline">All spends <span aria-hidden="true">›</span></button>';
   return h;
 }
 
@@ -2641,7 +2824,8 @@ function viewInbox(){
 function duplicatesHtml(excludeIds){
   var dups=DB.txns.filter(function(t){return t.duplicateFlag&&!(excludeIds&&excludeIds[t.id])});
   if(!dups.length)return "";
-  return '<h2>Possible duplicates</h2>'+groupedRows(dups);
+  return '<h2>Possible duplicates</h2>'+groupedRows(dups.slice(0,10))+
+    (dups.length>10?'<p class="small">Showing 10 of '+dups.length+' — search Timeline for “duplicate” to see them all.</p>':"");
 }
 var MONTHS=["january","february","march","april","may","june","july","august","september","october","november","december"];
 /* ---------- search index: built once per data version, never per keystroke ----------
@@ -2870,18 +3054,23 @@ function timelineResultsHtml(){
     h+='<div class="card empty"><div class="big">'+(DB.txns.length?"Nothing by that name.":"Nothing here yet.")+'</div><p class="small">'+(DB.txns.length?"Try fewer words — “amazon” alone works, and typos are forgiven.":"Once you name a spend, it will live here — findable by what it was for.")+'</p></div>';
     return h;
   }
-  /* Pinned matches rise to the top, above the month groups; the
-     rest keep their ranking and the 60-at-a-time cap. */
+  /* Pinned matches rise to the top, above the month sections.
+     .39 scale: the rest are month sections — current month open,
+     older months one-line headers (Dec 2026 · ₹X · n spends) that
+     expand on tap, sticky header with the month total while
+     scrolling. Search/filtering is unchanged: the answer card above
+     still totals every match, the newest matched month opens, and a
+     month/day filter opens its month. Rows window at 60 per open
+     section, so 2,000 spends never render as 2,000 cards. */
   var pinnedRanked=[],restRanked=[];
   ranked.forEach(function(r){(isPinnedTop(r.e.t)?pinnedRanked:restRanked).push(r)});
   h+=pinnedSectionHtml(splitPinned(pinnedRanked.map(function(r){return r.e.t})).pinned);
-  /* Timeline is chronological: search filters, day headers date it.
-     (Relevance order + no per-row date would leave rows undatable.) */
-  var shown=restRanked.slice(0,UI.tlLimit).map(function(r){return r.e.t});
-  h+=groupedRows(shown);
-  if(restRanked.length>shown.length){
-    h+='<button class="btn block" id="tlMore" style="margin-top:12px">Show more — '+(restRanked.length-shown.length)+' more match'+(restRanked.length-shown.length===1?"":"es")+'</button>';
-  }
+  var filtered=!!(UI.search||UI.fCard||UI.fMonth||UI.fDay);
+  h+=monthSectionsHtml(restRanked.map(function(r){return r.e.t}),{
+    context:"tl:"+(filtered?"f":"b"),
+    forceOpenAll:!!(UI.fMonth||UI.fDay),
+    openFirst:filtered
+  });
   return h;
 }
 function bindTimelineResults(root){
@@ -2889,13 +3078,7 @@ function bindTimelineResults(root){
   root.querySelectorAll("[data-txn]").forEach(function(b){
     b.onclick=function(){openTxnDetail(b.dataset.txn)};
   });
-  var more=root.querySelector("#tlMore");
-  if(more)more.onclick=function(){
-    UI.tlLimit+=60;
-    updateTimelineResults();
-    var next=document.getElementById("tlMore");
-    if(next)next.focus({preventScroll:true});
-  };
+  bindSectionControls(root);
 }
 /* Search updates ONLY the results container. The input, chips and filters
    are never re-rendered, so focus and caret survive every keystroke. */
@@ -2929,35 +3112,46 @@ function bankCardFace(c,extra){
 function calButton(fixedCardId){
   return '<button type="button" class="calbtn" data-open-calendar="'+esc(fixedCardId||"")+'" aria-label="Review activity">'+ICONS.calendar+'</button>';
 }
-function viewCards(){
-  var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div>';
-  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet — no forms either.</div><p class="small">Spend once and your first card appears here by itself. Or load the SAMPLE month from Today to look around.</p></div><button class="btn block" id="addCard">+ Add card</button>';
-  DB.cards.forEach(function(c){
-    var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
-    if(!hasConfirmedDates(c)){
-      /* No user-provided statement/due days: show the spends, never a
-         due date, outstanding-by-cycle, or utilisation derived from
-         assumed days. */
-      var cardNet=netOf(cardTxns);var expl=explainedOf(cardTxns);
-      h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-label="'+esc(cardLabel(c))+', '+esc(fmt(cardNet))+' net spend">'+
-        bankCardFace(c)+
-        '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Net spend</span><b class="money" style="font-size:20px">'+fmt(cardNet)+'</b></div>'+
-        '<span class="duechip">'+expl.pct+'% explained</span>'+
-        '</button>'+datesPrompt(c);
-      return;
-    }
+/* .39: Cards list is compact rows, not a fat bank-card per card —
+   mini card swatch, name, one status line, amount. The full card
+   face lives in detail, where there is exactly one of it. The list
+   itself windows at 12 with Show more. */
+function compactCardRow(c){
+  var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
+  var title=esc(c.nickname&&c.nickname.indexOf(c.last4)<0?c.nickname:cardLabel(c));
+  var sub,amt,amtLab,aria,datesLink="";
+  if(!hasConfirmedDates(c)){
+    /* No user-provided statement/due days: show the spends, never a
+       due date or cycle number derived from assumed days. */
+    var cardNet=netOf(cardTxns);var expl=explainedOf(cardTxns);
+    sub=(c.sampleCard?"SAMPLE · ":"")+expl.pct+"% explained · "+spendCountLabel(cardTxns);
+    amt=fmt(cardNet);amtLab="Net spend";
+    aria=cardLabel(c)+", "+amt+" net spend";
+    datesLink='<button type="button" class="carddatelink" data-edit-card="'+esc(c.id)+'"><span>Set statement &amp; due dates</span><span aria-hidden="true">›</span></button>';
+  }else{
     var tot=cycleTotals(c);
     var owed=owedOf(c);
     var due=billDue(c);
     var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
-    h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-label="'+esc(cardLabel(c))+', '+esc(fmt(owed))+' outstanding">'+
-      bankCardFace(c)+
-      '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Outstanding incl. current cycle</span><b class="money" style="font-size:20px">'+fmt(owed)+'</b></div>'+
-      (util!=null?'<div class="bar" style="background:rgba(255,255,255,.18)" role="img" aria-label="'+util+' percent of limit used"><i style="width:'+util+'%"></i></div><div class="small" style="color:#cfc9dd">'+util+'% of '+fmt(c.limitPaise)+' limit</div>':"")+
-      '<span class="duechip">'+(due?"Pay by "+dayLabel(due.r.payBy.toISOString())+(due.tot.outstanding!==owed?" · "+fmt(due.tot.outstanding):""):"Nothing due")+'</span>'+
-      '<span class="duechip" style="margin-left:6px">'+tot.pct+'% explained this cycle</span>'+
-      '</button>';
-  });
+    sub=(c.sampleCard?"SAMPLE · ":"")+(due?"Pay by "+dayLabel(due.r.payBy.toISOString())+(due.tot.outstanding!==owed?" · "+fmt(due.tot.outstanding):""):"Nothing due")+
+      " · "+tot.pct+"% explained"+(util!=null?" · "+util+"% of limit":"");
+    amt=fmt(owed);amtLab="Outstanding";
+    aria=cardLabel(c)+", "+amt+" outstanding";
+  }
+  return '<div class="cardrow"><button type="button" class="cardrowmain" data-card="'+esc(c.id)+'" aria-label="'+esc(aria)+'">'+
+    '<span class="cardmini" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-hidden="true">••'+esc(c.last4)+'</span>'+
+    '<span class="grow"><span class="ct">'+title+'</span><span class="cm">'+esc(sub)+'</span></span>'+
+    '<span class="camt"><b>'+amt+'</b><span>'+amtLab+'</span></span>'+
+    '<span class="cchev" aria-hidden="true">›</span></button>'+datesLink+'</div>';
+}
+function viewCards(){
+  var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div>';
+  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet — no forms either.</div><p class="small">Spend once and your first card appears here by itself. Or load the SAMPLE month from Today to look around.</p></div><button class="btn block" id="addCard">+ Add card</button>';
+  var cap=UI.cardListLimit||12;
+  var shown=DB.cards.slice(0,cap);
+  h+='<div class="cardlist">'+shown.map(compactCardRow).join("")+'</div>';
+  if(DB.cards.length>shown.length)
+    h+='<button type="button" class="showmorebtn" data-cards-more="1">Show more cards — '+(DB.cards.length-shown.length)+' more</button>';
   h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add card</button>';
   return h;
 }
@@ -2972,6 +3166,70 @@ function explainedRingHtml(pct,amount,label,unexplained,extra){
    '<div class="small">'+label+(extra||"")+' \u00b7 '+
    (unexplained?'<span class="amber">'+fmt(unexplained)+' unnamed</span>':'<span class="green">Fully explained</span>')+
    '</div></div></div></section>';
+}
+/* .39: card detail history = cycle sections. Current cycle open;
+   previous and older cycles one-line collapsed headers (total ·
+   count, amber due amount when money is still owed) expanding to
+   the bill facts + compact day groups. Anything older than the
+   36-cycle allocation window falls into collapsed month sections.
+   Pinned spends still rise above, swipe unchanged. */
+function cycleSectionsHtml(c){
+  var alloc=cycleAlloc(c);
+  var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
+  var split=splitPinned(cardTxns);
+  var pinnedIds={};split.pinned.forEach(function(t){pinnedIds[t.id]=1});
+  var h=pinnedSectionHtml(split.pinned);
+  var context="cycle:"+c.id;
+  var sections=[];
+  for(var o=0;o>=-36;o--){
+    var cy=alloc[o];
+    if(!cy)continue;
+    if(o!==0&&!cy.list.length&&!cy.outstanding)continue;
+    sections.push(cy);
+  }
+  var listCap=UI.sectionListLimits[context]||SECTION_LIST_CAP;
+  var shownSections=sections.slice(0,listCap);
+  shownSections.forEach(function(cy){
+    var key=context+":"+cy.offset;
+    var open=sectionIsOpen(key,cy.offset===0);
+    var label=cy.offset===0?"Current cycle":cy.offset===-1?"Previous cycle"
+      :"Cycle to "+dstrShort(cy.range.end.toISOString())+" "+istParts(cy.range.end.toISOString()).y;
+    var dueHtml=cy.offset<0&&cy.outstanding>0
+      ?'<span class="mdue">'+fmt(cy.outstanding)+' due '+esc(dayLabel(cy.range.payBy.toISOString()))+'</span>':"";
+    h+='<section class="monthsec'+(open?" open":"")+'">'+
+      sectionHeadHtml(key,label,"· "+fmt(cy.net)+" · "+spendCountLabel(cy.list),open,dueHtml);
+    if(open){
+      h+='<div class="monthbody">';
+      if(cy.offset<0){
+        h+='<div class="card flat" style="padding-top:6px;padding-bottom:6px;margin:8px 0">'+
+          '<div class="kv"><span>Bill total</span><b>'+fmt(cy.net)+'</b></div>'+
+          (cy.paid?'<div class="kv"><span>Paid</span><b class="green">−'+fmt(cy.paid)+'</b></div>'+
+          '<div class="kv"><span>Still outstanding</span><b class="'+(cy.outstanding?"amber":"green")+'">'+fmt(cy.outstanding)+'</b></div>':"")+
+          '<div class="kv" style="border:none"><span>Pay by</span><b class="gold">'+dayLabel(cy.range.payBy.toISOString())+'</b></div></div>';
+      }
+      var rows=cy.list.filter(function(t){return !pinnedIds[t.id]});
+      if(rows.length){
+        var cap=UI.sectionLimits[key]||SECTION_ROW_CAP;
+        var shown=rows.slice().sort(function(a,b){return new Date(b.date)-new Date(a.date)}).slice(0,cap);
+        h+=groupedRows(shown,{compactDayHeads:true})+sectionMoreHtml(key,rows.length-shown.length);
+      }else if(cy.offset===0&&!cy.list.length){
+        h+='<div class="card empty"><div class="big">A quiet cycle so far.</div><p class="small">No spends on this card yet — the first one will land here.</p></div>';
+      }else if(rows.length===0&&cy.list.length){
+        h+='<p class="small" style="margin:8px 2px">Pinned above.</p>';
+      }
+      h+="</div>";
+    }
+    h+="</section>";
+  });
+  h+=sectionListMoreHtml(context,sections.length-shownSections.length,"cycles");
+  /* Older than the allocation window (or future-dated past the
+     current cycle): still reachable, collapsed by month. */
+  var inCycle={};
+  Object.keys(alloc).forEach(function(k){alloc[k].list.forEach(function(t){inCycle[t.id]=1})});
+  var leftover=split.rest.filter(function(t){return !inCycle[t.id]});
+  if(leftover.length)
+    h+=monthSectionsHtml(leftover,{context:"card-archive:"+c.id,neverOpen:true});
+  return h;
 }
 function viewCardDetail(c){
   var h='<div class="headrow"><button class="iconbtn" data-goto="cards" aria-label="All cards"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>'+calButton(c.id)+'</div>';
@@ -2991,21 +3249,16 @@ function viewCardDetail(c){
     if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unnamed '+fmt(expl.unexplained)+'</button>';
     var cardSplit=splitPinned(cardTxns);
     h+=pinnedSectionHtml(cardSplit.pinned);
-    h+=cardTxns.length?groupedRows(cardSplit.rest):'<div class="card empty"><div class="big">Nothing on this card yet.</div><p class="small">Its first spend will show up here, ready to name.</p></div>';
+    /* No cycle maths without confirmed dates: month sections, the
+       same scale shape as Timeline (.39). */
+    h+=cardTxns.length?monthSectionsHtml(cardSplit.rest,{context:"card:"+c.id})
+      :'<div class="card empty"><div class="big">Nothing on this card yet.</div><p class="small">Its first spend will show up here, ready to name.</p></div>';
     return h+foot;
   }
   var r=cycleRange(c);var tot=cycleTotals(c);
-  var prev=cycleTotals(c,-1);var pr=prev.range;
   var owed=owedOf(c);
   var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
   h+='<p class="sub" style="margin:2px 2px 0">'+dstrShort(r.start.toISOString())+' \u2192 '+dstr(r.end.toISOString())+'</p>';
-  if(prev.list.length||prev.outstanding>0){
-    h+='<div class="card" style="border-color:#6b551f"><b>Previous bill</b> <span class="small">'+dstrShort(pr.start.toISOString())+' \u2192 '+dstrShort(pr.end.toISOString())+'</span>'+
-       '<div class="kv"><span>Bill total</span><b>'+fmt(prev.net)+'</b></div>'+
-       (prev.paid?'<div class="kv"><span>Paid</span><b class="green">\u2212'+fmt(prev.paid)+'</b></div>'+
-       '<div class="kv"><span>Still outstanding</span><b class="'+(prev.outstanding?"amber":"green")+'">'+fmt(prev.outstanding)+'</b></div>':"")+
-       '<div class="kv" style="border:none"><span>Pay by</span><b class="gold">'+dayLabel(pr.payBy.toISOString())+'</b></div></div>';
-  }
   h+=explainedRingHtml(tot.pct,tot.net,"Net this cycle",tot.unexplained,
     tot.refunds?" after "+fmt(tot.refunds)+" refunds":"");
   h+='<div class="card flat" style="padding-top:6px;padding-bottom:6px">'+
@@ -3014,9 +3267,7 @@ function viewCardDetail(c){
      (c.limitPaise?'<div class="kv" style="border:none"><span>Limit used</span><b>'+util+'% of '+fmt(c.limitPaise)+'</b></div><div class="bar"><i style="width:'+Math.min(100,util)+'%"></i></div>':"")+
      '</div>';
   if(tot.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unnamed '+fmt(tot.unexplained)+'</button>';
-  var cycleSplit=splitPinned(tot.list);
-  h+=pinnedSectionHtml(cycleSplit.pinned);
-  h+=tot.list.length?groupedRows(cycleSplit.rest):'<div class="card empty"><div class="big">A quiet cycle so far.</div><p class="small">No spends on this card yet — the first one will land here.</p></div>';
+  h+=cycleSectionsHtml(c);
   return h+foot;
 }
 
@@ -3187,7 +3438,7 @@ function calendarSection(fixedCardId){
        selData.count+" transaction"+(selData.count>1?"s":"")+" · "+fmt(selData.net)+" net"+
        (cardId?" on "+esc(cardLabel(cardById(cardId))):" across all cards")+". Tap one for details."
        :"No activity"+(cardId?" on "+esc(cardLabel(cardById(cardId))):"")+" this day.")+'</p>'+
-     (selData?groupedRows(selData.list,{noDayHeads:true}):"")+'</div>';
+     (selData?groupedRows(selData.list.slice(0,30),{noDayHeads:true})+(selData.list.length>30?'<p class="small">Showing 30 of '+selData.list.length+' — Timeline has the rest.</p>':""):"")+'</div>';
   h+='</section>';
   return h;
 }
@@ -3882,7 +4133,7 @@ function openSubHistory(key){
     '<p class="sub">'+s.cadence+' · '+fmt(s.latestAmt)+' latest · '+esc(cardLabel(c))+'<br>'+
     'Next expected <b class="gold">'+dstr(new Date(s.nextMs).toISOString())+'</b> · '+fmt(s.total)+' paid across '+s.n+' charges</p>';
   if(s.hike)h+='<div class="warnbox"><p><b>Price hike:</b> '+fmt(s.hike.from)+' → '+fmt(s.hike.to)+' (+'+s.hike.pct+'%) on the latest charge.</p></div>';
-  h+='<h3>History</h3>'+groupedRows(s.txns,{hideMerchant:true});
+  h+='<h3>History</h3>'+groupedRows(s.txns.slice(0,24),{hideMerchant:true})+(s.txns.length>24?'<p class="small">Showing latest 24 of '+s.txns.length+' charges — search Timeline for the rest.</p>':"");
   openSheet(h);
   document.querySelectorAll("#sheet [data-txn]").forEach(function(b){
     b.onclick=function(){openTxnDetail(b.dataset.txn)};
@@ -7378,6 +7629,7 @@ function bind(){
     b.onclick=function(){openTxnDetail(b.dataset.txn)};
   });
   bindTimelineResults(document.getElementById("tlResults"));
+  if(UI.tab!=="timeline")bindSectionControls(document.getElementById("app"));
   document.querySelectorAll("[data-pop]").forEach(function(b){b.onclick=function(){openPop(b.dataset.pop)}});
   document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
   document.querySelectorAll("[data-edit-card]").forEach(function(b){b.onclick=function(){openCardEdit(b.dataset.editCard)}});
