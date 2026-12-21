@@ -615,6 +615,11 @@ nav.tabs button,.calday,.placeitem .placemain,.mapiconbtn,.gearbtn,.iconbtn,
 .swipeface,.linewrap{touch-action:pan-y}
 .grabzone,.pickwrap,.pickoverlay{touch-action:none}
 input,select,textarea{font-size:16px}
+
+/* .30 magic labelling */
+.magiccard{border-color:rgba(232,197,106,.35)}
+.checkrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;min-height:44px}
+.checkrow input{width:22px;height:22px;accent-color:var(--gold)}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -632,7 +637,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.29"; /* .29: warm empty states — "All named", not "Zero inbox." */
+var BUILD = "2026-12-21.30"; /* .30: magic labelling — platform registry, receipt parser/matcher, order deep links, #receipt=/#order=/#hint= ingress. Muse layer stays Phase 3. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -765,7 +770,7 @@ function isPureNumericMerchant(name){
   return !!name&&/^\+?[\d\s\-]{7,}$/.test(String(name).trim());
 }
 /* ---------- state ---------- */
-function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:"",lastExportAt:"",lastExportCount:"",backupSnoozeUntil:""}}}
+function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],receipts:[],hints:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:"",lastExportAt:"",lastExportCount:"",backupSnoozeUntil:""}}}
 function isNum(v){return typeof v==="number"&&isFinite(v)}
 function isStr(v){return typeof v==="string"}
 function idOk(v){return isStr(v)&&/^[A-Za-z0-9_-]{1,80}$/.test(v)}
@@ -796,6 +801,8 @@ function validateDB(d){
   if(d.plans!=null&&!Array.isArray(d.plans))return "plans malformed";
   if(d.orders!=null&&!Array.isArray(d.orders))return "orders malformed";
   if(d.attention!=null&&!Array.isArray(d.attention))return "attention queue malformed";
+  if(d.receipts!=null&&!Array.isArray(d.receipts))return "receipts malformed";
+  if(d.hints!=null&&!Array.isArray(d.hints))return "hints malformed";
   if(d.flags!=null&&(typeof d.flags!=="object"||Array.isArray(d.flags)))return "flags malformed";
   if(d.flags&&!Object.keys(d.flags).every(function(k){var v=d.flags[k];return typeof v==="boolean"||(isStr(v)&&v.length<=1000)}))return "flags malformed";
   var cardIds={};
@@ -816,6 +823,8 @@ function validateDB(d){
     if(TXN_TYPES.indexOf(t.type)<0)return "transaction type malformed";
     if(!isStr(t.merchantClean)||t.merchantClean.length>160||!isStr(t.date)||isNaN(new Date(t.date).getTime()))return "transaction merchant/date malformed";
     if(!strOk(t.merchantRaw,200)||!strOk(t.person,80)||!strOk(t.note,1000)||!strOk(t.source,30)||!strOk(t.refNo,80)||!strOk(t.rawText,4000)||!strOk(t.autoLabelled,500))return "transaction fields malformed";
+    if(!strOk(t.platform,30)||!strOk(t.orderId,80)||!strOk(t.hintLabel,200))return "transaction order fields malformed";
+    if(t.diffAccount!=null&&typeof t.diffAccount!=="boolean")return "transaction account flag malformed";
     if(t.linkedTxnId!=null&&t.linkedTxnId!==""&&!idOk(t.linkedTxnId))return "transaction link malformed";
     if(t.duplicateFlag!=null&&typeof t.duplicateFlag!=="boolean")return "transaction flag malformed";
     if(t.pinnedTop!=null&&typeof t.pinnedTop!=="boolean")return "transaction pinned flag malformed";
@@ -840,12 +849,24 @@ function validateDB(d){
     if(o.status!=null&&["waiting","matched"].indexOf(o.status)<0)return "order status malformed";
     if(o.matchedTxnId!=null&&o.matchedTxnId!==""&&!idOk(o.matchedTxnId))return "order link malformed";
   }
+  var rcpts=d.receipts||[];
+  for(var rc=0;rc<rcpts.length;rc++){var r0=rcpts[rc];
+    if(!r0||!idOk(r0.id)||!Array.isArray(r0.items)||!isNum(r0.totalPaise)||r0.totalPaise<=0)return "receipt malformed";
+    if(!r0.items.every(itemOk))return "receipt item malformed";
+    if(r0.status!=null&&["waiting","confirm"].indexOf(r0.status)<0)return "receipt status malformed";
+    if(!strOk(r0.platform,30)||!strOk(r0.orderId,80)||!strOk(r0.merchantLabel,120)||!strOk(r0.hash,60)||!strOk(r0.source,30)||!strOk(r0.date,40)||!strOk(r0.cardLast4,10))return "receipt fields malformed";
+    if(r0.candidateTxnId!=null&&r0.candidateTxnId!==""&&!idOk(r0.candidateTxnId))return "receipt link malformed";
+    if(r0.rejected!=null&&(!Array.isArray(r0.rejected)||!r0.rejected.every(idOk)))return "receipt rejected malformed";
+    if(r0.score!=null&&!isNum(r0.score))return "receipt score malformed";
+  }
+  var hints=d.hints||[];
+  for(var hh=0;hh<hints.length;hh++){if(!hints[hh]||!idOk(hints[hh].id)||!strOk(hints[hh].platform,30)||!strOk(hints[hh].label,200)||!strOk(hints[hh].raw,600)||!strOk(hints[hh].date,40))return "hint malformed"}
   var att=d.attention||[];
   for(var a=0;a<att.length;a++){if(!att[a]||!idOk(att[a].id)||!isStr(att[a].rawText)||att[a].rawText.length>4000||!strOk(att[a].source,30)||!strOk(att[a].date,40))return "attention entry malformed"}
   return "";
 }
 function normalizeDB(d){
-  d.flags=d.flags||{};d.plans=d.plans||[];d.orders=d.orders||[];d.attention=d.attention||[];
+  d.flags=d.flags||{};d.plans=d.plans||[];d.orders=d.orders||[];d.attention=d.attention||[];d.receipts=d.receipts||[];d.hints=d.hints||[];
   function cap(v,n){return isStr(v)?v.slice(0,n):""}
   function normItem(i){i.name=cap(i.name,160);i.qty=i.qty||1;i.category=cap(i.category,40)||"Other";
     i.tags=(i.tags||[]).filter(isStr).map(function(x){return x.slice(0,40)});i.returnBy=i.returnBy||"";i.warrantyTill=i.warrantyTill||"";return i}
@@ -885,6 +906,7 @@ function normalizeDB(d){
       else t.merchantClean=displayMerchantName(t.merchantClean);
     }
     t.linkedTxnId=idOk(t.linkedTxnId)?t.linkedTxnId:"";t.autoLabelled=cap(t.autoLabelled,300);t.duplicateFlag=!!t.duplicateFlag;
+    t.platform=cap(t.platform,20);t.orderId=cap(t.orderId,60);t.hintLabel=cap(t.hintLabel,120);t.diffAccount=!!t.diffAccount;
     t.pinnedTop=!!t.pinnedTop;
     t.pinnedAt=t.pinnedTop&&isStr(t.pinnedAt)&&!isNaN(new Date(t.pinnedAt).getTime())?t.pinnedAt:"";
     if(placeOk(t.place)&&t.place){
@@ -904,6 +926,19 @@ function normalizeDB(d){
     o.matchedTxnId=idOk(o.matchedTxnId)?o.matchedTxnId:""});
   d.attention.forEach(function(a){a.rawText=cap(a.rawText,2000);a.source=cap(a.source,30)||"automation";
     a.date=isStr(a.date)&&!isNaN(new Date(a.date).getTime())?a.date:new Date().toISOString()});
+  d.receipts=d.receipts.filter(function(r){return r&&idOk(r.id)&&Array.isArray(r.items)&&r.items.every(itemOk)&&isNum(r.totalPaise)&&r.totalPaise>0}).slice(0,100);
+  d.receipts.forEach(function(r){r.items=(r.items||[]).map(normItem);
+    r.platform=cap(r.platform,20);r.orderId=cap(r.orderId,60);r.merchantLabel=cap(r.merchantLabel,80);
+    r.hash=cap(r.hash,40);r.source=cap(r.source,20)||"paste";r.cardLast4=cap(r.cardLast4,4);
+    r.status=r.status==="confirm"?"confirm":"waiting";
+    r.candidateTxnId=idOk(r.candidateTxnId)?r.candidateTxnId:"";
+    if(r.status==="confirm"&&!r.candidateTxnId)r.status="waiting";
+    r.score=isNum(r.score)?r.score:0;
+    r.rejected=(r.rejected||[]).filter(idOk).slice(0,20);
+    r.date=isStr(r.date)&&!isNaN(new Date(r.date).getTime())?r.date:new Date().toISOString()});
+  d.hints=d.hints.filter(function(h){return h&&idOk(h.id)}).slice(0,20);
+  d.hints.forEach(function(h){h.platform=cap(h.platform,20);h.label=cap(h.label,120);
+    h.raw=cap(h.raw,400);h.date=isStr(h.date)&&!isNaN(new Date(h.date).getTime())?h.date:new Date().toISOString()});
   return d;
 }
 function quarantine(raw,why){
@@ -1044,7 +1079,7 @@ function cleanMerchant(m){
   if(upiRef)return upiRef; /* UPI-K-<ref>-NAME -> UPI · NAME, ref never shown */
   var upi=upiMasked(m);
   if(upi)return upi; /* phone/VPA payee, never a raw number as merchant */
-  var map=[[/amazon/i,"Amazon"],[/flipkart/i,"Flipkart"],[/swiggy/i,"Swiggy"],[/zomato/i,"Zomato"],[/bigbasket/i,"BigBasket"],[/blinkit/i,"Blinkit"],[/zepto/i,"Zepto"],[/myntra/i,"Myntra"],[/netflix/i,"Netflix"],[/spotify/i,"Spotify"],[/\buber\b/i,"Uber"],[/\bola\b/i,"Ola"],[/irctc/i,"IRCTC"],[/makemytrip/i,"MakeMyTrip"],[/paytm/i,"Paytm"],[/phonepe/i,"PhonePe"],[/gpay|google pay/i,"Google Pay"],[/\bcred\b/i,"CRED"],[/apple/i,"Apple"],[/google/i,"Google"],[/dmart/i,"DMart"],[/nykaa/i,"Nykaa"],[/ajio/i,"AJIO"],[/meesho/i,"Meesho"]];
+  var map=[[/amazon/i,"Amazon"],[/flipkart/i,"Flipkart"],[/instamart/i,"Instamart"],[/swiggy|bundl/i,"Swiggy"],[/zomato|eternal/i,"Zomato"],[/bigbasket/i,"BigBasket"],[/blinkit|grofers/i,"Blinkit"],[/zepto/i,"Zepto"],[/myntra/i,"Myntra"],[/netflix/i,"Netflix"],[/spotify/i,"Spotify"],[/\buber\b/i,"Uber"],[/\bola\b|olacabs/i,"Ola"],[/rapido/i,"Rapido"],[/irctc/i,"IRCTC"],[/makemytrip/i,"MakeMyTrip"],[/paytm/i,"Paytm"],[/phonepe/i,"PhonePe"],[/gpay|google pay/i,"Google Pay"],[/\bcred\b/i,"CRED"],[/apple/i,"Apple"],[/google/i,"Google"],[/dmart/i,"DMart"],[/nykaa/i,"Nykaa"],[/ajio/i,"AJIO"],[/meesho/i,"Meesho"]];
   for(var i=0;i<map.length;i++)if(map[i][0].test(m))return map[i][1];
   if(m===m.toUpperCase()&&m.length>2)m=m.toLowerCase().replace(/(^|[\s\-])\w/g,function(c){return c.toUpperCase()});
   return m.slice(0,42);
@@ -1261,7 +1296,7 @@ function exactDuplicate(txn){
 function captureParsed(p,source){
   var card=ensureCard(p.bank,p.last4);
   var txn={id:uid(),cardId:card.id,amountPaise:p.amountPaise,type:p.type,merchantRaw:p.merchantRaw,merchantClean:p.merchantClean,
-    date:p.date,source:source,refNo:p.refNo||"",rawText:p.rawText||"",items:[],tags:[],person:"",note:"",linkedTxnId:"",duplicateFlag:false,autoLabelled:""};
+    date:p.date,source:source,refNo:p.refNo||"",rawText:p.rawText||"",items:[],tags:[],person:"",note:"",linkedTxnId:"",duplicateFlag:false,autoLabelled:"",platform:"",orderId:"",hintLabel:"",diffAccount:false};
   var dup=exactDuplicate(txn);
   if(dup){txn.suppressedDuplicateOf=dup.id;return txn}
   if(txn.type==="spend"){
@@ -1295,6 +1330,9 @@ function captureParsed(p,source){
       .sort(function(a,b){return (a.amountPaise===txn.amountPaise?0:1)-(b.amountPaise===txn.amountPaise?0:1)||new Date(b.date)-new Date(a.date)})[0];
     if(orig){txn.linkedTxnId=orig.id;if(!orig.linkedTxnId)orig.linkedTxnId=txn.id;
       txn.autoLabelled="Linked to your "+((orig.items||[])[0]?orig.items[0].name:orig.merchantClean)+" spend"+(orig.amountPaise>txn.amountPaise?" (partial refund)":"")+" — netted.";}
+  }
+  if(txn.type==="spend"&&!txn.items.length&&typeof retryReceiptsForTxn==="function"){
+    try{retryReceiptsForTxn(txn)}catch(e){}
   }
   txn.duplicateFlag=isDuplicate(txn);
   DB.txns.unshift(txn);
@@ -1330,6 +1368,8 @@ function mergeRemoteDB(local,remote){
   local.plans=union(local.plans,remote.plans);
   local.orders=union(local.orders,remote.orders);
   local.attention=union(local.attention,remote.attention);
+  local.receipts=union(local.receipts,remote.receipts);
+  local.hints=union(local.hints,remote.hints);
   return local;
 }
 var ICONS={
@@ -1907,7 +1947,8 @@ function txnRow(t){
    (st!=="labelled"&&t.type==="spend"?' <span class="pill unlab">Unlabelled</span>':"")+
    (t.type==="refund"?' <span class="pill refund">Refund</span>':"")+
    (t.duplicateFlag?' <span class="pill unlab">Possible duplicate</span>':"")+
-   (t.autoLabelled?' <span class="pill auto">Auto</span>':"")+'</div></span>'+
+   (t.autoLabelled?' <span class="pill auto">Auto</span>':"")+
+   (t.orderId?' <span class="pill auto">Order ↗</span>':"")+'</div></span>'+
    '<span class="amt '+(sign?"green":"")+'">'+sign+fmt(t.amountPaise)+'</span></button></div>';
 }
 /* ---------- setup wizard: compact by default, one action per screen ----------
@@ -2188,6 +2229,8 @@ function viewToday(){
   h+='</section>';
   if(DB.flags.sampleLoaded)h+='<p class="small amber">Numbers above include SAMPLE data — clear it from Settings when you’re done exploring.</p>';
   h+=backupNudgeHtml();
+  if(typeof magicPendingCount==="function"&&magicPendingCount())
+    h+='<button class="btn block" data-goto="inbox" style="margin-top:10px">✦ '+magicPendingCount()+' receipt match'+(magicPendingCount()>1?"es":"")+' waiting — one tap to label</button>';
   var daily=dailyCols(14);
   h+='<section class="chartcard"><div class="charthead"><span class="t">Last 14 days</span><span class="v">'+fmt(daily.total)+'</span></div>'+
      daily.html+'</section>';
@@ -2229,7 +2272,7 @@ function attentionHtml(){
 function viewInbox(){
   var un=unlabelled();
   var h='<h1>Inbox</h1>';
-  if(!un.length)return h+(DB.txns.length?'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">All named</div><p class="small">Every spend knows what it was for. Nothing is waiting on you.</p></div>':'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">Nothing waiting</div><p class="small">When a spend lands, it will pop up here so you can name what it was for.</p></div>')+duplicatesHtml()+attentionHtml();
+  if(!un.length)return h+magicInboxHtml()+(DB.txns.length?'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">All named</div><p class="small">Every spend knows what it was for. Nothing is waiting on you.</p></div>':'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">Nothing waiting</div><p class="small">When a spend lands, it will pop up here so you can name what it was for.</p></div>')+duplicatesHtml()+attentionHtml();
   var split=splitPinned(un);
   var queue=split.rest;
   var total=un.length;
@@ -2252,7 +2295,7 @@ function viewInbox(){
   }else{
     h+='<p class="small" style="margin-top:14px">Everything waiting is pinned above — tap one to name it.</p>';
   }
-  h+=duplicatesHtml()+attentionHtml();
+  h+=magicInboxHtml()+duplicatesHtml()+attentionHtml();
   return h;
 }
 function duplicatesHtml(){
@@ -2293,6 +2336,7 @@ function searchIndex(){
       st!=="labelled"?"unlabelled unnamed":"labelled named",
       t.source==="demo"?"sample":"",t.source==="test"?"test":"",
       t.duplicateFlag?"duplicate":"",t.autoLabelled?"auto":"",t.pinnedTop?"pinned":"",
+      t.platform||"",t.orderId||"",t.hintLabel||"",t.orderId?"order":"",
       itemEntries.map(function(i){return i.words.join(" ")}).join(" "),
       (t.tags||[]).join(" ")];
     var seen={},words=[];
@@ -4717,6 +4761,7 @@ function openPop(txnId){
    '<h2 class="plain" style="margin:14px 0 2px">'+(upi?"Who was it for?":"What was it for?")+'</h2>';
   if(upi)h+='<p class="small">UPI payee — name the person or the thing, and pick a category below.</p>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
+  if(t.hintLabel)h+='<p class="small">Notification hint: <b>'+esc(t.hintLabel)+'</b> <button type="button" class="chip" id="popUseHint">Use as name</button></p>';
   if(t.duplicateFlag)h+='<p class="small amber">Same amount + merchant on this card within 48 hours — check it isn’t a duplicate charge.</p>';
   h+='<div id="popCardHint"></div>';
   if(chips.length)h+='<div class="chips">'+chips.map(function(ch){return '<button class="chip" data-chip="'+esc(ch)+'">'+esc(ch)+'</button>'}).join("")+'</div>';
@@ -4726,6 +4771,7 @@ function openPop(txnId){
      '<p class="small" id="splitRemain" style="margin-top:8px"></p></div>';
   h+='<button class="btn sm ghost" id="toggleSplit" style="margin-top:10px">'+(POP.split?"← One thing instead":"It was a few things — split it")+'</button>';
   h+='<label class="f">Category</label><div class="chips" id="catChips">'+CATEGORIES.map(function(cat){return '<button class="chip'+(cat===POP.cat?" on":"")+'" data-cat="'+esc(cat)+'">'+esc(cat)+'</button>'}).join("")+'</div>';
+  h+=popOrderHtml(t,draft);
   h+='<div id="popPlace"></div>';
   var personField='<label class="f">Who was it for?</label><input type="text" id="popPerson" list="personList" placeholder="e.g. Maa, myself, office" value="'+esc(draft?draft.person:(t.person||""))+'">'+
      '<datalist id="personList">'+personSuggestions().map(function(n){return '<option value="'+esc(n)+'">'}).join("")+'</datalist>';
@@ -4913,6 +4959,13 @@ function openPop(txnId){
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
   /* No programmatic autofocus: iOS won't open the keyboard without
      a tap anyway, and the focus jump was half the keyboard glitch. */
+  var useHint=document.getElementById("popUseHint");
+  if(useHint)useHint.onclick=function(){
+    if(POP.split){document.getElementById("toggleSplit").click()}
+    nameInput.value=t.hintLabel||"";
+    if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}
+    nameInput.focus({preventScroll:true});
+  };
   nameInput.addEventListener("keydown",function(e){
     if(e.key==="Enter"){e.preventDefault();
       var sb=document.getElementById("popSave");if(sb&&!sb.disabled)sb.click()}
@@ -4921,6 +4974,8 @@ function openPop(txnId){
     UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
       place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
       saveLoc:POP.saveLoc,
+      orderId:(document.getElementById("popOrderId")||{}).value||"",
+      diffAccount:!!(document.getElementById("popDiffAcct")||{}).checked,
       name:document.getElementById("popName").value,
       person:document.getElementById("popPerson").value,tags:document.getElementById("popTags").value,
       returnBy:document.getElementById("popReturn").value||"",
@@ -4964,6 +5019,12 @@ function openPop(txnId){
     var placeLabelText=currentPlaceLabel();
     var hasCoords=!!(POP.place&&POP.place.lat!=null);
     function finishSave(wantLoc){
+      var oidEl=document.getElementById("popOrderId");
+      if(oidEl){var plat=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
+        if(plat)t.platform=plat.key;
+        t.orderId=oidEl.value.trim().slice(0,60);
+        t.diffAccount=!!(document.getElementById("popDiffAcct")||{}).checked;}
+      t.hintLabel="";
       t.items=items;
       t.person=personText;
       t.tags=tagsText;
@@ -5417,6 +5478,7 @@ function openTxnDetail(id){
   if(t.tags&&t.tags.length)h+='<div class="kv"><span>Tags</span><b>'+esc(t.tags.join(", "))+'</b></div>';
   if(linked)h+='<div class="kv"><span>'+(t.type==="refund"?"Refunds":"Refunded by")+'</span><b>'+esc(headline(linked))+' · '+fmt(linked.amountPaise)+'</b></div>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
+  h+=detailOrderHtml(t);
   if(t.rawText)h+='<details><summary>Original SMS</summary><p class="small" style="white-space:pre-wrap">'+esc(t.rawText)+'</p></details>';
   if(t.type!=="refund"&&t.type!=="payment"){
     h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
@@ -5425,6 +5487,7 @@ function openTxnDetail(id){
   h+='<button class="btn ghost block" data-pintop="'+esc(t.id)+'" aria-pressed="'+(isPinnedTop(t)?"true":"false")+'" style="margin-top:8px">'+PUSH_PIN_ICON+(isPinnedTop(t)?" Unpin from top":" Pin to top")+'</button>'+
      '<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'" style="margin-top:8px">Delete this transaction</button>';
   openSheet(h);
+  bindDetailOrder(t);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
 }
 var SAMPLE_SMS=[
@@ -5447,7 +5510,7 @@ function capVal(id){return esc(UI.capDrafts[id]||"")}
 function openCapture(tab){
   stashCapDraft();
   UI.capTab=tab||UI.capTab||"paste";
-  var tabs=[["paste","Paste SMS"],["quick","Quick add"],["order","Amazon order"],["statement","Statement"],["plan","Planning"]];
+  var tabs=[["paste","Paste SMS"],["quick","Quick add"],["order","Receipts ✦"],["statement","Statement"],["plan","Planning"]];
   var h='<h2 style="margin-top:2px">Capture</h2><p class="sub">The SMS pop-up is the main road. These are the quiet fallbacks.</p>';
   h+='<div class="seg">'+tabs.map(function(x){return '<button data-captab="'+x[0]+'" class="'+(UI.capTab===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div><div id="capBody"></div>';
   openSheet(h);
@@ -5518,20 +5581,44 @@ function openCapture(tab){
     };
   }
   if(UI.capTab==="order"){
-    body.innerHTML='<label class="f">Paste an Amazon order confirmation</label>'+
-     '<textarea id="ordText" placeholder="Sony WH-1000XM5 Headphones ₹7,999&#10;Organic groceries pack ₹1,250&#10;Order total: ₹9,249">'+capVal("ordText")+'</textarea>'+
-     '<button class="btn primary block" id="ordGo" style="margin-top:10px">Extract items & match the charge</button>'+
-     '<p class="small" style="margin-top:8px">Items with prices are pulled out and matched to a charge of the same total — splitting it automatically. No match yet? The order waits and labels the charge when it lands.</p>';
+    body.innerHTML='<p class="small">Paste an order confirmation / receipt email text — Amazon, Blinkit, Zepto, Instamart, Swiggy, Zomato, Uber, Ola, Rapido, Flipkart, Myntra. Items + total + order ID are read on this phone, matched to the card charge, and the raw text is discarded.</p>'+
+     '<label class="f">Paste receipt / order text</label>'+
+     '<textarea id="ordText" placeholder="Your Amazon.in order #404-…\nSony headphones ₹7,999\nOrder Total: ₹7,999">'+capVal("ordText")+'</textarea>'+
+     '<button class="btn primary block" id="ordGo" style="margin-top:10px">Read it & label the charge</button>'+
+     '<button class="btn block" id="ordFile" style="margin-top:8px">Import invoice PDF / Amazon or Swiggy CSV</button>'+
+     '<input type="file" id="ordFileInput" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" hidden>'+
+     '<p class="small" style="margin-top:8px">Sure match → labelled instantly. Close match → one-tap confirm in Inbox. No charge yet → the receipt waits and labels it when it lands. Then tap the spend → <b>Open order</b> jumps to that exact order.</p>'+
+     '<h3>Try a sample</h3><div class="chips">'+
+     RECEIPT_FIXTURES.slice(0,6).map(function(f,i){return '<button class="chip" data-sample-rcpt="'+i+'">'+esc(platformByKey(f.platform).name)+'</button>'}).join("")+'</div>'+
+     '<p class="small">Tapping one only fills the box — nothing is added until you tap “Read it”.</p>';
     document.getElementById("ordGo").onclick=function(){
-      var parsed=parseOrder(document.getElementById("ordText").value);
-      if(!parsed.items.length){toast("No priced items found in that text");return}
-      var dupeOrder=DB.orders.find(function(o){return o.status==="waiting"&&o.totalPaise===parsed.totalPaise&&o.items.length===parsed.items.length&&o.items.every(function(i,ix){return i.name===parsed.items[ix].name&&i.amountPaise===parsed.items[ix].amountPaise})});
-      if(dupeOrder){toast("That order is already saved and waiting for its charge");return}
-      this.disabled=true;UI.capDrafts.ordText="";
-      var match=DB.txns.find(function(t){return t.type==="spend"&&Math.abs(t.amountPaise-parsed.totalPaise)<=100&&txnStatus(t)!=="labelled"});
-      if(match){match.items=parsed.items;match.autoLabelled="Auto-split from your pasted Amazon order.";save();SHEET.dirty=false;closeSheet(true);render();toast("✓ Matched "+fmt(match.amountPaise)+" — split into "+parsed.items.length+" items")}
-      else{DB.orders.unshift({id:uid(),items:parsed.items,totalPaise:parsed.totalPaise,status:"waiting",date:new Date().toISOString()});save();SHEET.dirty=false;closeSheet(true);render();toast("Order saved — it will auto-label the "+fmt(parsed.totalPaise)+" charge when it lands")}
+      var text=document.getElementById("ordText").value;
+      if(!text.trim()){toast("Paste the receipt text first");return}
+      this.disabled=true;
+      var out=ingestReceiptText(text,"paste");
+      if(out.kind==="unreadable"){this.disabled=false;receiptOutcomeToast(out);return}
+      UI.capDrafts.ordText="";SHEET.dirty=false;closeSheet(true);
+      UI.tab=(out.kind==="confirm"||out.kind==="waiting")?"inbox":UI.tab;render();receiptOutcomeToast(out);
     };
+    document.getElementById("ordFile").onclick=function(){document.getElementById("ordFileInput").click()};
+    document.getElementById("ordFileInput").addEventListener("change",function(){
+      var file=this.files&&this.files[0];if(!file)return;
+      toast("Reading "+file.name+" on this phone…");
+      ingestReceiptFile(file).then(function(out){
+        if(out.kind==="pdf-unreadable"){toast("Couldn’t read text from that PDF — open the order and paste its text instead");return}
+        if(out.kind==="csv"){
+          SHEET.dirty=false;closeSheet(true);UI.tab=(out.counts.confirm||out.counts.waiting)?"inbox":UI.tab;render();
+          toast("CSV read: "+out.counts.auto+" labelled · "+out.counts.confirm+" to confirm · "+out.counts.waiting+" waiting · "+out.counts.dupe+" already in");
+          return;
+        }
+        if(out.kind==="unreadable"){receiptOutcomeToast(out);return}
+        SHEET.dirty=false;closeSheet(true);UI.tab=(out.kind==="confirm"||out.kind==="waiting")?"inbox":UI.tab;render();receiptOutcomeToast(out);
+      });
+    });
+    body.querySelectorAll("[data-sample-rcpt]").forEach(function(b){b.onclick=function(){
+      document.getElementById("ordText").value=RECEIPT_FIXTURES[+b.dataset.sampleRcpt].text;
+      toast("Sample filled in — tap “Read it” or clear it");
+    }});
   }
   if(UI.capTab==="statement"){
     body.innerHTML='<label class="f">Paste statement lines or CSV (date, merchant, amount)</label>'+
@@ -5640,6 +5727,695 @@ function reconcile(text,card){
   DB.txns.sort(function(a,b){return new Date(b.date)-new Date(a.date)});
   save();
   return {matched:matched,created:created,duplicates:duplicates,unparsed:unparsed,ignored:ignored};
+}
+
+/* ================= Magic labelling (Phase 2, .30) =================
+   One generic engine + a config registry per platform. Receipts arrive
+   by paste, file (PDF/CSV/text), #receipt= / #order= (email trigger,
+   share-sheet OCR shortcut) and #hint= (notification text). Everything
+   is parsed and matched on this phone; raw receipt text is discarded
+   after parsing (only a hash is kept for dedupe). No platform login,
+   no scraping, no server — Muse-connected labelling is Phase 3.
+   MAGIC-BEGIN (pure parser/matcher — fixture-tested) */
+var PLATFORMS=[
+ {key:"amazon",name:"Amazon",cat:"Shopping",desc:[/amazon|amzn/i],kw:[/amazon\.in|amazon order|auto-confirm@amazon|order #\d{3}-\d{7}-\d{7}/i],
+  idRe:/\b(\d{3}-\d{7}-\d{7})\b/,idLabel:"Order ID",idHint:"404-1234567-1234567",
+  orderUrl:"https://www.amazon.in/gp/your-account/order-details?orderID={id}",
+  ordersUrl:"https://www.amazon.in/gp/css/order-history"},
+ {key:"instamart",name:"Instamart",cat:"Groceries",desc:[/instamart/i],kw:[/instamart/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Instamart order page",
+  orderUrl:"https://www.swiggy.com/my-account/orders",ordersUrl:"https://www.swiggy.com/instamart"},
+ {key:"blinkit",name:"Blinkit",cat:"Groceries",desc:[/blinkit|grofers/i],kw:[/blinkit|grofers/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Blinkit order page",
+  orderUrl:"https://blinkit.com/account/orders",ordersUrl:"https://blinkit.com/account/orders"},
+ {key:"zepto",name:"Zepto",cat:"Groceries",desc:[/zepto/i],kw:[/zepto/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Zepto order page",
+  orderUrl:"https://www.zepto.com/account/orders",ordersUrl:"https://www.zepto.com/account/orders"},
+ {key:"swiggy",name:"Swiggy",cat:"Food & dining",desc:[/swiggy|bundl/i],kw:[/swiggy|bundl technologies/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Swiggy order page",
+  orderUrl:"https://www.swiggy.com/my-account/orders",ordersUrl:"https://www.swiggy.com/my-account/orders"},
+ {key:"zomato",name:"Zomato",cat:"Food & dining",desc:[/zomato|eternal/i],kw:[/zomato|eternal limited/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Zomato order page",
+  orderUrl:"https://www.zomato.com/orders",ordersUrl:"https://www.zomato.com/orders"},
+ {key:"uber",name:"Uber",cat:"Travel",desc:[/\buber\b/i],kw:[/uber trip|uber receipt|thanks for riding|riders\.uber/i],
+  idRe:/(?:trip\s*(?:id|no\.?|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([a-f0-9]{8}-[a-f0-9-]{27,36}|[A-Z0-9][A-Z0-9-]{7,35})/i,idLabel:"Trip ID",idHint:"from the Uber trip receipt",
+  orderUrl:"https://riders.uber.com/trips/{id}",ordersUrl:"https://riders.uber.com/trips"},
+ {key:"ola",name:"Ola",cat:"Travel",desc:[/\bola\b|olacabs/i],kw:[/ola cabs|olacabs|your ola ride/i],
+  idRe:/(?:booking|ride|trip|crn)\s*(?:id|no\.?|#)?[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Booking / CRN ID",idHint:"from the Ola ride receipt",
+  orderUrl:"https://www.olacabs.com/",ordersUrl:"https://www.olacabs.com/"},
+ {key:"rapido",name:"Rapido",cat:"Travel",desc:[/rapido/i],kw:[/rapido/i],
+  idRe:/(?:booking|ride|trip|order)\s*(?:id|no\.?|#)?[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Ride ID",idHint:"from the Rapido receipt",
+  orderUrl:"https://rapido.bike/",ordersUrl:"https://rapido.bike/"},
+ {key:"flipkart",name:"Flipkart",cat:"Shopping",desc:[/flipkart/i],kw:[/flipkart/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)((?:OD|FMPC|FMPP)[A-Z0-9]{8,24}|[A-Z0-9][A-Z0-9-]{7,24})/i,idLabel:"Order ID",idHint:"OD123456789012345678",
+  orderUrl:"https://www.flipkart.com/order_details?order_id={id}",ordersUrl:"https://www.flipkart.com/account/orders"},
+ {key:"myntra",name:"Myntra",cat:"Shopping",desc:[/myntra/i],kw:[/myntra/i],
+  idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Myntra order page",
+  orderUrl:"https://www.myntra.com/my/orders",ordersUrl:"https://www.myntra.com/my/orders"}
+];
+function platformByKey(k){for(var i=0;i<PLATFORMS.length;i++)if(PLATFORMS[i].key===k)return PLATFORMS[i];return null}
+function platformForMerchant(name){
+  if(!name)return null;
+  for(var i=0;i<PLATFORMS.length;i++)
+    for(var j=0;j<PLATFORMS[i].desc.length;j++)
+      if(PLATFORMS[i].desc[j].test(name))return PLATFORMS[i];
+  return null;
+}
+function detectPlatform(text){
+  var best=null,bestScore=0;
+  PLATFORMS.forEach(function(p){
+    var s=0;
+    p.kw.forEach(function(re){if(re.test(text))s+=3});
+    p.desc.forEach(function(re){if(re.test(text))s+=1});
+    if(s>bestScore){bestScore=s;best=p}
+  });
+  return bestScore?best:null;
+}
+function orderDeepLink(platformKey,orderId){
+  var p=platformByKey(platformKey);if(!p)return "";
+  if(orderId&&p.orderUrl.indexOf("{id}")>-1)
+    return p.orderUrl.replace("{id}",encodeURIComponent(orderId));
+  return p.ordersUrl;
+}
+function hasExactOrderLink(platformKey,orderId){
+  var p=platformByKey(platformKey);
+  return !!(p&&orderId&&p.orderUrl.indexOf("{id}")>-1);
+}
+function receiptHash(s){
+  var h=5381;for(var i=0;i<s.length;i++)h=((h<<5)+h+s.charCodeAt(i))|0;
+  return s.length+":"+h;
+}
+var RCPT_MONTHS={jan:0,feb:1,mar:2,apr:3,may:4,jun:5,jul:6,aug:7,sep:8,oct:9,nov:10,dec:11};
+function receiptDate(text){
+  var t=String(text||"");
+  function mk(y,mo,da){
+    var d=new Date(Date.UTC(y,mo,da,6,30,0));
+    var c=istParts(d.toISOString());
+    return (c.y===y&&c.m===mo&&c.d===da)?d.toISOString():"";
+  }
+  var m=t.match(/\b(\d{4})[-/](\d{1,2})[-/](\d{1,2})\b/);
+  if(m)return mk(+m[1],+m[2]-1,+m[3]);
+  m=t.match(/\b(\d{1,2})[- ]?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[- ,]+(\d{2,4})\b/i);
+  if(m)return mk(m[3].length===2?2000+ +m[3]:+m[3],RCPT_MONTHS[m[2].slice(0,3).toLowerCase()],+m[1]);
+  m=t.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\s+(\d{1,2})(?:st|nd|rd|th)?,?\s+(\d{4})\b/i);
+  if(m)return mk(+m[3],RCPT_MONTHS[m[1].slice(0,3).toLowerCase()],+m[2]);
+  m=t.match(/\b(\d{1,2})[-/](\d{1,2})[-/](\d{2,4})\b/);
+  if(m){var y=m[3].length===2?2000+ +m[3]:+m[3];var mo=+m[2]-1,da=+m[1];
+    if(mo>11&&da<=12){var tmp=mo;mo=da-1;da=tmp+1}
+    return mk(y,mo,da)}
+  return "";
+}
+var RCPT_SKIP=/^(total|grand total|sub ?total|order total|amount paid|paid|to pay|bill total|delivery|shipping|packaging|platform fee|convenience|tax|gst|cgst|sgst|discount|coupon|savings|you saved|mrp|item total|fare|base fare|toll|surge|tip|wallet|cashback|refund|invoice|gstin|fssai|address|delivered to|payment method|paid via|card|upi|order id|order no|trip id|date|time|thank|thanks|view|track|download|help|support|terms|privacy|copyright|unsubscribe)/i;
+function parseReceipt(rawText){
+  var text=String(rawText||"").slice(0,30000);
+  if(!text.trim())return null;
+  var flat=text.replace(/\r/g,"");
+  var platform=detectPlatform(flat);
+  var pkey=platform?platform.key:"";
+  /* Order / trip ID: platform pattern first, then generic. */
+  var orderId="";
+  if(platform){var im=flat.match(platform.idRe);if(im)orderId=im[1]}
+  if(!orderId){
+    var am=flat.match(/\b(\d{3}-\d{7}-\d{7})\b/);
+    if(am){orderId=am[1];if(!pkey)pkey="amazon"}
+  }
+  if(!orderId){
+    var gm=flat.match(/(?:order|trip|booking|ride)\s*(?:id|no\.?|number|#)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,30})/i);
+    if(gm&&!/^(total|details|summary|confirmed|placed|delivered)$/i.test(gm[1]))orderId=gm[1];
+  }
+  /* Total: labelled lines win; else the largest money figure. */
+  var totalPaise=null,feePaise=0;
+  var lines=flat.split(/\n/).map(function(l){return l.trim()}).filter(Boolean);
+  var moneyRe=/(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)/i;
+  var totalLabel=/(grand total|order total|total paid|amount paid|total amount|bill total|to pay|you paid|paid total|total fare|fare paid|charged|net payable|payable|^total\b)/i;
+  lines.forEach(function(line){
+    var mm=line.match(moneyRe);if(!mm)return;
+    var amt=parseAmt(mm[1]);if(!amt)return;
+    if(totalLabel.test(line)&&!/sub ?total|item total/i.test(line)){
+      if(totalPaise==null||amt>=totalPaise)totalPaise=amt;
+    }
+    if(/delivery|shipping|packaging|platform fee|convenience|tax|gst|toll|surge/i.test(line)&&!/free/i.test(line))feePaise+=amt;
+  });
+  if(totalPaise==null){
+    var all=flat.match(/(?:₹|Rs\.?|INR)\s*[\d,]+(?:\.\d{1,2})?/gi)||[];
+    all.forEach(function(s){
+      var amt=parseAmt(s.replace(/^(?:₹|Rs\.?|INR)\s*/i,""));
+      if(amt&&(totalPaise==null||amt>totalPaise))totalPaise=amt;
+    });
+  }
+  /* Merchant / restaurant / store label. */
+  var merchantLabel="";
+  var rmatch=flat.match(/(?:from|restaurant|store|seller|merchant|ordered from)[:\s]+([A-Za-z0-9&'’.\- ]{2,48})/i);
+  if(rmatch&&platform&&["swiggy","zomato","blinkit","zepto","instamart"].indexOf(pkey)>-1){
+    merchantLabel=rmatch[1].replace(/\s+(order|delivered|on|via).*$/i,"").trim();
+    if(platformForMerchant(merchantLabel))merchantLabel="";
+  }
+  /* Items: priced lines that are not totals/fees/boilerplate. */
+  var items=[];
+  lines.forEach(function(line){
+    if(line.length>140)return;
+    var m=line.match(/^(.+?)[\s:–—-]+(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)\s*$/i)
+        ||line.match(/^(.+?)\s+(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d{1,2})?)\s*$/i);
+    if(!m)return;
+    var name=m[1].replace(/^[-•*·\d.)\s]+/,"").replace(/\s+/g," ").trim();
+    var amt=parseAmt(m[2]);if(!name||!amt)return;
+    if(RCPT_SKIP.test(name))return;
+    if(totalLabel.test(name))return;
+    if(/delivery|shipping|packaging|platform fee|convenience fee|tax|gst|discount|coupon/i.test(name))return;
+    if(platform&&name.toLowerCase()===platform.name.toLowerCase())return;
+    var qty=1;
+    var qm=name.match(/^(\d{1,2})\s*[x×]\s+(.+)$/i)||name.match(/^(.+?)\s*[x×]\s*(\d{1,2})$/i);
+    if(qm){
+      if(/^\d+$/.test(qm[1])){qty=+qm[1];name=qm[2].trim()}
+      else{qty=+qm[2];name=qm[1].trim()}
+    }
+    if(name.length<2)return;
+    items.push({name:name.slice(0,120),amountPaise:amt,qty:qty||1,
+      category:guessCategory(platform?platform.name:"",name),tags:[],returnBy:"",warrantyTill:""});
+  });
+  /* Rides: route is the label. */
+  if(platform&&["uber","ola","rapido"].indexOf(pkey)>-1&&!items.length){
+    var route="";
+    var rm=flat.match(/([A-Za-z0-9 ,.\-]{3,60})\s*(?:→|->|➔)\s*([A-Za-z0-9 ,.\-]{3,60})/);
+    if(rm)route=rm[1].trim()+" → "+rm[2].trim();
+    else{
+      var pk=flat.match(/(?:pickup|from)[:\s]+([^\n]{3,60})/i);
+      var dp=flat.match(/(?:drop|destination|to)[:\s]+([^\n]{3,60})/i);
+      if(pk&&dp)route=pk[1].trim()+" → "+dp[1].trim();
+    }
+    if(route&&totalPaise)items.push({name:platform.name+" cab · "+route.slice(0,90),
+      amountPaise:totalPaise,qty:1,category:"Travel",tags:[],returnBy:"",warrantyTill:""});
+    else if(totalPaise)items.push({name:platform.name+" cab ride",amountPaise:totalPaise,
+      qty:1,category:"Travel",tags:[],returnBy:"",warrantyTill:""});
+  }
+  /* Redacted Amazon mail ("Ordered: 1 Essentials item") still labels. */
+  if(!items.length&&totalPaise){
+    var red=flat.match(/ordered[:\s]+([^\n.]{3,60})/i)||flat.match(/(\d+\s+[A-Za-z ]{3,40}item)/i);
+    var label=red?red[1].trim():(merchantLabel?merchantLabel+" order":
+      (platform?platform.name+" order":"Order"));
+    items.push({name:label.slice(0,120),amountPaise:totalPaise,qty:1,
+      category:platform?platform.cat:"Other",tags:[],returnBy:"",warrantyTill:""});
+  }
+  if(!totalPaise&&items.length)
+    totalPaise=items.reduce(function(a,i){return a+i.amountPaise},0);
+  if(!totalPaise)return null;
+  var last4="";
+  var lm=flat.match(/(?:card|ending|xx|x|\*+)\s*(?:ending\s*(?:in|with)?\s*)?(?:x+|\*+)?\s*(\d{4})\b/i);
+  if(lm)last4=lm[1];
+  return {platform:pkey,orderId:orderId||"",totalPaise:totalPaise,
+    date:receiptDate(flat),items:items,merchantLabel:merchantLabel,
+    cardLast4:last4,feePaise:feePaise,
+    isRefund:/\brefund(ed)?\b/i.test(flat)&&!/refund policy/i.test(flat),
+    hash:receiptHash(flat.replace(/\s+/g," ").trim().toLowerCase())};
+}
+/* Make item lines sum exactly to the card charge: remainder becomes
+   delivery/fees; over-sum shrinks the biggest line (or collapses). */
+function reconcileItems(items,totalPaise,platformKey){
+  var out=(items||[]).filter(function(i){return i&&i.name&&i.amountPaise>0})
+    .map(function(i){return {name:String(i.name).slice(0,120),amountPaise:i.amountPaise,
+      qty:i.qty||1,category:i.category||"Other",tags:(i.tags||[]).slice(),
+      returnBy:i.returnBy||"",warrantyTill:i.warrantyTill||""}});
+  if(!out.length){
+    var p=platformByKey(platformKey);
+    out=[{name:(p?p.name:"Order")+" order",amountPaise:totalPaise,qty:1,
+      category:p?p.cat:"Other",tags:[],returnBy:"",warrantyTill:""}];
+    return out;
+  }
+  var sum=out.reduce(function(a,i){return a+i.amountPaise},0);
+  if(sum<totalPaise){
+    out.push({name:"Delivery, fees & taxes",amountPaise:totalPaise-sum,qty:1,
+      category:out[0].category,tags:[],returnBy:"",warrantyTill:""});
+  }else if(sum>totalPaise){
+    var diff=sum-totalPaise;
+    var big=out.slice().sort(function(a,b){return b.amountPaise-a.amountPaise})[0];
+    if(big.amountPaise-diff>0)big.amountPaise-=diff;
+    else out=[{name:out.map(function(i){return i.name}).join(" · ").slice(0,140),
+      amountPaise:totalPaise,qty:1,category:out[0].category,tags:[],returnBy:"",warrantyTill:""}];
+  }
+  return out;
+}
+/* Matcher: amount + date + descriptor (+ order ID / card last-4).
+   >=80 auto-label, 50–79 one-tap confirm, below that it waits. */
+function scoreReceiptMatch(receipt,txn,cardLast4){
+  if(!receipt||!txn)return -999;
+  if(txn.type!=="spend"&&txn.type!=="emi"&&txn.type!=="fee")return -999;
+  if(receipt.orderId&&txn.orderId&&receipt.orderId!==txn.orderId)return -999;
+  var score=0;
+  if(receipt.orderId&&txn.orderId&&receipt.orderId===txn.orderId)score+=70;
+  var diff=Math.abs(receipt.totalPaise-txn.amountPaise);
+  if(diff===0)score+=50;
+  else if(diff<=100||diff<=txn.amountPaise*0.01)score+=35;
+  else if(diff<=txn.amountPaise*0.05)score+=15;
+  else if(score<70)return -999;
+  var rDate=receipt.date?new Date(receipt.date).getTime():Date.now();
+  var days=Math.abs(new Date(txn.date).getTime()-rDate)/86400000;
+  if(days<1)score+=20;else if(days<=1.5)score+=12;
+  else if(days<=3.5)score+=6;else if(days>10&&score<70)return -999;
+  if(receipt.platform){
+    var tp=platformForMerchant(txn.merchantClean)||platformByKey(txn.platform||"");
+    if(tp&&tp.key===receipt.platform)score+=25;
+    else if(tp)score-=30;
+  }
+  if(receipt.cardLast4&&cardLast4&&receipt.cardLast4===cardLast4)score+=15;
+  if(txnStatus(txn)==="labelled"&&!txn.autoLabelled)score-=40;
+  return score;
+}
+function bestReceiptMatch(receipt,txns,cardLast4Of,rejected){
+  var scored=[];
+  (txns||[]).forEach(function(t){
+    if(rejected&&rejected.indexOf(t.id)>-1)return;
+    var s=scoreReceiptMatch(receipt,t,cardLast4Of?cardLast4Of(t):"");
+    if(s>-900)scored.push({txn:t,score:s});
+  });
+  scored.sort(function(a,b){return b.score-a.score});
+  if(!scored.length)return null;
+  var top=scored[0];
+  top.ambiguous=scored.length>1&&scored[1].score>=top.score-10&&scored[1].score>=50;
+  return top;
+}
+/* CSV: Amazon "Your Orders" export, Swiggy statement, generic rows.
+   Groups multi-item Amazon orders by order ID. Returns receipt objects. */
+function splitCsvLine(line){
+  var out=[],cur="",q=false;
+  for(var i=0;i<line.length;i++){
+    var ch=line[i];
+    if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+    else if(ch==='"')q=true;
+    else if(ch===","){out.push(cur.trim());cur=""}
+    else cur+=ch;
+  }
+  out.push(cur.trim());return out;
+}
+function parseReceiptCSV(text){
+  var lines=String(text||"").split(/\r?\n/).filter(function(l){return l.trim()});
+  if(lines.length<2)return [];
+  var head=splitCsvLine(lines[0]).map(function(h){return h.toLowerCase()});
+  function col(names){
+    for(var i=0;i<head.length;i++)
+      for(var j=0;j<names.length;j++)
+        if(head[i].indexOf(names[j])>-1)return i;
+    return -1;
+  }
+  var cDate=col(["order date","date","placed"]);
+  var cId=col(["order id","order number","order no","trip id","booking"]);
+  var cItem=col(["product name","item name","item","product","title","dish","restaurant","merchant","description"]);
+  var cAmt=col(["total charged","grand total","order total","total amount","amount","total","price","fare"]);
+  var cPlat=col(["platform","merchant","restaurant","store"]);
+  if(cAmt<0||cItem<0)return [];
+  var groups={},order=[];
+  for(var r=1;r<lines.length&&r<2000;r++){
+    var cells=splitCsvLine(lines[r]);
+    var amt=parseAmt(String(cells[cAmt]||"").replace(/^(?:₹|Rs\.?|INR)\s*/i,""));
+    var name=(cells[cItem]||"").trim();
+    if(!amt||!name)continue;
+    var oid=cId>-1?(cells[cId]||"").trim():"";
+    var date=cDate>-1?receiptDate(cells[cDate]):"";
+    var platText=(cPlat>-1?cells[cPlat]:"")+" "+name;
+    var platform=detectPlatform(platText)||(/^\d{3}-\d{7}-\d{7}$/.test(oid)?platformByKey("amazon"):null);
+    var key=oid||("row"+r);
+    if(!groups[key]){
+      groups[key]={platform:platform?platform.key:"",orderId:oid,totalPaise:0,
+        date:date,items:[],merchantLabel:"",cardLast4:"",feePaise:0,isRefund:false,
+        hash:receiptHash(key+name+amt)};
+      order.push(groups[key]);
+    }
+    var g=groups[key];
+    /* Amazon exports repeat the order total per item row in some
+       variants and item price in others: if a later row repeats the
+       same amount for a different item under one order, treat amounts
+       as item prices and sum (the common Your Orders shape). */
+    g.items.push({name:name.slice(0,120),amountPaise:amt,qty:1,
+      category:guessCategory(platform?platform.name:"",name),tags:[],returnBy:"",warrantyTill:""});
+    g.totalPaise+=amt;
+    if(!g.date&&date)g.date=date;
+  }
+  return order.filter(function(g){return g.totalPaise>0});
+}
+/* Notification hint: thin text ("Delivered: Sony headphones") — a
+   prefill suggestion, never a label by itself. */
+function parseHint(text){
+  var t=String(text||"").slice(0,500).trim();
+  if(!t)return null;
+  var platform=detectPlatform(t);
+  var label=t;
+  for(var hi=0;hi<2;hi++)
+    label=label.replace(/^(amazon|swiggy|zomato|blinkit|zepto|instamart|uber|ola|rapido|flipkart|myntra)[:\s-]*/i,"")
+      .replace(/^(delivered|out for delivery|order delivered|your order|arriving|shipped)[:\s-]*/i,"").trim();
+  if(/^(your order|order|delivered|it'?s here)\.?$/i.test(label))label="";
+  return {platform:platform?platform.key:"",label:label.slice(0,120),raw:t};
+}
+/* MAGIC-END */
+
+/* ---------- receipt store + ingest ---------- */
+function receiptTitle(r){
+  var p=platformByKey(r.platform);
+  var names=(r.items||[]).map(function(i){return i.name})
+    .filter(function(n){return n!=="Delivery, fees & taxes"});
+  return names.slice(0,2).join(" + ")||((p?p.name:"Order")+" order");
+}
+function applyReceiptToTxn(receipt,txn,how){
+  var p=platformByKey(receipt.platform);
+  txn.items=reconcileItems(receipt.items,txn.amountPaise,receipt.platform);
+  if(receipt.platform)txn.platform=receipt.platform;
+  if(receipt.orderId)txn.orderId=receipt.orderId;
+  txn.hintLabel="";
+  txn.autoLabelled="Labelled from your "+(p?p.name:"")+" receipt"+(how==="confirm"?" (you confirmed the match)":"")+
+    (receipt.orderId?" · order "+receipt.orderId:"")+".";
+}
+function ingestReceiptObject(receipt,source){
+  if(!receipt||!receipt.totalPaise)return {kind:"unreadable"};
+  DB.receipts=DB.receipts||[];
+  var dupeTxn=receipt.orderId?DB.txns.find(function(t){return t.orderId&&t.orderId===receipt.orderId}):null;
+  if(dupeTxn)return {kind:"dupe",txn:dupeTxn};
+  if(DB.receipts.some(function(r){return r.hash===receipt.hash||
+      (receipt.orderId&&r.orderId===receipt.orderId)}))return {kind:"dupe"};
+  var match=bestReceiptMatch(receipt,DB.txns,function(t){
+    var c=cardById(t.cardId);return c?c.last4:""},[]);
+  var entry={id:uid(),platform:receipt.platform||"",orderId:receipt.orderId||"",
+    totalPaise:receipt.totalPaise,date:receipt.date||new Date().toISOString(),
+    items:receipt.items||[],merchantLabel:receipt.merchantLabel||"",
+    cardLast4:receipt.cardLast4||"",hash:receipt.hash||receiptHash(String(receipt.totalPaise)+Date.now()),
+    source:source||"paste",status:"waiting",candidateTxnId:"",score:0,rejected:[]};
+  if(match&&match.score>=80&&!match.ambiguous&&
+     !(txnStatus(match.txn)==="labelled"&&!match.txn.autoLabelled)){
+    applyReceiptToTxn(entry,match.txn,"auto");
+    save();
+    return {kind:"auto",txn:match.txn,receipt:entry};
+  }
+  if(match&&match.score>=50){
+    entry.status="confirm";entry.candidateTxnId=match.txn.id;entry.score=match.score;
+  }
+  DB.receipts.unshift(entry);
+  DB.receipts=DB.receipts.slice(0,100);
+  save();
+  return {kind:entry.status,receipt:entry,txn:match?match.txn:null};
+}
+function ingestReceiptText(text,source){
+  var receipt=parseReceipt(text);
+  if(!receipt)return {kind:"unreadable"};
+  return ingestReceiptObject(receipt,source);
+}
+function receiptOutcomeToast(out){
+  if(!out)return;
+  if(out.kind==="auto")toast("✓ "+fmt(out.txn.amountPaise)+" labelled — "+receiptTitle(out.receipt));
+  else if(out.kind==="confirm")toast("Receipt found — one tap to confirm the match in Inbox");
+  else if(out.kind==="waiting")toast("Receipt saved — it will label its "+fmt(out.receipt.totalPaise)+" charge when it lands");
+  else if(out.kind==="dupe")toast("That receipt is already in WhatFor");
+  else toast("Couldn’t read items/total in that receipt — paste the order text with prices");
+}
+/* A fresh card spend retries waiting receipts (email can beat SMS). */
+function retryReceiptsForTxn(txn){
+  if(!DB.receipts||!DB.receipts.length)return false;
+  for(var i=0;i<DB.receipts.length;i++){
+    var r=DB.receipts[i];
+    if(r.status!=="waiting"&&r.status!=="confirm")continue;
+    if(r.rejected&&r.rejected.indexOf(txn.id)>-1)continue;
+    var c=cardById(txn.cardId);
+    var s=scoreReceiptMatch(r,txn,c?c.last4:"");
+    if(s>=80&&!(txnStatus(txn)==="labelled"&&!txn.autoLabelled)){
+      applyReceiptToTxn(r,txn,"auto");
+      DB.receipts.splice(i,1);
+      return true;
+    }
+    if(s>=50&&r.status==="waiting"){
+      r.status="confirm";r.candidateTxnId=txn.id;r.score=s;
+    }
+  }
+  return false;
+}
+function ingestHint(text){
+  var hint=parseHint(text);
+  if(!hint)return {kind:"unreadable"};
+  DB.hints=DB.hints||[];
+  var target=null;
+  if(hint.platform){
+    target=DB.txns.filter(function(t){
+      var tp=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
+      return tp&&tp.key===hint.platform&&txnStatus(t)!=="labelled"&&
+        Date.now()-new Date(t.date).getTime()<72*3600000;
+    }).sort(function(a,b){return new Date(b.date)-new Date(a.date)})[0]||null;
+  }
+  if(target&&hint.label){
+    target.hintLabel=hint.label;
+    if(!target.platform)target.platform=hint.platform;
+    save();
+    return {kind:"hint-txn",txn:target,hint:hint};
+  }
+  DB.hints.unshift({id:uid(),platform:hint.platform,label:hint.label,
+    raw:hint.raw,date:new Date().toISOString()});
+  DB.hints=DB.hints.slice(0,20);
+  save();
+  return {kind:"hint-queued",hint:hint};
+}
+/* PDF text, on-device: inflate FlateDecode streams when the browser
+   can, then pull Tj/TJ strings. Font-encoded invoices may yield
+   nothing readable — caller falls back to paste, honestly. */
+function extractPdfText(buf){
+  var bytes=new Uint8Array(buf);
+  var latin="";
+  for(var i=0;i<bytes.length;i+=8192)
+    latin+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));
+  var streams=[];
+  var re=/stream\r?\n([\s\S]*?)\r?\nendstream/g,m;
+  while((m=re.exec(latin))!==null)streams.push(m[1]);
+  function stringsFrom(s){
+    var out=[];
+    var tj=/\((?:\\.|[^()\\])*\)\s*Tj/g,mm;
+    while((mm=tj.exec(s))!==null)out.push(mm[0]);
+    var tjArr=/\[((?:\\.|[^\]])*)\]\s*TJ/g;
+    while((mm=tjArr.exec(s))!==null)out.push(mm[1]);
+    return out.map(function(chunk){
+      var parts=[],pr=/\((?:\\.|[^()\\])*\)/g,pm;
+      while((pm=pr.exec(chunk))!==null)
+        parts.push(pm[0].slice(1,-1).replace(/\\([()\\])/g,"$1")
+          .replace(/\\n/g,"\n").replace(/\\r/g,""));
+      return parts.join("");
+    }).filter(Boolean).join("\n");
+  }
+  var plain=stringsFrom(latin);
+  if(plain.replace(/[^A-Za-z0-9₹]/g,"").length>40)return Promise.resolve(plain);
+  if(typeof DecompressionStream==="undefined"||!streams.length)
+    return Promise.resolve(plain);
+  var jobs=streams.slice(0,12).map(function(s){
+    try{
+      var arr=new Uint8Array(s.length);
+      for(var j=0;j<s.length;j++)arr[j]=s.charCodeAt(j)&255;
+      var ds=new DecompressionStream("deflate");
+      var stream=new Blob([arr]).stream().pipeThrough(ds);
+      return new Response(stream).arrayBuffer().then(function(ab){
+        var u=new Uint8Array(ab),str="";
+        for(var k=0;k<u.length;k+=8192)
+          str+=String.fromCharCode.apply(null,u.subarray(k,k+8192));
+        return stringsFrom(str);
+      }).catch(function(){return ""});
+    }catch(e){return Promise.resolve("")}
+  });
+  return Promise.all(jobs).then(function(parts){
+    var joined=parts.filter(Boolean).join("\n");
+    return joined.length>plain.length?joined:plain;
+  });
+}
+function ingestReceiptFile(file){
+  var name=(file.name||"").toLowerCase();
+  if(/\.pdf$/.test(name)||file.type==="application/pdf"){
+    return file.arrayBuffer().then(extractPdfText).then(function(text){
+      if(!text||text.replace(/[^A-Za-z0-9₹]/g,"").length<30)
+        return {kind:"pdf-unreadable"};
+      return ingestReceiptText(text,"pdf");
+    }).catch(function(){return {kind:"pdf-unreadable"}});
+  }
+  return file.text().then(function(text){
+    if(/\.csv$/.test(name)||/^[^,\n]+,[^,\n]+,/.test(text.trim())){
+      var rows=parseReceiptCSV(text);
+      if(rows.length){
+        var counts={auto:0,confirm:0,waiting:0,dupe:0};
+        rows.forEach(function(r){
+          var out=ingestReceiptObject(r,"csv");
+          if(counts[out.kind]!=null)counts[out.kind]++;
+        });
+        return {kind:"csv",counts:counts,total:rows.length};
+      }
+    }
+    return ingestReceiptText(text,"file");
+  }).catch(function(){return {kind:"unreadable"}});
+}
+
+/* ---------- magic UI: Inbox cards, Pop/detail order fields ---------- */
+function magicPendingCount(){
+  return (DB.receipts||[]).filter(function(r){return r.status==="confirm"}).length;
+}
+function magicInboxHtml(){
+  var receipts=DB.receipts||[],hints=DB.hints||[];
+  if(!receipts.length&&!hints.length)return "";
+  var h="";
+  var confirms=receipts.filter(function(r){return r.status==="confirm"});
+  var waiting=receipts.filter(function(r){return r.status==="waiting"});
+  if(confirms.length){
+    h+='<h2>Receipt matches — one tap</h2>';
+    confirms.forEach(function(r){
+      var t=txnById(r.candidateTxnId);
+      var p=platformByKey(r.platform);
+      h+='<section class="mission magiccard"><div class="k">'+esc(p?p.name:"Receipt")+
+        (r.orderId?" · order "+esc(r.orderId):"")+'</div>'+
+        '<div class="popamt" style="margin:8px 0 2px">'+fmt(r.totalPaise)+'</div>'+
+        '<p class="sub" style="color:#d8d3c4">'+esc(receiptTitle(r))+'</p>'+
+        (t?'<p class="small">Matches your '+fmt(t.amountPaise)+' '+esc(displayMerchant(t))+
+          ' spend · '+dstr(t.date)+' · '+esc(cardLabel(cardById(t.cardId)))+
+          (txnStatus(t)==="labelled"?" — already named “"+esc(headline(t))+"”, this would replace it":"")+'</p>'
+          :'<p class="small">The matching spend is gone.</p>')+
+        '<div class="grid2" style="margin-top:10px">'+
+        (t?'<button class="btn primary" data-magic-yes="'+esc(r.id)+'">Yes — label it</button>':"")+
+        '<button class="btn" data-magic-no="'+esc(r.id)+'">Not this spend</button></div>'+
+        '<button class="btn ghost block danger" data-magic-del="'+esc(r.id)+'">Delete receipt</button></section>';
+    });
+  }
+  if(waiting.length){
+    h+='<h2>Receipts waiting for their charge</h2>';
+    waiting.forEach(function(r){
+      var p=platformByKey(r.platform);
+      h+='<div class="card flat row between"><div class="grow"><b>'+esc(receiptTitle(r))+'</b>'+
+        '<div class="small">'+esc(p?p.name:"Receipt")+' · '+fmt(r.totalPaise)+
+        (r.orderId?" · order "+esc(r.orderId):"")+' · '+dstr(r.date)+
+        '<br>Will label the matching charge automatically when it lands.</div></div>'+
+        '<button class="btn sm ghost danger" data-magic-del="'+esc(r.id)+'">Delete</button></div>';
+    });
+  }
+  if(hints.length){
+    h+='<h2>Notification hints</h2>';
+    hints.forEach(function(hint){
+      var p=platformByKey(hint.platform);
+      h+='<div class="card flat row between"><div class="grow"><b>'+esc(hint.label||hint.raw)+'</b>'+
+        '<div class="small">'+esc(p?p.name:"Hint")+' · '+dstr(hint.date)+
+        ' — a hint from a notification, not a label yet.</div></div>'+
+        '<button class="btn sm ghost" data-hint-del="'+esc(hint.id)+'">Dismiss</button></div>';
+    });
+  }
+  return h;
+}
+function popOrderHtml(t,draft){
+  var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
+  if(!p)return "";
+  var oid=draft&&draft.orderId!=null?draft.orderId:(t.orderId||"");
+  var diff=draft&&typeof draft.diffAccount==="boolean"?draft.diffAccount:!!t.diffAccount;
+  return '<div class="card flat magiccard" style="margin-top:14px">'+
+   '<div class="row between"><b>'+esc(p.name)+' order</b>'+
+   '<a class="btn sm" href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+
+     (oid&&hasExactOrderLink(p.key,oid)?"this order":esc(p.name)+" orders")+' '+ICONS.external+'</a></div>'+
+   '<label class="f">'+esc(p.idLabel)+' <span class="small">(optional — saved once, exact jump forever)</span></label>'+
+   '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
+   '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Ordered on a different '+esc(p.name)+' account</label>'+
+   '<p class="small">Skip it and Save still works — add the ID anytime from the spend. '+
+   'No ID yet? Open '+esc(p.name)+' orders and spot '+fmt(t.amountPaise)+' · '+dstr(t.date)+'.</p></div>';
+}
+function detailOrderHtml(t){
+  var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
+  if(!p)return "";
+  var exact=hasExactOrderLink(p.key,t.orderId);
+  return '<div class="card flat magiccard" style="margin-top:14px">'+
+   '<div class="row between"><b>'+esc(p.name)+' order</b>'+
+   '<a class="btn sm primary" href="'+esc(orderDeepLink(p.key,t.orderId))+'" target="_blank" rel="noopener">'+
+     (exact?"Open this order ↗":"Open "+esc(p.name)+" orders ↗")+'</a></div>'+
+   (t.orderId
+     ?'<div class="kv"><span>'+esc(p.idLabel)+'</span><b>'+esc(t.orderId)+'</b></div>'+
+      (exact?"":'<p class="small">'+esc(p.name)+' doesn’t take an exact-order link from outside — your ID is saved here; open Orders and find it, or search the ID in the app.</p>')
+     :'<p class="small">No '+esc(p.idLabel.toLowerCase())+' saved yet — open '+esc(p.name)+
+      ' orders and spot <b>'+fmt(t.amountPaise)+' · '+dstr(t.date)+'</b>, then paste the ID here for an exact jump next time.</p>')+
+   '<label class="f">'+esc(p.idLabel)+'</label>'+
+   '<div class="grid2"><input type="text" id="detOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(t.orderId||"")+'" autocomplete="off" autocapitalize="characters">'+
+   '<button class="btn" id="detOrderSave">Save ID</button></div>'+
+   '<button class="btn ghost block" id="detDiffAcct" aria-pressed="'+(!!t.diffAccount)+'">'+
+     (t.diffAccount?"✓ Different "+esc(p.name)+" account — tap to clear":
+       "This was ordered on a different "+esc(p.name)+" account")+'</button>'+
+   (t.diffAccount?'<p class="small amber">Different account noted — if '+esc(p.name)+
+     ' opens signed into another account, the order won’t show there. The label here stays correct either way.</p>':"")+
+   '</div>';
+}
+function bindDetailOrder(t){
+  var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
+  if(!p)return;
+  var saveBtn=document.getElementById("detOrderSave");
+  if(saveBtn)saveBtn.onclick=function(){
+    var v=document.getElementById("detOrderId").value.trim().slice(0,60);
+    t.platform=p.key;t.orderId=v;
+    save();render();openTxnDetail(t.id);
+    toast(v?"Order ID saved — Open order now jumps "+(hasExactOrderLink(p.key,v)?"straight to it":"to "+p.name+" orders"):"Order ID cleared");
+  };
+  var diffBtn=document.getElementById("detDiffAcct");
+  if(diffBtn)diffBtn.onclick=function(){
+    t.platform=p.key;t.diffAccount=!t.diffAccount;
+    save();render();openTxnDetail(t.id);
+  };
+}
+var RECEIPT_BASE="https://whatfor-app.github.io/whatfor/#receipt=";
+var HINT_BASE="https://whatfor-app.github.io/whatfor/#hint=";
+function magicSetupHtml(){
+  return '<h3>Magic labelling — receipts name your spends</h3>'+
+   '<p class="small">Amazon / Swiggy / Blinkit / Uber spends label themselves from the receipt: items, total and order ID, matched to the card charge on this phone. Nothing is uploaded, no platform login, ever. Tap a labelled spend → <b>Open order</b> jumps to that order in the platform app.</p>'+
+   '<button class="btn primary block" id="magicPaste">Paste a receipt / import PDF or CSV</button>'+
+   '<details><summary>Zero-tap: receipt email labels it (Apple Mail trigger)</summary>'+
+   '<ol class="setup-list">'+
+   '<li>Add the mailbox your receipts land in to <b>Apple Mail</b> (Gmail works as a silent copy — keep reading in Gmail, turn Mail notifications off). Gmail-in-Mail can lag ~15 min; labelling doesn’t mind.</li>'+
+   '<li>Shortcuts → new shortcut → <b>Edit → Automation → Email</b> (iOS 27; older: Automation tab → Email). Subject contains <b>order</b> — duplicate later for <b>receipt</b> / <b>invoice</b>.</li>'+
+   '<li>Actions: <b>URL Encode</b> the Email variable’s <b>Subject + Content</b> → <b>Text</b> = <b>'+RECEIPT_BASE+'</b> + URL Encoded Text → <b>Open Text</b>.</li>'+
+   '<li><b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b>. WhatFor reads it on-device and discards the raw mail.</li></ol>'+
+   '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button>'+
+   '<p class="small">One-tap install package: coming — the copy-steps above build it in two minutes today.</p></details>'+
+   '<details><summary>Any app, any account: screenshot → share → labelled</summary>'+
+   '<ol class="setup-list">'+
+   '<li>Shortcuts → new shortcut → <b>Receive Images from Share Sheet</b>.</li>'+
+   '<li><b>Extract Text from Image</b> (Apple Vision reads the order page) → <b>URL Encode</b> the text → <b>Text</b> = <b>'+RECEIPT_BASE+'</b> + URL Encoded Text → <b>Open Text</b>.</li>'+
+   '<li>Name it <b>Label with WhatFor</b>. Then: screenshot any order (even on someone else’s account) → Share → Label with WhatFor.</li></ol>'+
+   '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button></details>'+
+   '<details><summary>Notification hints (thin, optional)</summary>'+
+   '<p class="small">A notification trigger can only read the notification text itself — “Delivered: Sony headphones” prefills the Pop, it can’t read the order. Build it like the email trigger with <b>Notification</b> instead of Email, Text = <b>'+HINT_BASE+'</b> + URL Encoded Text.</p>'+
+   '<button class="btn block" data-copy="'+esc(HINT_BASE)+'" data-copylabel="Hint address copied">Copy hint address '+ICONS.copy+'</button></details>'+
+   '<p class="small">Platforms: '+PLATFORMS.map(function(p){return p.name}).join(" · ")+
+   '. Muse-connected labelling (an agent checking your accounts for you) is a Phase 3 idea — this engine never needs it.</p>';
+}
+
+/* ---------- synthetic fixtures, all platforms (.30) ---------- */
+var RECEIPT_FIXTURES=[
+ {text:"Your Amazon.in order #404-1234567-1234567 of 2 items\nSony WH-1000XM5 Headphones ₹7,999\nPhone case ₹499\nOrder Total: ₹8,498\nOrdered on 20 Dec 2026",
+  platform:"amazon",orderId:"404-1234567-1234567",totalPaise:849800,items:2},
+ {text:"Blinkit order delivered\nOrder ID: BLK987654\nAmul Milk 1L x2 ₹132\nBrown Bread ₹45\nDelivery charge ₹25\nGrand Total ₹202\n21 Dec 2026",
+  platform:"blinkit",orderId:"BLK987654",totalPaise:20200,items:2},
+ {text:"Zepto order\nOrder ID: ZEP123456\nEggs 12 pack ₹84\nCurd cup ₹35\nTotal paid ₹119\n20/12/2026",
+  platform:"zepto",orderId:"ZEP123456",totalPaise:11900,items:2},
+ {text:"Your Swiggy Instamart order was successfully delivered\nOrder ID: IM7654321\nRice 5kg ₹399\nAtta 10kg ₹449\nBill total ₹848",
+  platform:"instamart",orderId:"IM7654321",totalPaise:84800,items:2},
+ {text:"Swiggy order delivered\nFrom: Meghana Foods\nOrder ID: SWG555444\nChicken Biryani ₹349\nRaita ₹49\nDelivery fee ₹30\nGrand Total ₹428\n20 Dec 2026",
+  platform:"swiggy",orderId:"SWG555444",totalPaise:42800,items:2},
+ {text:"Zomato order summary\nRestaurant: Truffles\nOrder ID: ZOM998877\nPeri Peri Burger ₹299\nFries ₹129\nTotal paid ₹428",
+  platform:"zomato",orderId:"ZOM998877",totalPaise:42800,items:2},
+ {text:"Thanks for riding with Uber\nTrip ID: 123e4567-e89b-12d3-a456-426614174000\nMG Road → Koramangala\nTotal fare ₹342.50\n20 Dec 2026",
+  platform:"uber",orderId:"123e4567-e89b-12d3-a456-426614174000",totalPaise:34250,items:1},
+ {text:"Your Ola ride receipt\nCRN 9876543210\nIndiranagar → Whitefield\nAmount paid ₹518",
+  platform:"ola",orderId:"9876543210",totalPaise:51800,items:1},
+ {text:"Rapido ride completed\nBooking ID: RAP445566\nHSR Layout → Silk Board\nTotal paid ₹96",
+  platform:"rapido",orderId:"RAP445566",totalPaise:9600,items:1},
+ {text:"Flipkart order confirmed\nOrder ID: OD123456789012345678\nRunning Shoes ₹2,499\nOrder total ₹2,499\n19 Dec 2026",
+  platform:"flipkart",orderId:"OD123456789012345678",totalPaise:249900,items:1},
+ {text:"Myntra order placed\nOrder ID: MYN112233\nCotton Kurta ₹1,299\nTotal amount ₹1,299",
+  platform:"myntra",orderId:"MYN112233",totalPaise:129900,items:1}
+];
+function runMagicFixtures(){
+  RECEIPT_FIXTURES.forEach(function(f,i){
+    var r=parseReceipt(f.text);
+    var ok=r&&r.platform===f.platform&&r.orderId===f.orderId&&
+      r.totalPaise===f.totalPaise&&r.items.length===f.items;
+    if(!ok&&window.console)console.warn("WhatFor receipt fixture "+i+" failed:",r);
+    if(r){
+      var sum=reconcileItems(r.items,r.totalPaise,r.platform)
+        .reduce(function(a,x){return a+x.amountPaise},0);
+      if(sum!==r.totalPaise&&window.console)
+        console.warn("WhatFor receipt fixture "+i+" does not reconcile:",sum,r.totalPaise);
+    }
+  });
+  var csv=parseReceiptCSV("Order Date,Order ID,Product Name,Total Charged\n2026-12-20,404-1234567-1234567,Headphones,7999\n2026-12-20,404-1234567-1234567,Case,499");
+  if(!(csv.length===1&&csv[0].totalPaise===849800&&csv[0].items.length===2)&&window.console)
+    console.warn("WhatFor CSV fixture failed:",csv);
+  if(orderDeepLink("amazon","404-1234567-1234567").indexOf("orderID=404-")<0&&window.console)
+    console.warn("WhatFor deep-link fixture failed");
 }
 
 function download(name,content,type){
@@ -5801,6 +6577,7 @@ function openSettings(){
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
     ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut '+ICONS.external+'</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
     :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
+  h+=magicSetupHtml();
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
      '<div class="s">On by default — Save pins where you are. Pins stay on this phone; maps load tiles around a pin.</div></div>'+
@@ -5843,7 +6620,7 @@ function openSettings(){
   };
   document.querySelectorAll("#sheet [data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.getElementById("checkSmsPop").onclick=function(){
-    if(handleSMSParam("manual-check"))return; /* captured: pop / inbox replaces this sheet */
+    if(handleIngress("manual-check"))return; /* captured: pop / inbox replaces this sheet */
     var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
     toast("No SMS details in the address right now — the trigger’s Text must be https://whatfor-app.github.io/whatfor/#sms= + URL Encoded Text");
   };
@@ -6141,6 +6918,34 @@ document.addEventListener("click",function(e){
   if(later&&document.getElementById("sheet").contains(later)){e.preventDefault();sendToInbox(later.dataset.later);return}
   var del=e.target.closest?e.target.closest("[data-deltxn]"):null;
   if(del&&document.getElementById("sheet").contains(del)){e.preventDefault();armDeleteTxn(del,del.dataset.deltxn);return}
+  var my=e.target.closest?e.target.closest("[data-magic-yes]"):null;
+  if(my){e.preventDefault();
+    var r1=(DB.receipts||[]).find(function(r){return r.id===my.dataset.magicYes});
+    var t1=r1?txnById(r1.candidateTxnId):null;
+    if(r1&&t1){applyReceiptToTxn(r1,t1,"confirm");
+      DB.receipts=DB.receipts.filter(function(r){return r.id!==r1.id});
+      save();render();toast("✓ "+fmt(t1.amountPaise)+" labelled — "+receiptTitle(r1));}
+    return}
+  var mn=e.target.closest?e.target.closest("[data-magic-no]"):null;
+  if(mn){e.preventDefault();
+    var r2=(DB.receipts||[]).find(function(r){return r.id===mn.dataset.magicNo});
+    if(r2){r2.rejected=(r2.rejected||[]).concat(r2.candidateTxnId?[r2.candidateTxnId]:[]);
+      var m2=bestReceiptMatch(r2,DB.txns,function(t){var c=cardById(t.cardId);return c?c.last4:""},r2.rejected);
+      if(m2&&m2.score>=50){r2.status="confirm";r2.candidateTxnId=m2.txn.id;r2.score=m2.score}
+      else{r2.status="waiting";r2.candidateTxnId="";r2.score=0}
+      save();render();toast("Okay — receipt kept, that spend untouched");}
+    return}
+  var md=e.target.closest?e.target.closest("[data-magic-del]"):null;
+  if(md){e.preventDefault();
+    if(armConfirm(md,"Tap again to delete receipt")){
+      DB.receipts=(DB.receipts||[]).filter(function(r){return r.id!==md.dataset.magicDel});
+      save();render();toast("Receipt deleted");}
+    return}
+  var hd=e.target.closest?e.target.closest("[data-hint-del]"):null;
+  if(hd){e.preventDefault();
+    DB.hints=(DB.hints||[]).filter(function(h){return h.id!==hd.dataset.hintDel});
+    save();render();return}
+  if(e.target.closest&&e.target.closest("#magicPaste")){e.preventDefault();openCapture("order");return}
 });
 /* ---------- test pop: simulate a #sms= arrival without faking automation success ---------- */
 function testPop(){
@@ -6236,6 +7041,48 @@ function forceReloadForSMS(sms){
   setTimeout(function(){location.reload()},60);
   return true;
 }
+var LAST_MAGIC_HASH="";
+function peekMagicParam(){
+  var hp=new URLSearchParams(location.hash.replace(/^#\/?/,""));
+  var pairs=[["#receipt",hp.get("receipt")],["#order",hp.get("order")],["#hint",hp.get("hint")]];
+  for(var i=0;i<pairs.length;i++)if(pairs[i][1])return {source:pairs[i][0],text:pairs[i][1].slice(0,30000)};
+  return null;
+}
+function handleMagicParam(trigger){
+  var found=peekMagicParam();
+  if(!found)return false;
+  if(found.text===LAST_MAGIC_HASH)return true;
+  LAST_MAGIC_HASH=found.text;
+  setTimeout(function(){if(LAST_MAGIC_HASH===found.text)LAST_MAGIC_HASH=""},15000);
+  try{history.replaceState(null,"",appRootPath())}catch(e){}
+  saveCaptureDebug({lastCaptureSource:found.source+" via "+trigger,
+    lastCaptureAt:new Date().toISOString(),
+    lastCaptureResult:found.source==="#hint"?"hint":"receipt"});
+  try{
+    if(found.source==="#hint"){
+      var hout=ingestHint(found.text);
+      UI.tab="inbox";render();
+      var hmsg=hout.kind==="hint-txn"
+        ?"Hint saved on your "+displayMerchant(hout.txn)+" spend — open it to name it"
+        :"Notification hint saved in Inbox";
+      if(LOCK.locked)queueLockedOutcome({kind:"inbox",msg:hmsg});else toast(hmsg);
+      return true;
+    }
+    var out=ingestReceiptText(found.text,found.source==="#order"?"share":"email");
+    UI.tab=out.kind==="confirm"||out.kind==="waiting"?"inbox":"today";
+    render();
+    if(LOCK.locked)queueLockedOutcome({kind:"inbox",msg:"Receipt captured — open Inbox to see the match"});
+    else receiptOutcomeToast(out);
+    return true;
+  }catch(e){
+    if(window.console)console.warn("WhatFor magic ingress failed",e);
+    return true;
+  }
+}
+function handleIngress(trigger){
+  if(handleMagicParam(trigger))return true;
+  return handleSMSParam(trigger);
+}
 function handleSMSParam(trigger){
   trigger=trigger||"check";
   var found=peekSMSParam();
@@ -6312,24 +7159,24 @@ function handleSMSParam(trigger){
    re-checks the address on every return to the front, plus two delayed
    re-checks after load/foreground in case iOS delivers the address a
    beat late, plus a quiet poll while visible. No manual refresh, ever. */
-window.addEventListener("hashchange",function(){handleSMSParam("hashchange")});
+window.addEventListener("hashchange",function(){handleIngress("hashchange")});
 /* Lock check runs before capture on every return to the front, so an
    SMS pop after >1 minute away captures behind the lock and its pop
    waits for unlock instead of flashing amounts. */
-window.addEventListener("focus",function(){onAppVisible();handleSMSParam("focus")});
+window.addEventListener("focus",function(){onAppVisible();handleIngress("focus")});
 document.addEventListener("visibilitychange",function(){
   if(document.visibilityState==="hidden"){onAppHidden();return}
   if(document.visibilityState==="visible"){
     onAppVisible();
-    handleSMSParam("visibility");
-    setTimeout(function(){if(peekSMSParam())handleSMSParam("visibility-delayed")},700);
+    handleIngress("visibility");
+    setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("visibility-delayed")},700);
   }
 });
 window.addEventListener("pagehide",function(){onAppHidden()});
-window.addEventListener("pageshow",function(){onAppVisible();handleSMSParam("pageshow")});
-document.addEventListener("resume",function(){onAppVisible();handleSMSParam("resume")});
+window.addEventListener("pageshow",function(){onAppVisible();handleIngress("pageshow")});
+document.addEventListener("resume",function(){onAppVisible();handleIngress("resume")});
 setInterval(function(){
-  if(document.visibilityState==="visible"&&peekSMSParam())handleSMSParam("poll");
+  if(document.visibilityState==="visible"&&(peekSMSParam()||peekMagicParam()))handleIngress("poll");
 },2000);
 /* Multi-tab: another tab (the SMS pop) saved — reload instead of letting
    this tab's next save wipe its labels (last-writer-wins data loss). */
@@ -6371,13 +7218,14 @@ window.addEventListener("storage",function(e){
 });
 repairNumericMerchants();
 runParserFixtures();
+runMagicFixtures();
 /* Cold open locks before anything renders or captures: an SMS pop that
    cold-starts WhatFor captures behind the lock, pop after unlock. */
 if(lockEnabled()&&document.documentElement.dataset.hatchView!=="widget")engageLock("cold");
 render();
-handleSMSParam("load");
-setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},700);
-setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},2500);
+handleIngress("load");
+setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},700);
+setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},2500);
 /* Fresh-build delivery: ask the service worker to check for a new version
    on every load, and offer a reload when one takes over — a stale cached
    build must never silently keep running. Registration only on the live
