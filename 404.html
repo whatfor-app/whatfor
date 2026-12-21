@@ -656,6 +656,34 @@ body.kbopen .sheetbody{padding-bottom:18px}
 .orderline .osub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 details.ordermore{margin:4px 0 0}
 details.ordermore summary{min-height:44px;font-size:14.5px}
+
+/* ===== .33: toast = slim pill =====
+   Was a centred block: message wrapped to two lines and Undo was a
+   fat gold slab, ~110px tall floating over content. Now one slim
+   pill above the tab bar AND the FAB (FAB top = tabh + 70, pill
+   sits 12px clear of it), one line of text with ellipsis, Undo as
+   a gold text button, dark blur, slide-up in / slide-down out.
+   Long messages (storage-full, location permission…) ellipsize;
+   tapping the pill expands it to the full text and pauses the
+   auto-dismiss, tapping again collapses. Toasts queue instead of
+   clobbering each other, so an Undo is never overwritten. */
+.toast{left:16px;right:16px;margin:0 auto;max-width:528px;transform:translateY(14px);
+  display:flex;align-items:center;gap:2px;min-height:48px;padding:2px 8px 2px 16px;
+  background:rgba(30,30,44,.88);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);
+  border:1px solid rgba(255,255,255,.12);border-radius:999px;font-size:14px;font-weight:600;letter-spacing:-.1px;
+  text-align:left;box-shadow:0 10px 30px rgba(0,0,0,.5);
+  bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 82px);
+  opacity:0;visibility:hidden;transition:transform .24s cubic-bezier(.2,.9,.3,1),opacity .2s ease,visibility 0s linear .24s}
+.toast.show{display:flex;transform:none;opacity:1;visibility:visible;pointer-events:auto;
+  transition:transform .24s cubic-bezier(.2,.9,.3,1),opacity .2s ease}
+.toast .toastmsg{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.35}
+.toast button{flex:0 0 auto;margin:0;background:none;color:var(--gold);border:none;border-radius:999px;
+  min-height:44px;padding:4px 12px;font-size:14px;font-weight:750;letter-spacing:-.1px}
+.toast button:active{opacity:.6}
+.toast.expanded{border-radius:22px;padding-top:10px;padding-bottom:10px;align-items:flex-start}
+.toast.expanded .toastmsg{white-space:normal;overflow:visible;padding-top:2px}
+.toast.expanded button{margin-top:-8px}
+@media(prefers-reduced-motion:reduce){.toast,.toast.show{transition:none;transform:none}}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -673,7 +701,7 @@ details.ordermore summary{min-height:44px;font-size:14.5px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.32"; /* .32: sticky sheet footers removed (actions at end of scroll), order card collapsed to one line + manual ID only in Edit bottom, "Use my current location" with replace-confirm, empty place name reverse-geocoded from the map. .30 magic labelling stays. */
+var BUILD = "2026-12-21.33"; /* .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1432,20 +1460,66 @@ function unlabelled(){
   if(!d.unlab)d.unlab=searchIndex().unlabelled;
   return d.unlab;
 }
+/* .33 toast queue: one slim pill at a time. A new toast never
+   clobbers a showing Undo — it queues behind it (cap 3, oldest
+   plain dropped first). An action toast (Undo / Reload) preempts
+   a plain one, since it is time-sensitive. Tapping a pill whose
+   text ellipsized expands it to the full message and pauses
+   auto-dismiss; tapping again collapses and resumes. */
+var TOAST_Q=[],TOAST_CUR=null;
 function toast(msg,actionLabel,actionFn){
   /* Nothing with an amount may surface on the lock screen: queue it
      and show it only after unlock. */
   if(LOCK&&LOCK.locked){LOCK.pendingToast={msg:msg,actionLabel:actionLabel,actionFn:actionFn};return}
+  var item={msg:String(msg),actionLabel:actionLabel||"",actionFn:actionFn||null};
+  if(TOAST_CUR&&!TOAST_CUR.actionLabel&&item.actionLabel){
+    clearTimeout(toast._t);TOAST_CUR=null;showToast(item);return;
+  }
+  if(TOAST_CUR){
+    if(TOAST_Q.length>=3){
+      var drop=TOAST_Q.findIndex(function(q){return !q.actionLabel});
+      if(drop>-1)TOAST_Q.splice(drop,1);
+      else if(!item.actionLabel)return;
+      else TOAST_Q.shift();
+    }
+    TOAST_Q.push(item);return;
+  }
+  showToast(item);
+}
+function showToast(item){
+  TOAST_CUR=item;
   var el=document.getElementById("toast");
-  el.innerHTML="";
-  var span=document.createElement("span");span.textContent=msg;el.appendChild(span);
-  if(actionLabel&&actionFn){
-    var b=document.createElement("button");b.type="button";b.textContent=actionLabel;
-    b.onclick=function(){el.classList.remove("show");actionFn()};
+  el.innerHTML="";el.classList.remove("expanded");
+  var span=document.createElement("span");span.className="toastmsg";
+  span.textContent=item.msg;span.title=item.msg;el.appendChild(span);
+  if(item.actionLabel&&item.actionFn){
+    var b=document.createElement("button");b.type="button";b.textContent=item.actionLabel;
+    b.onclick=function(ev){ev.stopPropagation();dismissToast();item.actionFn()};
     el.appendChild(b);
   }
-  el.classList.add("show");clearTimeout(toast._t);
-  toast._t=setTimeout(function(){el.classList.remove("show")},actionLabel?6500:3400);
+  el.onclick=function(){
+    if(el.classList.contains("expanded")){
+      el.classList.remove("expanded");armToastTimer(2600);
+    }else if(span.scrollWidth>span.clientWidth+1){
+      el.classList.add("expanded");clearTimeout(toast._t);
+    }
+  };
+  /* Force reflow so a queued pill still slides up after the last. */
+  void el.offsetWidth;
+  el.classList.add("show");
+  armToastTimer(item.actionLabel?6500:Math.min(3400+Math.max(0,item.msg.length-44)*45,6500));
+}
+function armToastTimer(ms){
+  clearTimeout(toast._t);
+  toast._t=setTimeout(dismissToast,ms);
+}
+function dismissToast(){
+  clearTimeout(toast._t);
+  var el=document.getElementById("toast");
+  el.classList.remove("show");el.classList.remove("expanded");el.onclick=null;
+  TOAST_CUR=null;
+  var next=TOAST_Q.shift();
+  if(next)setTimeout(function(){if(!TOAST_CUR)showToast(next);else TOAST_Q.unshift(next)},240);
 }
 var LAST_DELETE_AT=0;
 function deleteTxnWithUndo(id){
