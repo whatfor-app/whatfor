@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.42">
+<meta name="whatfor-build" content="2026-12-21.43">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -856,8 +856,9 @@ body.kbopen .popamt{font-size:30px!important}
    Card filter chips, 12-month horizontal bars with a dashed average
    line running through every track, Top 5 categories expanding to
    their top merchants and spends. Donut + trend line stay below. */
-.analyser-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
-.analyser-chips .chip{min-height:40px;font-size:13px;padding:5px 13px;color:var(--muted)}
+.analyser-chips{display:flex;flex-wrap:nowrap;gap:7px;margin:2px -18px 10px;padding:0 18px 2px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.analyser-chips::-webkit-scrollbar{display:none}
+.analyser-chips .chip{flex:0 0 auto;min-height:34px;font-size:12.5px;padding:4px 11px;color:var(--muted);white-space:nowrap}
 .analyser-chips .chip.on{color:#241a05}
 .ab-axis,.ab-row{display:grid;grid-template-columns:60px 1fr 60px;gap:10px;align-items:center}
 .ab-axis{margin:2px 0 4px}
@@ -871,7 +872,8 @@ body.kbopen .popamt{font-size:30px!important}
 .ab-avg{position:absolute;top:-8px;bottom:-8px;border-left:2px dashed rgba(244,241,234,.5);pointer-events:none}
 .ab-amt{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
 .ab-row.cur .ab-amt{color:var(--text);font-weight:720}
-.ab-cap{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.ab-cap{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.ab-more{display:block;margin:4px 0 0;padding:8px 2px;min-height:40px;background:none;border:none;color:var(--gold);font-weight:680;font-size:13.5px;text-align:left}
 .ab-cap b{color:var(--text);font-variant-numeric:tabular-nums}
 .cat5row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;
   border-bottom:1px solid #222233;padding:11px 2px;min-height:56px;text-align:left;color:var(--text)}
@@ -906,7 +908,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.42"; /* .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.43"; /* .43: Insights compact — analyser shows only months with spends (max 6, Show 12 months reveals the full year), card filter is one small-chip scroll row, average is over active months and labelled so, helper sentence gone; Places moves up directly after the analyser/Top 5, before the donut and trend line. .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1628,7 +1630,7 @@ function queueAttention(rawText,source){
 }
 
 /* ---------- UI state ---------- */
-var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},openSections:{},sectionLimits:{},sectionListLimits:{},pinLimit:20,walletCard:"",cardsView:"wallet",walletAnim:"",analyserCard:"",analyserOpenCat:"",
+var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},openSections:{},sectionLimits:{},sectionListLimits:{},pinLimit:20,walletCard:"",cardsView:"wallet",walletAnim:"",analyserCard:"",analyserOpenCat:"",analyserShow12:false,
  calMonth:"",calDay:"",calCard:"",lineRange:30,lineMode:"daily",lineSel:"",placeSel:""};
 /* Drafts survive a Safari tab eviction/reload: typing the user was
    told is "kept" must actually be kept. On-device only, wiped with
@@ -4474,8 +4476,16 @@ function buildInsights(){
   }
   var aMax=Math.max.apply(null,months12.map(function(x){return Math.max(0,x.net)}).concat([1]));
   var aTotal=months12.reduce(function(a,x){return a+x.net},0);
-  var aAvg=aTotal/12;
-  var aAvgPct=aAvg>0?Math.min(100,aAvg/aMax*100):0;
+  /* .43 compact: empty months don't earn screen space. Default view
+     is months that actually had spends, newest first, max 6;
+     "Show 12 months" reveals the whole year. The average is over
+     active months only — dividing by 12 when 11 are empty would
+     lie about a typical month. */
+  var activeMonths=months12.filter(function(x){return x.net!==0});
+  var aAvg=activeMonths.length?activeMonths.reduce(function(a,x){return a+x.net},0)/activeMonths.length:0;
+  var shownMonths=UI.analyserShow12?months12:activeMonths.slice(0,6);
+  var hiddenActive=Math.max(0,activeMonths.length-6);
+  var aAvgPct=aAvg>0?Math.min(99,aAvg/aMax*100):0;
   var monthKeys12={};months12.forEach(function(x){monthKeys12[x.key]=1});
   var scope12=scopeTxns.filter(function(t){return monthKeys12[monthKey(t.date)]});
   var cats12=catMap(scope12);
@@ -4484,7 +4494,7 @@ function buildInsights(){
   var posTotal12=pos12.reduce(function(a,e){return a+e[1]},0);
   h+='<section class="chartcard"><div class="charthead"><span class="t">Spend analyser</span>'+
      '<span class="v">'+fmt(aTotal)+'</span></div>'+
-     '<div class="chartsub">Last 12 months'+(scopeCard?" · "+esc(cardLabel(scopeCard)):" · all cards")+'</div>';
+     '<div class="chartsub">'+(UI.analyserShow12?"Last 12 months":"Months with spends")+(scopeCard?" · "+esc(cardLabel(scopeCard)):" · all cards")+'</div>';
   if(DB.cards.length>1){
     h+='<div class="analyser-chips" role="group" aria-label="Filter analyser by card">'+
       '<button type="button" class="chip'+(!scopeCard?" on":"")+'" data-analyser-card="" aria-pressed="'+(!scopeCard)+'">All cards</button>'+
@@ -4495,7 +4505,8 @@ function buildInsights(){
       }).join("")+'</div>';
   }
   h+='<div class="ab-axis" aria-hidden="true"><span></span><span class="mid"><span>₹0</span><span>'+fmtShort(aMax)+'</span></span><span></span></div>';
-  h+=months12.map(function(x){
+  if(!shownMonths.length)h+='<p class="small">No spends on this card in the last 12 months.</p>';
+  h+=shownMonths.map(function(x){
     var w=x.net>0?Math.max(1.5,x.net/aMax*100):0;
     return '<button type="button" class="ab-row'+(x.cur?" cur":"")+'" data-analyser-month="'+x.key+
       '" aria-label="'+esc(x.full+": "+fmt(x.net)+" net. See spends.")+'">'+
@@ -4504,8 +4515,12 @@ function buildInsights(){
       (aAvgPct?'<span class="ab-avg" style="left:'+aAvgPct.toFixed(1)+'%"></span>':"")+'</span>'+
       '<span class="ab-amt">'+fmtShort(x.net)+'</span></button>';
   }).join("");
-  h+='<p class="ab-cap">Average <b>'+fmt(Math.round(aAvg/100)*100)+'</b> a month — dashed line. Tap a month to see its spends.</p>';
-  h+='<h3 style="margin:18px 0 2px">Top 5 categories</h3>';
+  if(activeMonths.length&&(months12.length>shownMonths.length||UI.analyserShow12))
+    h+='<button type="button" class="ab-more" data-analyser-toggle12 aria-expanded="'+!!UI.analyserShow12+'">'+
+      (UI.analyserShow12?"Show fewer months":"Show 12 months"+(hiddenActive?" · "+hiddenActive+" more with spends":""))+'</button>';
+  if(activeMonths.length)
+    h+='<p class="ab-cap">Average <b>'+fmt(Math.round(aAvg/100)*100)+'</b> over '+activeMonths.length+' active month'+(activeMonths.length>1?"s":"")+' — dashed line.</p>';
+  h+='<h3 style="margin:14px 0 2px">Top 5 categories</h3>';
   if(!pos12.length)h+='<p class="small">No categorised spends in this window yet.</p>';
   pos12.slice(0,5).forEach(function(e,i){
     var cat=e[0],amt=e[1],open=UI.analyserOpenCat===cat;
@@ -4555,6 +4570,40 @@ function buildInsights(){
     }
   });
   h+='</section>';
+
+  /* --- Places: grouped by the label you gave the pin --- */
+  var placeEntries=placeEntriesFromDB();
+  if(placeEntries.length){
+    var pClusters=placesClusters(placeEntries);
+    var pSel=pClusters.length?placesSelCluster(pClusters):null;
+    var pSelKeys={};
+    if(pSel)pSel.members.forEach(function(m){pSelKeys[m.key]=1});
+    var shownPlaces=placeEntries.slice(0,8);
+    /* The selected place always has a row, even past the top 8, so its
+       highlight and its map icon are never missing. */
+    if(pSel&&!shownPlaces.some(function(p){return p.key===pSel.key})){
+      var selEntry=placeEntries.filter(function(p){return p.key===pSel.key})[0];
+      if(selEntry)shownPlaces.push(selEntry);
+    }
+    h+='<section class="chartcard"><div class="charthead"><span class="t">Places</span><span class="v">'+
+       fmt(placeEntries.reduce(function(a,p){return a+p.total},0))+'</span></div>'+
+       placesMapHtml(placeEntries)+
+       shownPlaces.map(function(p){
+         var on=!!pSelKeys[p.key];
+         var hasPin=p.place&&p.place.lat!=null;
+         return '<div class="placeitem'+(on?" on":"")+'" data-place-row="'+esc(p.key)+'"'+(on?' aria-current="true"':"")+'>'+
+           '<span style="color:var(--gold);display:flex" aria-hidden="true">'+PIN_ICON+'</span>'+
+           (hasPin
+             ?'<button type="button" class="placemain" data-place-select="'+esc(p.key)+'" aria-label="Show spends at '+esc(p.label)+'">'
+             :'<button type="button" class="placemain" data-drill-search="'+esc(p.label.toLowerCase())+'">')+
+           '<span class="nm">'+esc(p.label)+'</span>'+
+           '<span class="mt">'+p.count+' spend'+(p.count>1?"s":"")+'</span></button>'+
+           '<span class="am">'+fmt(p.total)+'</span>'+
+           '<a class="mapiconbtn" href="'+esc(placeMapsUrl(p.place))+'" target="_blank" rel="noopener" aria-label="Open this place in Maps" title="Open in Maps">'+ICONS.map+'</a></div>';
+       }).join("")+
+       (placeEntries.length>shownPlaces.length?'<p class="small">+ '+(placeEntries.length-shownPlaces.length)+' more — search Timeline by place name.</p>':"")+
+       '</section>';
+  }
 
   var cats=catMap(monthTxns);var catScope="this month";
   if(!Object.keys(cats).length){cats=catMap(DB.txns);catScope="all time"}
@@ -4629,40 +4678,6 @@ function buildInsights(){
   }
   if(Object.keys(byItem).length)h+='<section class="chartcard"><div class="charthead"><span class="t">Top things</span></div>'+ranked(byItem,6)+'</section>';
   h+='<section class="chartcard"><div class="charthead"><span class="t">Top merchants</span></div>'+ranked(byMerchant,6)+'</section>';
-
-  /* --- Places: grouped by the label you gave the pin --- */
-  var placeEntries=placeEntriesFromDB();
-  if(placeEntries.length){
-    var pClusters=placesClusters(placeEntries);
-    var pSel=pClusters.length?placesSelCluster(pClusters):null;
-    var pSelKeys={};
-    if(pSel)pSel.members.forEach(function(m){pSelKeys[m.key]=1});
-    var shownPlaces=placeEntries.slice(0,8);
-    /* The selected place always has a row, even past the top 8, so its
-       highlight and its map icon are never missing. */
-    if(pSel&&!shownPlaces.some(function(p){return p.key===pSel.key})){
-      var selEntry=placeEntries.filter(function(p){return p.key===pSel.key})[0];
-      if(selEntry)shownPlaces.push(selEntry);
-    }
-    h+='<section class="chartcard"><div class="charthead"><span class="t">Places</span><span class="v">'+
-       fmt(placeEntries.reduce(function(a,p){return a+p.total},0))+'</span></div>'+
-       placesMapHtml(placeEntries)+
-       shownPlaces.map(function(p){
-         var on=!!pSelKeys[p.key];
-         var hasPin=p.place&&p.place.lat!=null;
-         return '<div class="placeitem'+(on?" on":"")+'" data-place-row="'+esc(p.key)+'"'+(on?' aria-current="true"':"")+'>'+
-           '<span style="color:var(--gold);display:flex" aria-hidden="true">'+PIN_ICON+'</span>'+
-           (hasPin
-             ?'<button type="button" class="placemain" data-place-select="'+esc(p.key)+'" aria-label="Show spends at '+esc(p.label)+'">'
-             :'<button type="button" class="placemain" data-drill-search="'+esc(p.label.toLowerCase())+'">')+
-           '<span class="nm">'+esc(p.label)+'</span>'+
-           '<span class="mt">'+p.count+' spend'+(p.count>1?"s":"")+'</span></button>'+
-           '<span class="am">'+fmt(p.total)+'</span>'+
-           '<a class="mapiconbtn" href="'+esc(placeMapsUrl(p.place))+'" target="_blank" rel="noopener" aria-label="Open this place in Maps" title="Open in Maps">'+ICONS.map+'</a></div>';
-       }).join("")+
-       (placeEntries.length>shownPlaces.length?'<p class="small">+ '+(placeEntries.length-shownPlaces.length)+' more — search Timeline by place name.</p>':"")+
-       '</section>';
-  }
 
   /* --- Cards: utilisation + which card carries what --- */
   if(DB.cards.length){
@@ -7985,7 +8000,10 @@ function bind(){
   /* .42 Spend analyser: card filter, month drill (keeps the card
      filter), Top 5 category expand/collapse. */
   document.querySelectorAll("[data-analyser-card]").forEach(function(b){b.onclick=function(){
-    UI.analyserCard=b.dataset.analyserCard;render();
+    UI.analyserCard=b.dataset.analyserCard;UI.analyserShow12=false;render();
+  }});
+  document.querySelectorAll("[data-analyser-toggle12]").forEach(function(b){b.onclick=function(){
+    UI.analyserShow12=!UI.analyserShow12;render();
   }});
   document.querySelectorAll("[data-analyser-month]").forEach(function(b){b.onclick=function(){
     drillTo({month:b.dataset.analyserMonth,card:UI.analyserCard});
