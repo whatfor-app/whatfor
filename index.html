@@ -582,7 +582,7 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.24";
+var BUILD = "2026-12-21.25";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -3617,55 +3617,152 @@ function mountPinPad(root,opts){
   paint();
   return ctl;
 }
-/* ----- Face ID via WebAuthn platform authenticator ----- */
-function faceAvailable(){
-  if(!(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create))return Promise.resolve(false);
-  if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
-    return PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().catch(function(){return false});
-  return Promise.resolve(true);
+/* ----- Face ID via WebAuthn platform authenticator -----
+   .25 fix for "Face ID isn't available in this browser" on iPhone
+   Safari: enrolment was gated on
+   isUserVerifyingPlatformAuthenticatorAvailable(), which Safari /
+   in-app webviews can report false (or reject) even when Face ID
+   works, and awaiting it before credentials.create() can also drop
+   the tap's transient user activation, which WebAuthn requires.
+   Now: that probe is diagnostic-only (Settings), create() is called
+   synchronously inside the tap, options follow Apple's passkey
+   recipe (rp.id = this hostname, ES256+RS256, platform attachment,
+   userVerification required, residentKey required, attestation
+   none), and every failure names its real reason + PIN fallback. */
+function faceApiPresent(){
+  return !!(window.PublicKeyCredential&&navigator.credentials&&
+            navigator.credentials.create&&navigator.credentials.get);
+}
+/* Offer gate only: is the WebAuthn API here at all? Never gate on
+   the platform-authenticator probe — see above. */
+function faceAvailable(){return Promise.resolve(faceApiPresent())}
+function faceDiag(cb){
+  var parts=["secure context: "+(window.isSecureContext?"yes":"no"),
+             "WebAuthn API: "+(faceApiPresent()?"yes":"no"),
+             "site: "+(location.hostname||"(none)")];
+  function done(platform){
+    parts.push("platform authenticator (Face ID): "+platform);
+    cb("Face ID check — "+parts.join(" · ")+
+       (faceApiPresent()?"":". Open WhatFor in Safari over https to use Face ID; PIN works here."));
+  }
+  if(!window.PublicKeyCredential){done("unknown");return}
+  var settled=false;
+  function settle(v){if(!settled){settled=true;done(v)}}
+  setTimeout(function(){settle("unknown (check timed out)")},2000);
+  try{
+    if(PublicKeyCredential.getClientCapabilities){
+      PublicKeyCredential.getClientCapabilities().then(function(caps){
+        if(caps&&typeof caps.userVerifyingPlatformAuthenticator==="boolean")
+          settle(caps.userVerifyingPlatformAuthenticator?"yes":"no");
+        else probeLegacy();
+      }).catch(probeLegacy);
+    }else probeLegacy();
+  }catch(e){probeLegacy()}
+  function probeLegacy(){
+    try{
+      if(PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+        PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()
+          .then(function(ok){settle(ok?"yes":"no")})
+          .catch(function(){settle("unknown (check failed)")});
+      else settle("unknown (no check in this browser)");
+    }catch(e){settle("unknown (check failed)")}
+  }
+}
+function faceError(err){
+  var name=(err&&err.name)||"Error";
+  var msg;
+  if(name==="NotAllowedError")
+    msg="Face ID was cancelled or Safari didn't allow it ("+name+"). Check Face ID is set up and iCloud Keychain is on (iOS Settings), and that you're in Safari — not Private Browsing or an in-app browser — then tap Enable Face ID again. Your PIN still works.";
+  else if(name==="NotSupportedError"||name==="ConstraintError"||name==="TypeError")
+    msg="This browser rejected the Face ID setup options ("+name+"). Tap Enable Face ID again — WhatFor will retry with simpler options. Your PIN still works.";
+  else if(name==="SecurityError")
+    msg="Safari blocked Face ID for this site ("+name+") — it needs WhatFor open in Safari at its https address, not inside another app's browser. Your PIN still works.";
+  else if(name==="InvalidStateError")
+    msg="A Face ID passkey for WhatFor already exists on this phone ("+name+") — it may be from an earlier copy. Your PIN still works; remove the old WhatFor passkey in iOS Settings → Passwords, then try again.";
+  else if(name==="AbortError")
+    msg="Face ID setup was interrupted ("+name+") — tap Enable Face ID to try again. Your PIN still works.";
+  else
+    msg="Face ID setup didn't finish ("+name+(err&&err.message?": "+err.message:"")+"). Your PIN still works.";
+  var e=new Error(msg);e.name=name;return e;
+}
+/* 0 = Apple passkey recipe, 1 = platform without resident key,
+   2 = minimal. Advances only when the browser rejects the options,
+   so the next tap (fresh user activation) uses the simpler set. */
+var FACE_MODE=0;
+function faceCreateOptions(){
+  var challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
+  var userId=new Uint8Array(16);crypto.getRandomValues(userId);
+  var rp={name:"WhatFor"};
+  if(location.hostname)rp.id=location.hostname;
+  var opts={
+    challenge:challenge,rp:rp,
+    user:{id:userId,name:"whatfor",displayName:"WhatFor"},
+    pubKeyCredParams:FACE_MODE>=2?[{type:"public-key",alg:-7}]
+                                 :[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    attestation:"none",timeout:60000
+  };
+  if(FACE_MODE===0)
+    opts.authenticatorSelection={authenticatorAttachment:"platform",
+      userVerification:"required",residentKey:"required",requireResidentKey:true};
+  else if(FACE_MODE===1)
+    opts.authenticatorSelection={authenticatorAttachment:"platform",
+      userVerification:"required",residentKey:"discouraged"};
+  else
+    opts.authenticatorSelection={userVerification:"required"};
+  return opts;
 }
 function enrollFaceId(){
-  return faceAvailable().then(function(ok){
-    if(!ok)throw new Error("Face ID isn't available in this browser on this phone — your PIN still works.");
-    var challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
-    var userId=new Uint8Array(16);crypto.getRandomValues(userId);
-    return navigator.credentials.create({publicKey:{
-      challenge:challenge,
-      rp:{name:"WhatFor"},
-      user:{id:userId,name:"whatfor",displayName:"WhatFor"},
-      pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
-      authenticatorSelection:{authenticatorAttachment:"platform",userVerification:"required",residentKey:"preferred"},
-      attestation:"none",timeout:60000
-    }});
-  }).then(function(cred){
-    if(!cred||!cred.rawId)throw new Error("Face ID setup didn't finish — your PIN still works.");
+  /* Synchronous up to create(): no awaited probe first, so Safari
+     still sees this tap's user activation. */
+  if(!window.isSecureContext)
+    return Promise.reject(new Error("Face ID needs a secure https page — this copy isn't one, so Safari won't offer it. Open WhatFor in Safari at its https address. Your PIN still works."));
+  if(!faceApiPresent())
+    return Promise.reject(new Error("This browser has no Face ID / WebAuthn API (PublicKeyCredential missing) — open WhatFor in Safari on this iPhone to enable it. Your PIN still works."));
+  var pending;
+  try{pending=navigator.credentials.create({publicKey:faceCreateOptions()})}
+  catch(err){pending=Promise.reject(err)}
+  return pending.then(function(cred){
+    if(!cred||!cred.rawId)throw new Error("Face ID setup didn't finish — no credential came back. Your PIN still works.");
     LOCK.record.credId=b64UrlFromBytes(new Uint8Array(cred.rawId));
-    if(!saveLockRecord())throw new Error("Couldn't save Face ID on this phone — your PIN still works.");
+    if(!saveLockRecord()){
+      LOCK.record.credId=null;
+      throw new Error("Couldn't save Face ID on this phone (storage full or blocked) — your PIN still works.");
+    }
+    FACE_MODE=0;
     return true;
+  }).catch(function(err){
+    if(err&&/^(NotSupportedError|ConstraintError|TypeError)$/.test(err.name||"")&&FACE_MODE<2)
+      FACE_MODE++;
+    throw (err&&/PIN still works/.test(err.message||""))?err:faceError(err);
   });
 }
 function tryFaceUnlock(auto){
   if(!LOCK.locked||!LOCK.record||!LOCK.record.credId||LOCK.faceBusy)return;
   if(!(navigator.credentials&&navigator.credentials.get)){
-    if(!auto)lockStatus("Face ID isn't available here — use your PIN.",true);
+    if(!auto)lockStatus("Face ID isn't available in this browser (no WebAuthn API) — use your PIN.",true);
     return;
   }
   LOCK.faceBusy=true;
   var challenge=new Uint8Array(32);crypto.getRandomValues(challenge);
-  var opts={publicKey:{
+  var pub={
     challenge:challenge,
-    allowCredentials:[{type:"public-key",id:bytesFromB64Url(LOCK.record.credId)}],
+    allowCredentials:[{type:"public-key",id:bytesFromB64Url(LOCK.record.credId),transports:["internal"]}],
     userVerification:"required",timeout:60000
-  }};
+  };
+  if(location.hostname)pub.rpId=location.hostname;
+  var opts={publicKey:pub};
   if(window.AbortController){LOCK.faceAbort=new AbortController();opts.signal=LOCK.faceAbort.signal}
   navigator.credentials.get(opts).then(function(assertion){
     LOCK.faceBusy=false;LOCK.faceAbort=null;
     if(!assertion||!LOCK.locked)return;
     LOCK.record.fails=0;LOCK.record.lockUntil=0;saveLockRecord();
     disengageLock();
-  }).catch(function(){
+  }).catch(function(err){
     LOCK.faceBusy=false;LOCK.faceAbort=null;
-    if(!auto&&LOCK.locked)lockStatus("Face ID didn't work — use your PIN.",true);
+    if(!auto&&LOCK.locked)
+      lockStatus(err&&err.name==="NotAllowedError"
+        ?"Face ID was cancelled or not recognised — use your PIN, or tap Use Face ID to retry."
+        :"Face ID didn't work ("+((err&&err.name)||"Error")+") — use your PIN.",true);
   });
 }
 /* ----- lock screen ----- */
@@ -3817,12 +3914,14 @@ document.addEventListener("keydown",function(e){
 function lockSettingsHtml(){
   var h='<h3>App lock</h3>';
   if(!lockCryptoOk())
-    return h+'<p class="small">PIN lock needs a secure browser context (Safari over https). It isn’t available in this copy.</p>';
+    return h+'<p class="small">PIN lock needs a secure browser context (Safari over https). It isn’t available in this copy.</p>'+
+      '<p class="small" id="faceDiag">Face ID check — checking…</p>';
   if(!lockEnabled()){
     return h+'<div class="lockrow"><div class="grow"><div class="t">Lock WhatFor</div>'+
       '<div class="s">PIN on open and after 1 minute in the background. Face ID optional.</div></div>'+
       '<button type="button" class="switchbtn" id="lockToggle" role="switch" aria-checked="false" aria-label="Lock WhatFor"><i></i></button></div>'+
-      '<p class="small">The lock hides WhatFor — it does not encrypt your spends. Anyone with your unlocked phone and browser data could still read them.</p>';
+      '<p class="small">The lock hides WhatFor — it does not encrypt your spends. Anyone with your unlocked phone and browser data could still read them.</p>'+
+      '<p class="small" id="faceDiag">Face ID check — checking…</p>';
   }
   var hasFace=!!LOCK.record.credId;
   h+='<div class="lockrow"><div class="grow"><div class="t">Lock WhatFor</div>'+
@@ -3834,10 +3933,16 @@ function lockSettingsHtml(){
             :'<button type="button" class="btn sm" id="lockFaceAdd">Add Face ID</button>')+'</div>';
   h+='<div class="grid2" style="margin-top:10px"><button type="button" class="btn" id="lockChangePin">Change PIN</button>'+
      '<button type="button" class="btn" id="lockNow">Lock now</button></div>';
+  h+='<p class="small" id="faceDiag" style="margin-top:10px">Face ID check — checking…</p>';
   h+='<p class="small" style="margin-top:10px">Honest limits: the lock hides WhatFor — it does not encrypt your spends, and there is no PIN recovery. Your PIN and Face ID never leave this phone and aren’t in backups; importing a backup doesn’t change the lock.</p>';
   return h;
 }
 function bindLockSettings(){
+  var diag=document.getElementById("faceDiag");
+  if(diag)faceDiag(function(text){
+    var el=document.getElementById("faceDiag");
+    if(el)el.textContent=text;
+  });
   var t=document.getElementById("lockToggle");
   if(t)t.onclick=function(){openPinFlow(lockEnabled()?"disable":"create")};
   var ch=document.getElementById("lockChangePin");
@@ -3949,7 +4054,11 @@ function openPinFlow(mode){
     document.getElementById("pinFaceEnable").onclick=function(){
       this.disabled=true;this.textContent="Waiting for Face ID…";
       enrollFaceId().then(function(){finish("Face ID on ✓ — PIN still works too")},
-        function(err){openSettings();toast(err.message||"Face ID setup didn't finish")});
+        function(err){
+          var b=document.getElementById("pinFaceEnable");
+          if(b){b.disabled=false;b.innerHTML=FACE_ICON+" Enable Face ID"}
+          setStatus(err.message||"Face ID setup didn't finish — your PIN still works.");
+        });
     };
   },"Current PIN","Enter your current PIN to add Face ID.");
   else if(mode==="faceRemove")stepVerify(function(){
