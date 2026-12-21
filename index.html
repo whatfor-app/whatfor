@@ -21,7 +21,7 @@
   }
 })();
 </script>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#0b0b10">
 <meta name="apple-mobile-web-app-title" content="WhatFor">
@@ -582,6 +582,26 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 .swipeact.delete{background:#a8322b;color:#fff}
 .swipeact:active{filter:brightness(1.18)}
 @media(prefers-reduced-motion:reduce){.swipeface{transition:none}}
+
+/* ===== .27: no double-tap zoom anywhere =====
+   A PIN with a repeated digit (or rapid taps on chips/buttons) was
+   read by Safari as double-tap-to-zoom and the page jumped in.
+   touch-action:manipulation keeps pan + pinch but drops the
+   double-tap-zoom gesture, so every rapid tap still registers as a
+   tap. Applied app-wide (html/body + every interactive element,
+   PIN pad first); the gesture surfaces that own their touches
+   re-assert their own touch-action below so swipe rows, the sheet
+   grab zone, the chart scrub and the map picker are untouched.
+   Inputs stay 16px so focusing a field never zooms either. */
+html,body{touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,a,input,select,textarea,label,summary,[role="button"],
+.btn,.chip,.pinkey,.pinpad,.pinkeys,.pindots,.fab,.txn,.bankcard,.seg button,
+nav.tabs button,.calday,.placeitem .placemain,.mapiconbtn,.gearbtn,.iconbtn,
+.calbtn,.sheetclose,.switchbtn,.facebtn,.swipeact,.wfpin{touch-action:manipulation}
+.pinpad,.pinkey,.chip,nav.tabs button,.fab{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.swipeface,.linewrap{touch-action:pan-y}
+.grabzone,.pickwrap,.pickoverlay{touch-action:none}
+input,select,textarea{font-size:16px}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -599,7 +619,18 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.26";
+var BUILD = "2026-12-21.27";
+/* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
+   touch-action:manipulation + viewport maximum-scale do the main
+   work). Preventing dblclick/gesturestart never suppresses the tap
+   itself, so a repeated PIN digit still registers every press.
+   Maps keep their own pinch: gestures starting inside a map are
+   left alone. */
+document.addEventListener("dblclick",function(e){e.preventDefault()},{passive:false});
+document.addEventListener("gesturestart",function(e){
+  if(e.target&&e.target.closest&&e.target.closest(".realmap,.pickwrap,.placemap"))return;
+  e.preventDefault();
+},{passive:false});
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
