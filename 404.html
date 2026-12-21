@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.39">
+<meta name="whatfor-build" content="2026-12-21.42">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -791,6 +791,103 @@ body.kbopen .popamt{font-size:30px!important}
 .cardrow .cchev{flex:0 0 auto;color:var(--faint);font-size:18px}
 .carddatelink{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:8px 14px;
   background:rgba(232,196,118,.07);border:none;border-top:1px solid var(--line);color:var(--gold);font-weight:660;font-size:13.5px;text-align:left}
+
+/* ===== .41: Cards card-stack wallet =====
+   Total up top, one hero card in front, the next cards peeking in
+   an overlapping stack below it, switcher strip (All(n) + minis +),
+   front card's transactions underneath. All-info swaps the stack
+   for one compact table: every card's total / pay-by / explained. */
+.wallet-total{text-align:center;margin:8px 0 4px}
+.wallet-total .k{font-size:11.5px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);font-weight:750}
+.wallet-total .v{font-family:var(--serif);font-size:40px;font-weight:650;line-height:1.1;margin:4px 0 2px;font-variant-numeric:tabular-nums}
+.wallet-total .s{font-size:12.5px;color:var(--faint)}
+.wallet-hero{margin:12px 0 0;touch-action:pan-y}
+.herometa{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-top:16px;position:relative}
+.heroamt b{display:block;font-size:27px;font-weight:760;font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.heroamt span{display:block;font-size:12.5px;opacity:.88;margin-top:2px}
+.wallet-hero .duechip{margin-top:0;flex:0 0 auto}
+@keyframes walletInR{from{transform:translateX(28px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes walletInL{from{transform:translateX(-28px);opacity:.35}to{transform:none;opacity:1}}
+.wallet-hero.anim-r{animation:walletInR .22s ease}
+.wallet-hero.anim-l{animation:walletInL .22s ease}
+.peekstack{margin:12px 4px 0}
+.peekcard{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;height:78px;
+  padding:13px 16px;border-radius:20px;border:1px solid rgba(255,255,255,.16);color:#fff;text-align:left;
+  position:relative;box-shadow:0 12px 28px rgba(0,0,0,.42);overflow:hidden}
+.peekcard+.peekcard{margin-top:-36px}
+.peekcard:nth-child(1){z-index:1}
+.peekcard:nth-child(2){z-index:2;width:calc(100% - 12px);margin-left:6px}
+.peekcard:nth-child(3){z-index:3;width:calc(100% - 24px);margin-left:12px}
+.peekcard .pb{display:block;font-weight:750;letter-spacing:1.3px;text-transform:uppercase;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.peekcard .pn{display:block;font-family:ui-monospace,Menlo,monospace;font-size:12.5px;opacity:.88;margin-top:3px}
+.peekcard .pa{flex:0 0 auto;text-align:right}
+.peekcard .pa b{display:block;font-size:16.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.peekcard .pa span{display:block;font-size:11px;opacity:.88;margin-top:2px;white-space:nowrap}
+.switchstrip{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:14px 0 6px;padding:10px;
+  background:var(--card);border:1px solid var(--line);border-radius:18px}
+.stripall{min-height:44px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);
+  background:var(--card2);color:var(--text);font-weight:750;letter-spacing:.6px;font-size:13.5px}
+.stripall:active{color:var(--gold)}
+.stripmini{width:56px;height:44px;padding:4px;border-radius:12px;border:1px solid transparent;background:none}
+.stripmini i{display:flex;align-items:flex-end;width:100%;height:100%;padding:4px 6px;border-radius:8px;
+  border:1px solid rgba(255,255,255,.18);font-style:normal;font-family:ui-monospace,Menlo,monospace;
+  font-size:10px;letter-spacing:.4px;color:#fff}
+.stripmini.on{border-color:var(--gold);background:rgba(232,196,118,.08)}
+.stripplus{width:44px;height:44px;border-radius:12px;border:1px dashed #3a3752;background:none;
+  color:var(--gold);font-size:20px;font-weight:650}
+.allwrap{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;margin:12px 0}
+.allhead,.allrow{display:grid;grid-template-columns:minmax(0,1.35fr) auto auto auto;gap:10px;align-items:center}
+.allhead{padding:11px 14px 7px;font-size:11px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint);font-weight:750}
+.allhead span:not(:first-child){text-align:right}
+.allrow{width:100%;min-height:58px;padding:10px 14px;background:none;border:none;border-top:1px solid #222233;
+  color:var(--text);text-align:left}
+.allrow:active{background:rgba(255,255,255,.04)}
+.allrow .ac{display:flex;align-items:center;gap:10px;min-width:0}
+.allrow .ct{display:block;font-weight:720;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allrow .cm{display:block;font-size:11.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.allrow .av{text-align:right;font-variant-numeric:tabular-nums}
+.allrow .av b{display:block;font-size:15px;white-space:nowrap}
+.allrow .ad{font-size:12.5px;color:var(--muted);white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.allrow .ap{font-weight:750;font-size:13.5px;min-width:40px;text-align:right;font-variant-numeric:tabular-nums}
+.allrow .cardmini{flex:0 0 44px;height:34px}
+@media(prefers-reduced-motion:reduce){.wallet-hero.anim-r,.wallet-hero.anim-l{animation:none}}
+
+/* ===== .42: Insights Spend Analyser =====
+   Card filter chips, 12-month horizontal bars with a dashed average
+   line running through every track, Top 5 categories expanding to
+   their top merchants and spends. Donut + trend line stay below. */
+.analyser-chips{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
+.analyser-chips .chip{min-height:40px;font-size:13px;padding:5px 13px;color:var(--muted)}
+.analyser-chips .chip.on{color:#241a05}
+.ab-axis,.ab-row{display:grid;grid-template-columns:60px 1fr 60px;gap:10px;align-items:center}
+.ab-axis{margin:2px 0 4px}
+.ab-axis .mid{display:flex;justify-content:space-between;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.ab-row{width:100%;min-height:30px;padding:2px 0;background:none;border:none;color:var(--text);text-align:left}
+.ab-lab{font-size:12px;color:var(--muted);white-space:nowrap}
+.ab-row.cur .ab-lab{color:var(--gold);font-weight:750}
+.ab-track{position:relative;height:8px;border-radius:99px;background:#222233}
+.ab-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:rgba(232,196,118,.42)}
+.ab-row.cur .ab-fill{background:linear-gradient(90deg,var(--gold2),var(--gold))}
+.ab-avg{position:absolute;top:-8px;bottom:-8px;border-left:2px dashed rgba(244,241,234,.5);pointer-events:none}
+.ab-amt{font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--muted)}
+.ab-row.cur .ab-amt{color:var(--text);font-weight:720}
+.ab-cap{font-size:12.5px;color:var(--muted);margin:10px 0 0}
+.ab-cap b{color:var(--text);font-variant-numeric:tabular-nums}
+.cat5row{display:flex;align-items:center;gap:12px;width:100%;background:none;border:none;
+  border-bottom:1px solid #222233;padding:11px 2px;min-height:56px;text-align:left;color:var(--text)}
+.cat5row .cic{flex:0 0 38px;width:38px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center}
+.cat5row .nm{font-weight:680;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cat5row .share{font-size:12px;color:var(--muted);margin-top:2px}
+.cat5row .am{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cat5row .chev{flex:0 0 auto;color:var(--faint);font-size:13px;transition:transform .18s ease}
+.cat5row[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.cat5body{padding:4px 2px 14px 50px;border-bottom:1px solid #222233}
+.cat5body h4{margin:10px 0 4px;font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--faint)}
+.cat5line{display:flex;justify-content:space-between;gap:12px;padding:5px 0;font-size:13.5px}
+.cat5line .who{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d8d3c4}
+.cat5line .who .when{color:var(--faint);font-size:12px}
+.cat5line b{font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.cat5row .chev{transition:none}}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -809,7 +906,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.39"; /* .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.42"; /* .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1531,7 +1628,7 @@ function queueAttention(rawText,source){
 }
 
 /* ---------- UI state ---------- */
-var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},openSections:{},sectionLimits:{},sectionListLimits:{},pinLimit:20,cardListLimit:12,
+var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},openSections:{},sectionLimits:{},sectionListLimits:{},pinLimit:20,walletCard:"",cardsView:"wallet",walletAnim:"",analyserCard:"",analyserOpenCat:"",
  calMonth:"",calDay:"",calCard:"",lineRange:30,lineMode:"daily",lineSel:"",placeSel:""};
 /* Drafts survive a Safari tab eviction/reload: typing the user was
    told is "kept" must actually be kept. On-device only, wiped with
@@ -2465,9 +2562,6 @@ function bindSectionControls(root){
   root.querySelectorAll("[data-pin-more]").forEach(function(b){
     b.onclick=function(){UI.pinLimit=(UI.pinLimit||20)+20;refreshAfterSectionToggle()};
   });
-  root.querySelectorAll("[data-cards-more]").forEach(function(b){
-    b.onclick=function(){UI.cardListLimit=(UI.cardListLimit||12)+12;render()};
-  });
 }
 /* ---------- setup wizard: compact by default, one action per screen ----------
    Progress lives in its own localStorage key, separate from the spends DB,
@@ -3112,47 +3206,127 @@ function bankCardFace(c,extra){
 function calButton(fixedCardId){
   return '<button type="button" class="calbtn" data-open-calendar="'+esc(fixedCardId||"")+'" aria-label="Review activity">'+ICONS.calendar+'</button>';
 }
-/* .39: Cards list is compact rows, not a fat bank-card per card —
-   mini card swatch, name, one status line, amount. The full card
-   face lives in detail, where there is exactly one of it. The list
-   itself windows at 12 with Show more. */
-function compactCardRow(c){
-  var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
-  var title=esc(c.nickname&&c.nickname.indexOf(c.last4)<0?c.nickname:cardLabel(c));
-  var sub,amt,amtLab,aria,datesLink="";
-  if(!hasConfirmedDates(c)){
-    /* No user-provided statement/due days: show the spends, never a
-       due date or cycle number derived from assumed days. */
-    var cardNet=netOf(cardTxns);var expl=explainedOf(cardTxns);
-    sub=(c.sampleCard?"SAMPLE · ":"")+expl.pct+"% explained · "+spendCountLabel(cardTxns);
-    amt=fmt(cardNet);amtLab="Net spend";
-    aria=cardLabel(c)+", "+amt+" net spend";
-    datesLink='<button type="button" class="carddatelink" data-edit-card="'+esc(c.id)+'"><span>Set statement &amp; due dates</span><span aria-hidden="true">›</span></button>';
-  }else{
-    var tot=cycleTotals(c);
-    var owed=owedOf(c);
-    var due=billDue(c);
-    var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
-    sub=(c.sampleCard?"SAMPLE · ":"")+(due?"Pay by "+dayLabel(due.r.payBy.toISOString())+(due.tot.outstanding!==owed?" · "+fmt(due.tot.outstanding):""):"Nothing due")+
-      " · "+tot.pct+"% explained"+(util!=null?" · "+util+"% of limit":"");
-    amt=fmt(owed);amtLab="Outstanding";
-    aria=cardLabel(c)+", "+amt+" outstanding";
+/* .41: Cards is a card-stack wallet. One canonical summary per card
+   feeds the hero, the peeking stack, the switcher strip and the
+   All-info table, so every surface says the same number. Dated
+   cards show outstanding + pay-by; undated cards show net spend
+   and never an invented due date (same gate as everywhere). */
+function cardSummary(c){
+  var txns=DB.txns.filter(function(t){return t.cardId===c.id});
+  if(hasConfirmedDates(c)){
+    var tot=cycleTotals(c),due=billDue(c);
+    return {txns:txns,dated:true,amt:owedOf(c),amtLab:"Outstanding",
+      pct:tot.pct,pctLab:tot.spend?tot.pct+"%":"—",unexplained:tot.unexplained,
+      dueLab:due?"Pay by "+dayLabel(due.r.payBy.toISOString()):"Nothing due",
+      dueShort:due?dayLabel(due.r.payBy.toISOString()):"—"};
   }
-  return '<div class="cardrow"><button type="button" class="cardrowmain" data-card="'+esc(c.id)+'" aria-label="'+esc(aria)+'">'+
-    '<span class="cardmini" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-hidden="true">••'+esc(c.last4)+'</span>'+
-    '<span class="grow"><span class="ct">'+title+'</span><span class="cm">'+esc(sub)+'</span></span>'+
-    '<span class="camt"><b>'+amt+'</b><span>'+amtLab+'</span></span>'+
-    '<span class="cchev" aria-hidden="true">›</span></button>'+datesLink+'</div>';
+  var expl=explainedOf(txns);
+  return {txns:txns,dated:false,amt:netOf(txns),amtLab:"Net spend",
+    pct:expl.pct,pctLab:expl.gross?expl.pct+"%":"—",unexplained:expl.unexplained,
+    dueLab:"Set statement & due dates",dueShort:"—"};
+}
+function cardTitle(c){
+  return c.nickname&&c.nickname.indexOf(c.last4)<0?c.nickname:cardLabel(c);
+}
+function walletTotalHtml(){
+  var dated=DB.cards.filter(hasConfirmedDates);
+  var k,v,s="";
+  if(dated.length){
+    v=dated.reduce(function(a,c){return a+owedOf(c)},0);
+    k="Outstanding across "+dated.length+" card"+(dated.length>1?"s":"");
+    var undated=DB.cards.length-dated.length;
+    if(undated)s=undated+" more card"+(undated>1?"s":"")+" without statement dates — not in this total";
+  }else{
+    v=netOf(DB.txns);
+    k="Net spend across "+DB.cards.length+" card"+(DB.cards.length>1?"s":"");
+  }
+  return '<div class="wallet-total"><div class="k">'+esc(k)+'</div>'+
+    '<div class="v">'+fmt(v)+'</div>'+(s?'<div class="s">'+esc(s)+'</div>':"")+'</div>';
+}
+function switchWallet(id,dir){
+  if(!cardById(id))return;
+  UI.walletCard=id;UI.cardsView="wallet";UI.walletAnim=dir||"";
+  render();
+}
+var WALLET_SUPPRESS_UNTIL=0;
+function frontCardTxnsHtml(c,sum){
+  var h="";
+  if(!sum.dated)h+=datesPrompt(c);
+  if(sum.unexplained>0)
+    h+='<button class="btn primary block" data-goto="inbox">Name the unnamed '+fmt(sum.unexplained)+'</button>';
+  if(sum.dated)h+=cycleSectionsHtml(c);
+  else{
+    var split=splitPinned(sum.txns);
+    h+=pinnedSectionHtml(split.pinned);
+    h+=sum.txns.length?monthSectionsHtml(split.rest,{context:"card:"+c.id})
+      :'<div class="card empty"><div class="big">Nothing on this card yet.</div><p class="small">Its first spend will show up here, ready to name.</p></div>';
+  }
+  h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
+  return h;
+}
+function allCardsTableHtml(){
+  var mixed=DB.cards.some(hasConfirmedDates)&&DB.cards.some(function(c){return !hasConfirmedDates(c)});
+  var h='<div class="allwrap"><div class="allhead"><span>Card</span><span>Total</span><span>Pay by</span><span>Explained</span></div>';
+  DB.cards.forEach(function(c){
+    var s=cardSummary(c);
+    var pctCls=s.pctLab==="—"?"":s.pct>=90?"green":s.pct>=50?"amber":"red";
+    h+='<button type="button" class="allrow" data-card="'+esc(c.id)+'" aria-label="'+
+      esc(cardLabel(c)+", "+fmt(s.amt)+" "+s.amtLab.toLowerCase()+", "+s.dueLab+", "+s.pctLab+" explained")+'">'+
+      '<span class="ac"><span class="cardmini" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-hidden="true">••'+esc(c.last4)+'</span>'+
+      '<span class="grow"><span class="ct">'+esc(cardTitle(c))+'</span>'+
+      '<span class="cm">'+(c.sampleCard?"SAMPLE":esc(s.amtLab))+'</span></span></span>'+
+      '<span class="av"><b>'+fmt(s.amt)+'</b></span>'+
+      '<span class="ad">'+esc(s.dueShort)+'</span>'+
+      '<span class="ap '+pctCls+'">'+esc(s.pctLab)+'</span></button>';
+  });
+  h+="</div>";
+  if(mixed)h+='<p class="small" style="margin:2px 2px 0">Totals are outstanding for dated cards, net spend for cards without statement dates.</p>';
+  return h;
 }
 function viewCards(){
   var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div>';
   if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet — no forms either.</div><p class="small">Spend once and your first card appears here by itself. Or load the SAMPLE month from Today to look around.</p></div><button class="btn block" id="addCard">+ Add card</button>';
-  var cap=UI.cardListLimit||12;
-  var shown=DB.cards.slice(0,cap);
-  h+='<div class="cardlist">'+shown.map(compactCardRow).join("")+'</div>';
-  if(DB.cards.length>shown.length)
-    h+='<button type="button" class="showmorebtn" data-cards-more="1">Show more cards — '+(DB.cards.length-shown.length)+' more</button>';
-  h+='<button class="btn block" id="addCard" style="margin-top:6px">+ Add card</button>';
+  var view=UI.cardsView==="all"?"all":"wallet";
+  h+='<div class="seg" role="group" aria-label="Cards view">'+
+    '<button type="button" data-cards-view="wallet" class="'+(view==="wallet"?"on":"")+'" aria-pressed="'+(view==="wallet")+'">Wallet</button>'+
+    '<button type="button" data-cards-view="all" class="'+(view==="all"?"on":"")+'" aria-pressed="'+(view==="all")+'">All info</button></div>';
+  h+=walletTotalHtml();
+  if(view==="all")
+    return h+allCardsTableHtml()+'<button class="btn block" id="addCard">+ Add card</button>';
+  var front=cardById(UI.walletCard)||DB.cards[0];
+  UI.walletCard=front.id;
+  var idx=DB.cards.indexOf(front),sum=cardSummary(front);
+  var anim=UI.walletAnim;UI.walletAnim="";
+  h+='<button type="button" class="bankcard wallet-hero'+(anim?" anim-"+anim:"")+'" data-card="'+esc(front.id)+
+    '" data-wallet-hero="1" aria-label="'+esc(cardLabel(front)+", "+fmt(sum.amt)+" "+sum.amtLab.toLowerCase()+
+    ", "+sum.dueLab+". Open card details. Swipe to switch cards.")+
+    '" style="background:linear-gradient(140deg,'+esc(front.colour)+',#101018)">'+
+    bankCardFace(front,
+      '<div class="herometa"><div class="heroamt"><b>'+fmt(sum.amt)+'</b>'+
+      '<span>'+esc(sum.amtLab)+(sum.pctLab!=="—"?" · "+esc(sum.pctLab):"")+'</span></div>'+
+      '<span class="duechip">'+esc(sum.dueLab)+'</span></div>')+'</button>';
+  var peeks=[];
+  for(var i=1;i<DB.cards.length&&peeks.length<3;i++)peeks.push(DB.cards[(idx+i)%DB.cards.length]);
+  if(peeks.length){
+    h+='<div class="peekstack">'+peeks.map(function(c){
+      var s=cardSummary(c);
+      return '<button type="button" class="peekcard" data-wallet-pick="'+esc(c.id)+
+        '" aria-label="'+esc("Bring "+cardLabel(c)+" to front — "+fmt(s.amt)+" "+s.amtLab.toLowerCase()+", "+s.dueLab)+
+        '" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)">'+
+        '<span class="grow"><span class="pb">'+esc(c.bank)+(c.sampleCard?" · Sample":"")+'</span>'+
+        '<span class="pn">•••• '+esc(c.last4)+'</span></span>'+
+        '<span class="pa"><b>'+fmt(s.amt)+'</b><span>'+esc(s.dueLab)+'</span></span></button>';
+    }).join("")+'</div>';
+  }
+  h+='<div class="switchstrip">'+
+    '<button type="button" class="stripall" data-cards-view="all" aria-label="All '+DB.cards.length+' cards — all info">ALL('+DB.cards.length+')</button>'+
+    DB.cards.map(function(c){
+      return '<button type="button" class="stripmini'+(c.id===front.id?" on":"")+'" data-wallet-pick="'+esc(c.id)+
+        '" aria-label="'+esc("Bring "+cardLabel(c)+" to front")+'"'+(c.id===front.id?' aria-current="true"':"")+
+        '><i style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-hidden="true">••'+esc(c.last4)+'</i></button>';
+    }).join("")+
+    '<button type="button" class="stripplus" id="addCard" aria-label="Add card">+</button></div>';
+  h+='<h2>Transactions</h2>'+frontCardTxnsHtml(front,sum);
   return h;
 }
 /* Card detail (.36): one total, said once. Compact explained ring,
@@ -4217,6 +4391,32 @@ function whichCardHtml(){
 /* .37: no per-view cached HTML anywhere. Insights (like every tab)
    rebuilds from the running code on every render, so a tab can never
    show yesterday's markup after an update or a data change. */
+/* Category icons (.42): small original stroke glyphs, one per
+   category, tinted with the category colour in Top 5 rows. */
+var CAT_ICON_PATHS={
+ "Groceries":'<path d="M4 10h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8z"/><path d="M8.5 10L12 4l3.5 6"/>',
+ "Food & dining":'<path d="M3.5 18h17"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M12 11V8.5"/><path d="M9.8 8.5h4.4"/>',
+ "Shopping":'<path d="M5.5 8h13l-1.1 12.2a1 1 0 0 1-1 .8H7.6a1 1 0 0 1-1-.8z"/><path d="M9 10.5V7a3 3 0 0 1 6 0v3.5"/>',
+ "Electronics":'<rect x="7" y="2.8" width="10" height="18.4" rx="2.2"/><path d="M11 18.2h2"/>',
+ "Travel":'<path d="M21.5 2.5L11 13"/><path d="M21.5 2.5L14.8 21.5l-3.8-8.5-8.5-3.8z"/>',
+ "Fuel":'<path d="M12 3.2c2.9 3.9 5.8 7 5.8 10.6a5.8 5.8 0 1 1-11.6 0C6.2 10.2 9.1 7.1 12 3.2z"/>',
+ "Health":'<path d="M12 20.3S4.6 15.9 3.2 11A4.9 4.9 0 0 1 12 6.6 4.9 4.9 0 0 1 20.8 11c-1.4 4.9-8.8 9.3-8.8 9.3z"/>',
+ "Bills & utilities":'<path d="M6 3h12v18l-2-1.6L14 21l-2-1.6L10 21l-2-1.6L6 21z"/><path d="M9.2 8h5.6M9.2 12h5.6"/>',
+ "Subscriptions":'<path d="M17 3.2L20 6l-3 2.8"/><path d="M20 6H8.5A4.5 4.5 0 0 0 4 10.5"/><path d="M7 20.8L4 18l3-2.8"/><path d="M4 18h11.5A4.5 4.5 0 0 0 20 13.5"/>',
+ "Entertainment":'<circle cx="12" cy="12" r="8.6"/><path d="M10.2 8.4l5.6 3.6-5.6 3.6z"/>',
+ "Gifts":'<rect x="4" y="10" width="16" height="4"/><path d="M6.2 14v6.5h11.6V14M12 10v10.5"/><path d="M12 10a2.9 2.9 0 1 1 2.9-2.9C14.9 9.2 12 10 12 10zM12 10a2.9 2.9 0 1 0-2.9-2.9C9.1 9.2 12 10 12 10z"/>',
+ "Home":'<path d="M4 11.2L12 4l8 7.2"/><path d="M6.2 9.8V20h11.6V9.8"/>',
+ "Kids":'<circle cx="12" cy="12" r="8.6"/><path d="M8.6 14.2a4.4 4.4 0 0 0 6.8 0"/><circle cx="9" cy="9.8" r=".6" fill="currentColor"/><circle cx="15" cy="9.8" r=".6" fill="currentColor"/>',
+ "Work":'<rect x="3.2" y="8" width="17.6" height="12" rx="2"/><path d="M9 8V6.2A2.2 2.2 0 0 1 11.2 4h1.6A2.2 2.2 0 0 1 15 6.2V8M3.2 13.2h17.6"/>',
+ "Fees & interest":'<path d="M19 5L5 19"/><circle cx="7.6" cy="7.6" r="2.6"/><circle cx="16.4" cy="16.4" r="2.6"/>',
+ "Refunds":'<path d="M9.2 14.2L4.4 9.4l4.8-4.8"/><path d="M4.4 9.4H14a5.8 5.8 0 0 1 0 11.6h-3.2"/>',
+ "Unnamed":'<path d="M9.6 9.2a2.6 2.6 0 1 1 3.5 2.4c-.8.3-1.1 1-1.1 1.9"/><circle cx="12" cy="17.2" r=".7" fill="currentColor"/>',
+ "Other":'<circle cx="5.2" cy="12" r="1.1" fill="currentColor"/><circle cx="12" cy="12" r="1.1" fill="currentColor"/><circle cx="18.8" cy="12" r="1.1" fill="currentColor"/>'
+};
+function catIcon(cat){
+  return '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+    (CAT_ICON_PATHS[cat]||CAT_ICON_PATHS.Other)+'</svg>';
+}
 function viewInsights(){return buildInsights()}
 function buildInsights(){
   var h='<h1>Insights</h1>';
@@ -4253,6 +4453,109 @@ function buildInsights(){
     Object.keys(map).forEach(function(k){if(map[k]===0)delete map[k]});
     return map;
   }
+  /* --- Spend analyser (.42): card filter, 12-month horizontal bars
+     with the average dashed through them, Top 5 categories that
+     expand to their top merchants and spends. Scope = one card or
+     all cards; window = last 12 months. Donut + trend line below. --- */
+  if(UI.analyserCard&&!cardById(UI.analyserCard))UI.analyserCard="";
+  var scopeCard=cardById(UI.analyserCard);
+  var scopeTxns=scopeCard?DB.txns.filter(function(t){return t.cardId===scopeCard.id}):DB.txns;
+  var netByMonth={};
+  scopeTxns.forEach(function(t){
+    var k=monthKey(t.date);
+    netByMonth[k]=(netByMonth[k]||0)+(t.type==="refund"?-t.amountPaise:t.type==="payment"?0:t.amountPaise);
+  });
+  var months12=[];
+  for(var ai=0;ai<12;ai++){
+    var amd=new Date(Date.UTC(parts.y,parts.m-ai,15,6,30));
+    var amp=istParts(amd.toISOString()),amk=monthKey(amd.toISOString());
+    months12.push({key:amk,label:MONTH_ABBR[amp.m]+" ’"+String(amp.y).slice(2),
+      full:MONTH_FULL[amp.m]+" "+amp.y,net:netByMonth[amk]||0,cur:ai===0});
+  }
+  var aMax=Math.max.apply(null,months12.map(function(x){return Math.max(0,x.net)}).concat([1]));
+  var aTotal=months12.reduce(function(a,x){return a+x.net},0);
+  var aAvg=aTotal/12;
+  var aAvgPct=aAvg>0?Math.min(100,aAvg/aMax*100):0;
+  var monthKeys12={};months12.forEach(function(x){monthKeys12[x.key]=1});
+  var scope12=scopeTxns.filter(function(t){return monthKeys12[monthKey(t.date)]});
+  var cats12=catMap(scope12);
+  var pos12=Object.keys(cats12).map(function(k){return [k,cats12[k]]})
+    .filter(function(e){return e[1]>0}).sort(function(a,b){return b[1]-a[1]});
+  var posTotal12=pos12.reduce(function(a,e){return a+e[1]},0);
+  h+='<section class="chartcard"><div class="charthead"><span class="t">Spend analyser</span>'+
+     '<span class="v">'+fmt(aTotal)+'</span></div>'+
+     '<div class="chartsub">Last 12 months'+(scopeCard?" · "+esc(cardLabel(scopeCard)):" · all cards")+'</div>';
+  if(DB.cards.length>1){
+    h+='<div class="analyser-chips" role="group" aria-label="Filter analyser by card">'+
+      '<button type="button" class="chip'+(!scopeCard?" on":"")+'" data-analyser-card="" aria-pressed="'+(!scopeCard)+'">All cards</button>'+
+      DB.cards.map(function(c){
+        return '<button type="button" class="chip'+(scopeCard&&scopeCard.id===c.id?" on":"")+
+          '" data-analyser-card="'+esc(c.id)+'" aria-pressed="'+!!(scopeCard&&scopeCard.id===c.id)+'">'+
+          esc(cardLabel(c))+'</button>';
+      }).join("")+'</div>';
+  }
+  h+='<div class="ab-axis" aria-hidden="true"><span></span><span class="mid"><span>₹0</span><span>'+fmtShort(aMax)+'</span></span><span></span></div>';
+  h+=months12.map(function(x){
+    var w=x.net>0?Math.max(1.5,x.net/aMax*100):0;
+    return '<button type="button" class="ab-row'+(x.cur?" cur":"")+'" data-analyser-month="'+x.key+
+      '" aria-label="'+esc(x.full+": "+fmt(x.net)+" net. See spends.")+'">'+
+      '<span class="ab-lab">'+esc(x.label)+'</span>'+
+      '<span class="ab-track"><span class="ab-fill" style="width:'+w.toFixed(1)+'%"></span>'+
+      (aAvgPct?'<span class="ab-avg" style="left:'+aAvgPct.toFixed(1)+'%"></span>':"")+'</span>'+
+      '<span class="ab-amt">'+fmtShort(x.net)+'</span></button>';
+  }).join("");
+  h+='<p class="ab-cap">Average <b>'+fmt(Math.round(aAvg/100)*100)+'</b> a month — dashed line. Tap a month to see its spends.</p>';
+  h+='<h3 style="margin:18px 0 2px">Top 5 categories</h3>';
+  if(!pos12.length)h+='<p class="small">No categorised spends in this window yet.</p>';
+  pos12.slice(0,5).forEach(function(e,i){
+    var cat=e[0],amt=e[1],open=UI.analyserOpenCat===cat;
+    var share=posTotal12?Math.round(amt/posTotal12*100):0;
+    h+='<button type="button" class="cat5row" data-analyser-cat="'+esc(cat)+'" aria-expanded="'+open+
+      '" aria-label="'+esc(cat+", "+fmt(amt)+", "+share+" percent of categorised spend")+'">'+
+      '<span class="cic" style="background:'+catColour(i)+'22;color:'+catColour(i)+'">'+catIcon(cat)+'</span>'+
+      '<span class="grow"><span class="nm">'+esc(cat)+'</span>'+
+      '<span class="share" style="display:block">'+share+'% of categorised spend</span></span>'+
+      '<span class="am">'+fmt(amt)+'</span><span class="chev" aria-hidden="true">⌄</span></button>';
+    if(open){
+      var byMerch={},topSpends=[];
+      scope12.forEach(function(t){
+        if(t.type!=="spend"&&t.type!=="emi"&&t.type!=="fee")return;
+        var itemSum=(t.items||[]).reduce(function(a,it){return a+it.amountPaise},0);
+        var scale=itemSum>t.amountPaise?t.amountPaise/itemSum:1;
+        var merch=displayMerchant(t);
+        (t.items||[]).forEach(function(it){
+          if(it.category!==cat)return;
+          var v=Math.round(it.amountPaise*scale);
+          byMerch[merch]=(byMerch[merch]||0)+v;
+          topSpends.push({name:it.name,amt:v,date:t.date,merch:merch});
+        });
+        if(cat==="Unnamed"&&itemSum<t.amountPaise){
+          var rem=t.amountPaise-itemSum;
+          byMerch[merch]=(byMerch[merch]||0)+rem;
+          topSpends.push({name:merch,amt:rem,date:t.date,merch:merch});
+        }
+      });
+      var merchEntries=Object.keys(byMerch).map(function(k){return [k,byMerch[k]]})
+        .sort(function(a,b){return b[1]-a[1]}).slice(0,3);
+      topSpends.sort(function(a,b){return b.amt-a.amt});
+      h+='<div class="cat5body">';
+      if(merchEntries.length)
+        h+='<h4>Top merchants</h4>'+merchEntries.map(function(m){
+          return '<div class="cat5line"><span class="who">'+esc(m[0])+'</span><b>'+fmt(m[1])+'</b></div>';
+        }).join("");
+      if(topSpends.length)
+        h+='<h4>Biggest spends</h4>'+topSpends.slice(0,3).map(function(sp){
+          return '<div class="cat5line"><span class="who">'+esc(sp.name)+
+            ' <span class="when">· '+esc(sp.merch)+' · '+esc(dayLabel(sp.date))+'</span></span><b>'+fmt(sp.amt)+'</b></div>';
+        }).join("");
+      if(!merchEntries.length&&!topSpends.length)
+        h+='<p class="small">Refunds netted into this category — no spends to list.</p>';
+      h+='<button type="button" class="sectlink" data-drill-search="'+
+        esc(cat==="Unnamed"?"unlabelled":cat.toLowerCase())+'">See all '+esc(cat.toLowerCase())+' in Timeline <span aria-hidden="true">›</span></button></div>';
+    }
+  });
+  h+='</section>';
+
   var cats=catMap(monthTxns);var catScope="this month";
   if(!Object.keys(cats).length){cats=catMap(DB.txns);catScope="all time"}
   var catEntries=Object.keys(cats).map(function(k){return [k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
@@ -4278,20 +4581,8 @@ function buildInsights(){
   /* --- Subscription radar --- */
   h+=subscriptionRadarHtml();
 
-  /* --- Month trend --- */
-  var months=[];
-  for(var mi=5;mi>=0;mi--){
-    var md=new Date(Date.UTC(parts.y,parts.m-mi,15,6,30));
-    var mmk=monthKey(md.toISOString());
-    months.push({key:mmk,label:md.toLocaleDateString("en-IN",{month:"short",timeZone:IST}),net:monthNet(mmk),cur:mi===0});
-  }
-  var mMax=Math.max.apply(null,months.map(function(x){return Math.max(0,x.net)}).concat([1]));
-  h+='<section class="chartcard"><div class="charthead"><span class="t">Month over month</span></div>'+
-     ''+
-     '<div class="cols" style="height:118px" role="img" aria-label="Monthly net spend trend">'+months.map(function(x){
-       var hgt=x.net>0?Math.max(5,Math.round(x.net/mMax*72)):3;
-       return '<button data-drill-month="'+x.key+'" aria-label="'+esc(x.label)+': '+esc(fmt(x.net))+'"><span class="small" style="text-align:center;font-size:10.5px">'+fmtShort(x.net)+'</span><span class="col '+(x.cur?"today":x.net>0?"":"dim")+'" style="height:'+hgt+'px"></span><span class="cl">'+esc(x.label)+'</span></button>';
-     }).join("")+'</div></section>';
+  /* Month-over-month columns retired in .42 — the analyser's
+     12-month bars above carry that story with the average. */
 
   /* --- Amazon, translated (stacked) --- */
   var amz=DB.txns.filter(function(t){return /amazon/i.test(t.merchantClean)});
@@ -6534,7 +6825,14 @@ function reconcile(text,card){
    the @orders user profile — so Zomato/Ola/Rapido carry appUrl (app
    scheme attempt) + ordersUrl as the timed web fallback + hint for
    where history lives in-app. Instamart's /instamart/ is a universal
-   link into the app, so it stays a plain link with a hint. */
+   link into the app, so it stays a plain link with a hint.
+   Opening rule (.40): platformAnchor() renders EVERY platform open
+   as a real <a href target="_self"> — the user's own tap on the
+   anchor is what iOS claims for the app (Universal Link or scheme).
+   Never JS navigation / window.open / target="_blank" for a platform
+   link: those bypass the claim and land in Safari, which is why
+   Blinkit and friends opened on the web while Amazon (a plain
+   anchor) reached its app. */
 var PLATFORMS=[
  {key:"amazon",name:"Amazon",cat:"Shopping",desc:[/amazon|amzn/i],kw:[/amazon\.in|amazon order|auto-confirm@amazon|order #\d{3}-\d{7}-\d{7}/i],
   idRe:/\b(\d{3}-\d{7}-\d{7})\b/,idLabel:"Order ID",idHint:"404-1234567-1234567",
@@ -7108,9 +7406,8 @@ function popOrderHtml(t,draft){
   return '<label class="f">'+esc(p.name)+' order ID <span class="small">(optional)</span></label>'+
    '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
    '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Different '+esc(p.name)+' account</label>'+
-   '<p class="quietline">'+(p.appUrl
-     ?'<a href="#" data-open-platform="'+esc(p.key)+'">Open '+esc(p.name)+' ↗</a>'
-     :'<a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+esc(p.name)+(p.hint?"":" orders")+' ↗</a>')+
+   '<p class="quietline">'+
+     platformAnchor(p,oid,"Open "+esc(p.name)+((p.appUrl||p.hint)?"":" orders")+" ↗","")+
    (p.hint?' · '+esc(p.hint):"")+'</p>';
 }
 function detailOrderHtml(t){
@@ -7123,38 +7420,69 @@ function detailOrderHtml(t){
      No card, no manual ID field here — that's Edit, collapsed. */
   var exact=hasExactOrderLink(p.key,t.orderId);
   var label=(p.appUrl||p.hint)?"Open "+p.name:"Open in "+p.name;
-  var btn=p.appUrl
-    ?'<button type="button" class="btn sm" data-open-platform="'+esc(p.key)+'">'+esc(label)+' '+ICONS.external+'</button>'
-    :'<a class="btn sm" href="'+esc(orderDeepLink(p.key,t.orderId))+
-     '" target="_blank" rel="noopener">'+esc(label)+' '+ICONS.external+'</a>';
+  var btn=platformAnchor(p,t.orderId,esc(label)+" "+ICONS.external,"btn sm");
   return '<div class="orderline">'+btn+
    '<span class="small osub">'+(t.orderId?esc(t.orderId):"")+'</span></div>'+
    (p.hint?'<p class="quietline" style="margin:2px 0 0">In '+esc(p.name)+': '+esc(p.hint)+'</p>':"")+
    (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Different account — the order may not show.</p>':"");
 }
-/* App-first redirect for platforms with no web order history: try
-   the app scheme; if the page is still in front after 1.6s the app
-   isn't there, so fall back to the platform's website. If the app
-   opened, the page hides and the fallback is cancelled — returning
-   to WhatFor never bounces you to the website. A timer that slept
-   far past its slot means the app had opened; skip the fallback. */
-function openPlatformApp(key){
-  var p=platformByKey(key);if(!p)return;
-  if(!p.appUrl){window.open(orderDeepLink(p.key,""),"_blank","noopener");return}
-  var started=Date.now(),done=false;
-  function off(){document.removeEventListener("visibilitychange",onVis);
-    window.removeEventListener("pagehide",cancel)}
-  function cancel(){done=true;off()}
-  function onVis(){if(document.hidden)cancel()}
-  document.addEventListener("visibilitychange",onVis);
-  window.addEventListener("pagehide",cancel);
-  setTimeout(function(){
+/* Every platform open is a real same-tab anchor (.40). The tap
+   itself is the user gesture iOS needs: a scheme href (zomato://,
+   olacabs://app/launch, rapido://) opens that app, and an https
+   order-page href is claimed by the app as a Universal Link.
+   JS navigation (script-set URL / window.open) and target="_blank"
+   bypass that claim and land in Safari — the old code did both,
+   which is why only Amazon reached its app. Scheme anchors carry
+   data-open-platform so the click handler can arm the web fallback
+   WITHOUT preventDefault — the anchor still does the opening. */
+function platformAnchor(p,orderId,inner,cls){
+  var href=p.appUrl?p.appUrl:orderDeepLink(p.key,orderId);
+  return '<a'+(cls?' class="'+cls+'"':"")+' href="'+esc(href)+'" target="_self"'+
+    (p.appUrl?' data-open-platform="'+esc(p.key)+'"':"")+'>'+inner+'</a>';
+}
+/* Web fallback for scheme links, armed on tap: fires only after
+   2.5s AND the page is still visible AND nothing blurred or hid it
+   in between — any blur/pagehide/hide means the app took over, so
+   returning to WhatFor never bounces to the website (the .38 1.6s
+   timer did exactly that). A timer that slept far past its slot
+   also means the app had opened; skip the fallback. This is the
+   one JS navigation left, and only for "app not installed". */
+var PLATFORM_FALLBACK_OFF=null;
+function armPlatformFallback(key){
+  var p=platformByKey(key);if(!p||!p.appUrl)return;
+  if(PLATFORM_FALLBACK_OFF)PLATFORM_FALLBACK_OFF();
+  var started=Date.now(),left=false,timer=0;
+  function off(){
+    clearTimeout(timer);
+    document.removeEventListener("visibilitychange",onVis);
+    window.removeEventListener("pagehide",markLeft);
+    window.removeEventListener("blur",markLeft);
+    if(PLATFORM_FALLBACK_OFF===off)PLATFORM_FALLBACK_OFF=null;
+  }
+  function markLeft(){left=true;off()}
+  function onVis(){if(document.hidden)markLeft()}
+  timer=setTimeout(function(){
+    var slept=Date.now()-started>4000;
     off();
-    if(done||document.hidden)return;
-    if(Date.now()-started>2600)return;
-    window.location.href=p.ordersUrl;
-  },1600);
-  window.location.href=p.appUrl;
+    if(left||slept||document.hidden)return;
+    window.location.assign(p.ordersUrl);
+  },2500);
+  PLATFORM_FALLBACK_OFF=off;
+  document.addEventListener("visibilitychange",onVis);
+  window.addEventListener("pagehide",markLeft);
+  window.addEventListener("blur",markLeft);
+}
+/* Settings diagnostics (.40): one real anchor per platform, exactly
+   as a spend renders it, so a tap proves on this phone whether the
+   app claims its link or Safari takes it. */
+function platformTestHtml(){
+  return '<h3>App links — test</h3>'+
+   '<p class="small">Tap one: it should open that app, not Safari. '+
+   'Zomato, Ola and Rapido open by app link; the rest by their order page, which the app claims. '+
+   'Landing on a website means that app isn’t claiming its link on this phone.</p>'+
+   '<div class="chips">'+PLATFORMS.map(function(p){
+     return platformAnchor(p,"",esc(p.name)+" ↗","btn sm");
+   }).join("")+'</div>';
 }
 function bindDetailOrder(t){return}
 var RECEIPT_BASE="https://whatfor-app.github.io/whatfor/#receipt=";
@@ -7230,6 +7558,16 @@ function runMagicFixtures(){
   if((orderDeepLink("zomato","ZOM998877").indexOf("zomato.com/orders")>-1||
       !platformByKey("zomato").appUrl)&&window.console)
     console.warn("WhatFor zomato redirect fixture failed");
+  /* .40: every platform open is a real same-tab anchor — scheme href
+     for Zomato/Ola/Rapido, https order page for the rest, never
+     target="_blank" (JS/_blank opens bypass Universal Links). */
+  PLATFORMS.forEach(function(p){
+    var a=platformAnchor(p,"","x","btn sm");
+    var want=p.appUrl?'href="'+p.appUrl+'"':'href="https://';
+    if((a.indexOf(want)<0||a.indexOf('target="_self"')<0||
+        a.indexOf('target="_blank"')>-1)&&window.console)
+      console.warn("WhatFor platform anchor fixture failed:",p.key,a);
+  });
 }
 
 function download(name,content,type){
@@ -7392,6 +7730,7 @@ function openSettings(){
     ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut '+ICONS.external+'</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
     :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
   h+=magicSetupHtml();
+  h+=platformTestHtml();
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
      '<div class="s">On by default — Save pins where you are. Pins stay on this phone; maps load tiles around a pin.</div></div>'+
@@ -7631,7 +7970,47 @@ function bind(){
   bindTimelineResults(document.getElementById("tlResults"));
   if(UI.tab!=="timeline")bindSectionControls(document.getElementById("app"));
   document.querySelectorAll("[data-pop]").forEach(function(b){b.onclick=function(){openPop(b.dataset.pop)}});
-  document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
+  document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){if(Date.now()<WALLET_SUPPRESS_UNTIL)return;UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
+  /* .41 wallet: tap a peek/mini to bring it front, All(n)/toggle for
+     All info, swipe the hero to cycle (click suppressed after swipe
+     so it never also opens detail). */
+  document.querySelectorAll("[data-wallet-pick]").forEach(function(b){b.onclick=function(){
+    var from=DB.cards.findIndex(function(c){return c.id===UI.walletCard});
+    var to=DB.cards.findIndex(function(c){return c.id===b.dataset.walletPick});
+    switchWallet(b.dataset.walletPick,to>=from?"r":"l");
+  }});
+  document.querySelectorAll("[data-cards-view]").forEach(function(b){b.onclick=function(){
+    UI.cardsView=b.dataset.cardsView;render();
+  }});
+  /* .42 Spend analyser: card filter, month drill (keeps the card
+     filter), Top 5 category expand/collapse. */
+  document.querySelectorAll("[data-analyser-card]").forEach(function(b){b.onclick=function(){
+    UI.analyserCard=b.dataset.analyserCard;render();
+  }});
+  document.querySelectorAll("[data-analyser-month]").forEach(function(b){b.onclick=function(){
+    drillTo({month:b.dataset.analyserMonth,card:UI.analyserCard});
+  }});
+  document.querySelectorAll("[data-analyser-cat]").forEach(function(b){b.onclick=function(){
+    UI.analyserOpenCat=UI.analyserOpenCat===b.dataset.analyserCat?"":b.dataset.analyserCat;
+    render();
+  }});
+  var walletHero=document.querySelector("[data-wallet-hero]");
+  if(walletHero&&DB.cards.length>1){
+    var wStart=null;
+    walletHero.addEventListener("touchstart",function(e){
+      var t=e.changedTouches[0];wStart={x:t.clientX,y:t.clientY};
+    },{passive:true});
+    walletHero.addEventListener("touchend",function(e){
+      if(!wStart)return;
+      var t=e.changedTouches[0],dx=t.clientX-wStart.x,dy=t.clientY-wStart.y;
+      wStart=null;
+      if(Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.4)return;
+      WALLET_SUPPRESS_UNTIL=Date.now()+450;
+      var idx=DB.cards.findIndex(function(c){return c.id===UI.walletCard});
+      var next=DB.cards[(idx+(dx<0?1:-1)+DB.cards.length)%DB.cards.length];
+      switchWallet(next.id,dx<0?"r":"l");
+    },{passive:true});
+  }
   document.querySelectorAll("[data-edit-card]").forEach(function(b){b.onclick=function(){openCardEdit(b.dataset.editCard)}});
   document.querySelectorAll("[data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.querySelectorAll("[data-deltxn]").forEach(function(b){b.onclick=function(){armDeleteTxn(b,b.dataset.deltxn)}});
@@ -7726,7 +8105,9 @@ document.getElementById("scrim").addEventListener("click",function(e){if(e.targe
    triggers, card rows) work regardless of when the sheet was rendered. */
 document.addEventListener("click",function(e){
   var op=e.target.closest?e.target.closest("[data-open-platform]"):null;
-  if(op){e.preventDefault();openPlatformApp(op.dataset.openPlatform);return}
+  /* No preventDefault (.40): the anchor tap opens the app; this only
+     arms the guarded web fallback in case the app isn't installed. */
+  if(op){armPlatformFallback(op.dataset.openPlatform);return}
   var pop=e.target.closest?e.target.closest("[data-pop]"):null;
   if(pop&&document.getElementById("sheet").contains(pop)){e.preventDefault();openPop(pop.dataset.pop);return}
   var pintop=e.target.closest?e.target.closest("[data-pintop]"):null;
