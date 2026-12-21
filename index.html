@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.43">
+<meta name="whatfor-build" content="2026-12-21.44">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -908,7 +908,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.43"; /* .43: Insights compact — analyser shows only months with spends (max 6, Show 12 months reveals the full year), card filter is one small-chip scroll row, average is over active months and labelled so, helper sentence gone; Places moves up directly after the analyser/Top 5, before the donut and trend line. .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.44"; /* .44: location default fixed — Settings ON means every Pop/Edit/Quick-add toggle starts ON (the old 2-hour window turned it off for any spend whose SMS carried a date, and a stale draft could stick it off); per-spend off is explicit-only and resets next spend; auto-labelled SMS/receipt spends (no Pop) background-attach GPS too. .43: Insights compact — analyser shows only months with spends (max 6, Show 12 months reveals the full year), card filter is one small-chip scroll row, average is over active months and labelled so, helper sentence gone; Places moves up directly after the analyser/Top 5, before the donut and trend line. .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1620,6 +1620,11 @@ function captureParsed(p,source){
   DB.txns.unshift(txn);
   DB.txns.sort(function(a,b){return new Date(b.date)-new Date(a.date)});
   save();
+  /* Auto-labelled = no Pop will ask: attach location now if the
+     global is on (.44). Unlabelled spends capture on Pop Save. */
+  if(txn.items.length&&txn.autoLabelled&&typeof maybeBackgroundCapturePlace==="function"){
+    try{maybeBackgroundCapturePlace(txn)}catch(e){}
+  }
   return txn;
 }
 function queueAttention(rawText,source){
@@ -2338,6 +2343,46 @@ function placeValueHtml(t){
    flips off so iOS isn't asked again pointlessly. Other failures
    stay silent and the toggle stays on. */
 var LOC_FAIL_NOTED=false;
+/* .44 location-default rule, one place: Settings is the default for
+   EVERY spend. ON (or never touched) => the Pop/Edit/Quick-add
+   toggle starts ON, however old the spend is — the old 2-hour
+   window silently turned it off whenever the SMS carried a date
+   (parsed to midnight), which read as "location was off by
+   default" while Settings showed ON. The only override is an
+   explicit per-spend choice (toggle / remove pin / primer "Without")
+   recorded as saveLocExplicit in that spend's draft; it applies to
+   that spend only and the next spend resets to the global. Legacy
+   drafts carry saveLoc with no explicit flag — those were defaults,
+   not choices, so they no longer stick. An existing place always
+   starts ON so an edit can never silently delete it. */
+function locDefaultOn(){return !DB.flags||DB.flags.locationByDefault!==false}
+function popSaveLocDefault(txn,draft,globalOn){
+  if(draft&&draft.saveLocExplicit&&typeof draft.saveLoc==="boolean")return draft.saveLoc;
+  if(txn&&txn.place&&(txn.place.lat!=null||txn.place.label))return true;
+  return !!globalOn;
+}
+/* Spends that label themselves never show a Pop, so there is no
+   toggle and no Save tap: with the global ON they background-attach
+   GPS at capture, same as a Pop Save would. Guards: real spends
+   only (no refund/payment/demo/test/statement bulk), no existing
+   pin, and no surprise iOS prompt — capture runs only once the
+   primer has been seen or the user explicitly switched Settings
+   ON. While locked the capture queues and runs on unlock (a
+   permission prompt must never appear over the lock screen). */
+function maybeBackgroundCapturePlace(txn){
+  if(!txn||txn.type!=="spend")return false;
+  if(txn.source==="demo"||txn.source==="test"||txn.source==="sample"||txn.source==="statement")return false;
+  if(txn.place&&txn.place.lat!=null)return false;
+  if(!locDefaultOn())return false;
+  if(!DB.flags.locationPrimerDone&&DB.flags.locationByDefault!==true)return false;
+  if(typeof LOCK!=="undefined"&&LOCK&&LOCK.locked){
+    LOCK.pendingLocIds=LOCK.pendingLocIds||[];
+    if(LOCK.pendingLocIds.indexOf(txn.id)<0)LOCK.pendingLocIds.push(txn.id);
+    return true;
+  }
+  backgroundCapturePlace(txn.id,(txn.place&&txn.place.label)||"");
+  return true;
+}
 function backgroundCapturePlace(txnId,label){
   if(!navigator.geolocation)return;
   var settled=false;
@@ -4759,7 +4804,7 @@ function saveLockRecord(){
     return true;
   }catch(e){return false}
 }
-LOCK={record:loadLockRecord(),locked:false,hiddenAt:0,pendingPop:"",pendingToast:null,
+LOCK={record:loadLockRecord(),locked:false,hiddenAt:0,pendingPop:"",pendingToast:null,pendingLocIds:[],
       pendingCapture:false,pad:null,faceAbort:null,faceBusy:false,countTimer:null};
 function lockEnabled(){return !!(LOCK&&LOCK.record&&LOCK.record.hash)}
 function lockCryptoOk(){return !!(window.crypto&&crypto.subtle&&crypto.getRandomValues)}
@@ -5108,7 +5153,10 @@ function disengageLock(){
   setAppInert(false);
   var pop=LOCK.pendingPop,t=LOCK.pendingToast;
   LOCK.pendingPop="";LOCK.pendingToast=null;LOCK.pendingCapture=false;
+  var pendingLoc=LOCK.pendingLocIds||[];LOCK.pendingLocIds=[];
   render();
+  /* Location captures queued while locked run now (.44). */
+  pendingLoc.forEach(function(id){var lt=txnById(id);if(lt)maybeBackgroundCapturePlace(lt)});
   if(pop&&txnById(pop))openPop(pop);
   if(t)toast(t.msg,t.actionLabel,t.actionFn);
 }
@@ -5617,11 +5665,11 @@ function openPop(txnId){
   POP={txnId:txnId,saved:false,catManual:!!(draft&&draft.catManual),
     split:draft?draft.split:((t.items&&t.items.length>1)||(t.items&&t.items.length===1&&itemSum0!==t.amountPaise)),
     place:(draft&&draft.place)?JSON.parse(JSON.stringify(draft.place)):(t.place?JSON.parse(JSON.stringify(t.place)):null),
-    /* Save-with-location defaults ON (Settings can turn the default
-       off). Editing an old spend defaults OFF unless it already has a
-       place — today's sofa is not where last month's spend happened. */
-    saveLoc:(draft&&typeof draft.saveLoc==="boolean")?draft.saveLoc:
-      ((t.place&&t.place.lat!=null)||(DB.flags.locationByDefault!==false&&Date.now()-new Date(t.date).getTime()<2*3600000)),
+    /* .44: Settings decides the starting toggle for every Pop /
+       Edit / Quick-add, whatever the spend's age. Only an explicit
+       per-spend choice in the draft overrides it. */
+    saveLoc:popSaveLocDefault(t,draft,locDefaultOn()),
+    saveLocExplicit:!!(draft&&draft.saveLocExplicit),
     placeStatus:"",
     /* Typed-this-session place name: only typing in the name field
        sets this. A saved/auto name is not "custom" — moving the pin
@@ -5794,7 +5842,7 @@ function openPop(txnId){
       '<button type="button" class="switchbtn" id="popLocToggle" role="switch" aria-checked="'+POP.saveLoc+'" aria-label="Save with location"><i></i></button></div>';
     if(!POP.saveLoc){
       box.innerHTML=toggleRow;
-      document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;SHEET.dirty=true;paintPlace(false)};
+      document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;POP.saveLocExplicit=true;SHEET.dirty=true;paintPlace(false)};
       return;
     }
     var p=POP.place||{label:"",lat:null,lng:null,accuracy:null,at:""};
@@ -5813,7 +5861,7 @@ function openPop(txnId){
       POP.placeDirty=!!this.value.trim();
       if(!POP.placeDirty)maybeAutoNamePop();
     });
-    document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=false;SHEET.dirty=true;paintPlace(false)};
+    document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=false;POP.saveLocExplicit=true;SHEET.dirty=true;paintPlace(false)};
     document.getElementById("popCapturePlace").onclick=function(){
       /* Replacing a pin the user already set takes a confirming
          second tap — it must never silently reset to "here". */
@@ -5837,7 +5885,7 @@ function openPop(txnId){
     };
     var rmBtn=document.getElementById("popRemovePlace");
     if(rmBtn)rmBtn.onclick=function(){
-      POP.place=null;POP.saveLoc=false;POP.placeDirty=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
+      POP.place=null;POP.saveLoc=false;POP.saveLocExplicit=true;POP.placeDirty=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
     };
     if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus({preventScroll:true})}
   }
@@ -5902,7 +5950,7 @@ POP.placeStatus="Couldn’t name it — type a name if you like.";
   POP.saveDraft=function(){
     UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
       place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
-      saveLoc:POP.saveLoc,placeDirty:!!POP.placeDirty,
+      saveLoc:POP.saveLoc,saveLocExplicit:!!POP.saveLocExplicit,placeDirty:!!POP.placeDirty,
       orderId:(document.getElementById("popOrderId")||{}).value||"",
       diffAccount:!!(document.getElementById("popDiffAcct")||{}).checked,
       name:document.getElementById("popName").value,
@@ -5991,7 +6039,7 @@ POP.placeStatus="Couldn’t name it — type a name if you like.";
         finishSave(true);
       };
       document.getElementById("primerNo").onclick=function(){
-        POP.saveLoc=false;
+        POP.saveLoc=false;POP.saveLocExplicit=true;
         finishSave(false);
       };
       document.getElementById("primerBack").onclick=function(){openPop(t.id)};
@@ -6453,7 +6501,7 @@ function openPlacePicker(txnId){
     d.place={label:labelDirty?typed:(freshAuto?autoLabel:""),
       lat:Math.round(geo.lat*1e5)/1e5,lng:Math.round(geo.lng*1e5)/1e5,
       accuracy:(!userMoved&&gpsAccuracy!=null)?gpsAccuracy:null,at:new Date().toISOString()};
-    d.saveLoc=true;d.placeDirty=labelDirty;
+    d.saveLoc=true;d.saveLocExplicit=true;d.placeDirty=labelDirty;
     UI.popDrafts[txnId]=d;
     backToPop();
     toast(d.place.label?"Pin set — Save the spend to keep it":"Pin set — naming it from the map. Save the spend to keep it");
@@ -6462,7 +6510,7 @@ function openPlacePicker(txnId){
     var d=UI.popDrafts[txnId]||{};
     var lab=labelEl.value.trim();
     d.place=lab?{label:lab,lat:null,lng:null,accuracy:null,at:""}:null;
-    d.saveLoc=false;d.placeDirty=labelDirty; /* removed means removed — Save must not re-capture */
+    d.saveLoc=false;d.saveLocExplicit=true;d.placeDirty=labelDirty; /* removed means removed — Save must not re-capture */
     UI.popDrafts[txnId]=d;persistDrafts();
     backToPop();
   };
@@ -7217,6 +7265,9 @@ function ingestReceiptObject(receipt,source){
      !(txnStatus(match.txn)==="labelled"&&!match.txn.autoLabelled)){
     applyReceiptToTxn(entry,match.txn,"auto");
     save();
+    /* No Pop on this path: background-attach if global ON (.44).
+       CSV is bulk history — today's pin on old orders would lie. */
+    if(source!=="csv")maybeBackgroundCapturePlace(match.txn);
     return {kind:"auto",txn:match.txn,receipt:entry};
   }
   if(match&&match.score>=50){
@@ -7551,6 +7602,28 @@ var RECEIPT_FIXTURES=[
  {text:"Myntra order placed\nOrder ID: MYN112233\nCotton Kurta ₹1,299\nTotal amount ₹1,299",
   platform:"myntra",orderId:"MYN112233",totalPaise:129900,items:1}
 ];
+/* .44 regression: Settings ON => toggle starts ON for a fresh SMS
+   spend, an old spend, and a Quick-add; a stale (non-explicit)
+   draft cannot stick it off; an explicit per-spend off holds for
+   that spend only; Settings OFF starts off unless a place exists. */
+function runLocationFixtures(){
+  var old={date:"2026-12-10T00:00:00.000Z",place:null};
+  var fresh={date:new Date().toISOString(),place:null};
+  var placed={date:"2026-12-10T00:00:00.000Z",place:{label:"Home",lat:17.4,lng:78.4}};
+  var cases=[
+    [popSaveLocDefault(fresh,null,true),true,"fresh+on"],
+    [popSaveLocDefault(old,null,true),true,"old+on (the .43 bug)"],
+    [popSaveLocDefault(old,{saveLoc:false},true),true,"stale draft cannot stick off"],
+    [popSaveLocDefault(old,{saveLoc:false,saveLocExplicit:true},true),false,"explicit per-spend off"],
+    [popSaveLocDefault(fresh,{saveLoc:false,saveLocExplicit:true},true),false,"explicit off holds on reopen"],
+    [popSaveLocDefault(fresh,null,false),false,"settings off"],
+    [popSaveLocDefault(placed,null,false),true,"existing place preserved"],
+    [popSaveLocDefault(placed,{saveLoc:false,saveLocExplicit:true},false),false,"explicit removal wins"]
+  ];
+  cases.forEach(function(c){
+    if(c[0]!==c[1]&&window.console)console.warn("WhatFor location fixture failed:",c[2],c[0]);
+  });
+}
 function runMagicFixtures(){
   RECEIPT_FIXTURES.forEach(function(f,i){
     var r=parseReceipt(f.text);
@@ -7748,7 +7821,7 @@ function openSettings(){
   h+=platformTestHtml();
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
-     '<div class="s">On by default — Save pins where you are. Pins stay on this phone; maps load tiles around a pin.</div></div>'+
+     '<div class="s">Every new spend starts with location on — Save pins where you are. Turn it off per spend anytime. Pins stay on this phone.</div></div>'+
      '<button type="button" class="switchbtn" id="locDefaultToggle" role="switch" aria-checked="'+(DB.flags.locationByDefault!==false)+'" aria-label="Save location with spends by default"><i></i></button></div>';
   h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
    '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
@@ -7780,11 +7853,14 @@ function openSettings(){
   var locT=document.getElementById("locDefaultToggle");
   if(locT)locT.onclick=function(){
     DB.flags.locationByDefault=DB.flags.locationByDefault===false?true:false;
+    /* Switching it ON here is the informed opt-in: the first-Save
+       primer has served its purpose, Save captures straight away. */
+    if(DB.flags.locationByDefault===true)DB.flags.locationPrimerDone=true;
     save();
     this.setAttribute("aria-checked",String(DB.flags.locationByDefault!==false));
     toast(DB.flags.locationByDefault!==false
-      ?"Location on by default — pop toggle starts on"
-      :"Location off by default — pop toggle starts off");
+      ?"Location on — every spend starts with it on"
+      :"Location off — spends start without it");
   };
   document.querySelectorAll("#sheet [data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
   document.getElementById("checkSmsPop").onclick=function(){
@@ -8140,7 +8216,8 @@ document.addEventListener("click",function(e){
     var t1=r1?txnById(r1.candidateTxnId):null;
     if(r1&&t1){applyReceiptToTxn(r1,t1,"confirm");
       DB.receipts=DB.receipts.filter(function(r){return r.id!==r1.id});
-      save();render();toast("✓ "+fmt(t1.amountPaise)+" labelled — "+receiptTitle(r1));}
+      save();render();toast("✓ "+fmt(t1.amountPaise)+" labelled — "+receiptTitle(r1));
+      maybeBackgroundCapturePlace(t1);}
     return}
   var mn=e.target.closest?e.target.closest("[data-magic-no]"):null;
   if(mn){e.preventDefault();
@@ -8435,6 +8512,7 @@ window.addEventListener("storage",function(e){
 repairNumericMerchants();
 runParserFixtures();
 runMagicFixtures();
+runLocationFixtures();
 /* Cold open locks before anything renders or captures: an SMS pop that
    cold-starts WhatFor captures behind the lock, pop after unlock. */
 if(lockEnabled()&&document.documentElement.dataset.hatchView!=="widget")engageLock("cold");
