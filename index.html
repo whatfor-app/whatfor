@@ -565,6 +565,23 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
   box-shadow:0 0 0 6px rgba(232,196,118,.45),0 6px 18px rgba(0,0,0,.55)}
 .placeitem{transition:background-color .18s ease,border-color .18s ease}
 @media(prefers-reduced-motion:reduce){.wfpin,.placeitem{transition:none}}
+
+/* ===== .26: right-swipe transaction actions (left-to-right only) =====
+   Swipe a row right to reveal Pin / Later / Delete on its left.
+   touch-action:pan-y keeps vertical scrolling native; the face only
+   ever translates right (clampSwipe floors at 0), so there is no
+   left-swipe reveal. One row open at a time. */
+.swipewrap{position:relative;margin:9px 0;border-radius:18px;overflow:hidden}
+.swipewrap .txn{margin:0}
+.swipeface{position:relative;z-index:2;touch-action:pan-y;transition:transform .24s cubic-bezier(.2,.9,.3,1);user-select:none;-webkit-user-select:none}
+.swipewrap.dragging .swipeface{transition:none}
+.swipeactions{position:absolute;top:0;bottom:0;left:0;display:flex;z-index:1}
+.swipeact{width:72px;border:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;font-size:12.5px;font-weight:700;padding:6px 2px;color:#fff}
+.swipeact.pin{background:linear-gradient(160deg,var(--gold),var(--gold2));color:#241a05}
+.swipeact.later{background:#453d75;color:#efeaff}
+.swipeact.delete{background:#a8322b;color:#fff}
+.swipeact:active{filter:brightness(1.18)}
+@media(prefers-reduced-motion:reduce){.swipeface{transition:none}}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -582,7 +599,7 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.25";
+var BUILD = "2026-12-21.26";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -1337,6 +1354,183 @@ function armConfirm(btn,label){
   if(Date.now()-armed<900){toast("Wait a moment, then tap again to confirm");return false}
   return true;
 }
+/* ===== .26: Later / Delete / Pin everywhere + right-swipe rows =====
+   Later means Inbox: a named spend is unlabelled (items cleared) so
+   it really lands in Inbox, the transaction itself is kept, and Undo
+   restores the name. The old popLater only closed the sheet, so a
+   labelled spend stayed labelled and never reached Inbox. */
+function sendToInbox(id){
+  var t=txnById(id);if(!t)return false;
+  if(t.type==="refund"||t.type==="payment"){toast("Refunds and bill payments don\u2019t wait in Inbox");return false}
+  var prevItems=JSON.parse(JSON.stringify(t.items||[]));
+  var prevAuto=t.autoLabelled||"";
+  var wasLabelled=prevItems.length>0;
+  t.items=[];t.autoLabelled="";
+  UI.inboxSkip=0;
+  save();closeSheet(true);render();
+  if(wasLabelled)toast("Sent to Inbox \u2014 name it later","Undo",function(){
+    var x=txnById(id);if(!x)return;
+    x.items=prevItems;x.autoLabelled=prevAuto;save();render();toast("Back as named \u2713");
+  });
+  else toast("In your Inbox \u2014 your typing is kept");
+  return true;
+}
+/* Delete is two-tap armed via armConfirm: a fast double-tap cannot
+   satisfy it) + Undo toast, from every entry point. An armed button
+   disarms itself after 4s so a stale "Sure?" never deletes later. */
+function armDeleteTxn(btn,id){
+  if(btn&&!btn.dataset.arm){btn._origHtml=btn.innerHTML;btn._origText=btn.textContent}
+  if(btn&&!armConfirm(btn,(btn.dataset&&btn.dataset.confirmLabel)||"Tap again to delete")){
+    if(btn&&!btn._armTimer)btn._armTimer=setTimeout(function(){
+      btn._armTimer=null;delete btn.dataset.arm;
+      if(btn._origHtml!=null)btn.innerHTML=btn._origHtml;
+      else if(btn._origText!=null)btn.textContent=btn._origText;
+    },4000);
+    return false;
+  }
+  if(btn&&btn._armTimer){clearTimeout(btn._armTimer);btn._armTimer=null}
+  deleteTxnWithUndo(id);
+  return true;
+}
+/* Seed an edit draft from the transaction itself, so opening the pin
+   picker from a swipe (or anywhere outside Edit) and then Saving can
+   never blank the name/person/tags the spend already had. */
+function seedPopDraft(t){
+  var d=UI.popDrafts[t.id]||null;
+  if(!d){
+    var itemSum=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
+    d={split:!!((t.items&&t.items.length>1)||(t.items&&t.items.length===1&&itemSum!==t.amountPaise)),
+      cat:(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,""),catManual:false,
+      place:t.place?JSON.parse(JSON.stringify(t.place)):null,saveLoc:true,
+      name:t.items.length===1?t.items[0].name:"",person:t.person||"",tags:(t.tags||[]).join(", "),
+      returnBy:t.items[0]?t.items[0].returnBy||"":"",warrantyTill:t.items[0]?t.items[0].warrantyTill||"":"",
+      rows:(t.items||[]).map(function(i){return {name:i.name,amtPaise:i.amountPaise,category:i.category||"",
+        returnBy:i.returnBy||"",warrantyTill:i.warrantyTill||"",qty:i.qty||1,tags:(i.tags||[]).slice()}})};
+    UI.popDrafts[t.id]=d;
+  }else{
+    if(d.name==null)d.name=t.items.length===1?t.items[0].name:"";
+    if(d.person==null)d.person=t.person||"";
+    if(d.tags==null)d.tags=(t.tags||[]).join(", ");
+    if(!d.rows)d.rows=[];
+    if(d.place===undefined)d.place=t.place?JSON.parse(JSON.stringify(t.place)):null;
+    d.saveLoc=true;
+  }
+  persistDrafts();
+  return d;
+}
+/* Pin = pin/unpin the place. No coords yet -> centre-pin picker
+   (Confirm there, then Save the spend to keep it). Has coords ->
+   unpin: coords go, the place name stays, Undo restores both. */
+function togglePinPlace(id){
+  var t=txnById(id);if(!t)return;
+  if(t.place&&t.place.lat!=null){
+    var prev=JSON.parse(JSON.stringify(t.place));
+    t.place=t.place.label?{label:t.place.label,lat:null,lng:null,accuracy:null,at:""}:null;
+    save();render();
+    toast("Pin removed"+(prev.label?" \u2014 place name kept":""),"Undo",function(){
+      var x=txnById(id);if(!x)return;x.place=prev;save();render();toast("Pin back \u2713");
+    });
+  }else{
+    seedPopDraft(t);
+    openPlacePicker(id);
+  }
+}
+/* Swipe maths, pure for the harness: right only, never negative. */
+function clampSwipe(base,dx,width){return Math.max(0,Math.min(width,base+dx))}
+function swipeDecision(base,pos,vel,width){
+  if(base<=0)return pos>64||vel>0.45;
+  return !(pos<width-64||vel<-0.45);
+}
+var SWIPE_ACT_W=72,SWIPE_STATE=null,SWIPE_SUPPRESS_UNTIL=0;
+function paintSwipe(wrap,open){
+  var face=wrap.querySelector(".swipeface");if(!face)return;
+  wrap.dataset.open=open?"1":"0";
+  face.style.transform=open?"translateX("+(+wrap.dataset.w||216)+"px)":"";
+  var acts=wrap.querySelector(".swipeactions");
+  if(acts){acts.setAttribute("aria-hidden",open?"false":"true");
+    acts.querySelectorAll("button").forEach(function(b){b.tabIndex=open?0:-1})}
+}
+function closeAllSwipe(except){
+  document.querySelectorAll('.swipewrap[data-open="1"]').forEach(function(w){
+    if(w!==except)paintSwipe(w,false);
+  });
+}
+function setSwipeOpen(wrap,open){
+  if(open)closeAllSwipe(wrap); /* one row open at a time */
+  paintSwipe(wrap,open);
+}
+/* Delegated once: rows re-render constantly (Timeline search, Cards,
+   Places panel, calendar/subscription sheets) and every copy swipes
+   the same way with no per-render binding to forget. */
+document.addEventListener("pointerdown",function(e){
+  var face=e.target.closest?e.target.closest(".swipeface"):null;
+  if(!face){
+    if(!(e.target.closest&&e.target.closest(".swipewrap")))closeAllSwipe(null);
+    return;
+  }
+  var wrap=face.closest(".swipewrap");if(!wrap)return;
+  var base=wrap.dataset.open==="1"?(+wrap.dataset.w||216):0;
+  SWIPE_STATE={wrap:wrap,face:face,id:e.pointerId,x0:e.clientX,y0:e.clientY,
+    base:base,pos:base,axis:null,lastX:e.clientX,lastT:Date.now(),vel:0};
+});
+document.addEventListener("pointermove",function(e){
+  var st=SWIPE_STATE;
+  if(!st||e.pointerId!==st.id)return;
+  var dx=e.clientX-st.x0,dy=e.clientY-st.y0;
+  if(!st.axis){
+    if(Math.max(Math.abs(dx),Math.abs(dy))<9)return;
+    /* Vertical-dominant = scroll: hand the gesture back untouched. */
+    if(Math.abs(dx)<=Math.abs(dy)*1.15){SWIPE_STATE=null;return}
+    st.axis="x";
+    st.wrap.classList.add("dragging");
+    closeAllSwipe(st.wrap);
+    try{st.face.setPointerCapture(e.pointerId)}catch(err){}
+  }
+  if(e.cancelable)e.preventDefault();
+  var now=Date.now(),dt=Math.max(1,now-st.lastT);
+  st.vel=st.vel*0.7+((e.clientX-st.lastX)/dt)*0.3;
+  st.lastX=e.clientX;st.lastT=now;
+  st.pos=clampSwipe(st.base,dx,+st.wrap.dataset.w||216);
+  st.face.style.transform="translateX("+st.pos+"px)";
+},{passive:false});
+function endSwipe(e){
+  var st=SWIPE_STATE;
+  if(!st||e.pointerId!==st.id)return;
+  SWIPE_STATE=null;
+  if(st.axis!=="x")return;
+  st.wrap.classList.remove("dragging");
+  SWIPE_SUPPRESS_UNTIL=Date.now()+350; /* the click after a swipe is not a tap */
+  setSwipeOpen(st.wrap,e.type==="pointercancel"?st.base>0
+    :swipeDecision(st.base,st.pos,st.vel,+st.wrap.dataset.w||216));
+}
+document.addEventListener("pointerup",endSwipe);
+document.addEventListener("pointercancel",endSwipe);
+document.addEventListener("click",function(e){
+  var act=e.target.closest?e.target.closest("[data-swipe-act]"):null;
+  if(act){
+    e.preventDefault();e.stopPropagation();
+    var id=act.dataset.id,kind=act.dataset.swipeAct,wrap=act.closest(".swipewrap");
+    if(kind==="pin"){
+      var t=txnById(id),hadPin=!!(t&&t.place&&t.place.lat!=null);
+      togglePinPlace(id);
+      /* Sheet rows survive render(); flip their label in place. */
+      if(hadPin&&wrap&&document.body.contains(wrap)){
+        paintSwipe(wrap,false);
+        var lab=act.querySelector(".swlab");if(lab)lab.textContent="Pin";
+        act.setAttribute("aria-label","Pin place");
+      }
+    }
+    else if(kind==="later")sendToInbox(id);
+    else if(kind==="delete")armDeleteTxn(act,id);
+    return;
+  }
+  var face=e.target.closest?e.target.closest(".swipeface"):null;
+  if(face){
+    var w=face.closest(".swipewrap");
+    if(Date.now()<SWIPE_SUPPRESS_UNTIL){e.preventDefault();e.stopPropagation();return}
+    if(w&&w.dataset.open==="1"){e.preventDefault();e.stopPropagation();paintSwipe(w,false)}
+  }
+},true);
 var ACTION_LOCKS={};
 function actionLocked(key){
   var nowMs=Date.now();
@@ -1618,17 +1812,27 @@ function placeMapsUrl(place){
 }
 function txnRow(t){
   var c=cardById(t.cardId);var st=txnStatus(t);
-  var sign=t.type==="refund"||t.type==="payment"?"−":"";
-  return '<button class="txn" data-txn="'+esc(t.id)+'"><span class="dot" style="background:'+esc(c?c.colour:"#555")+'"></span>'+
+  var sign=t.type==="refund"||t.type==="payment"?"\u2212":"";
+  var canLater=t.type==="spend"||t.type==="emi"||t.type==="fee";
+  var hasPin=!!(t.place&&t.place.lat!=null);
+  var pinIcon=PIN_ICON.replace('width="15" height="15"','width="20" height="20"');
+  var trashIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
+  var acts='<button type="button" class="swipeact pin" data-swipe-act="pin" data-id="'+esc(t.id)+'" tabindex="-1" aria-label="'+(hasPin?"Unpin place":"Pin place")+'">'+pinIcon+'<span class="swlab">'+(hasPin?"Unpin":"Pin")+'</span></button>'+
+   (canLater?'<button type="button" class="swipeact later" data-swipe-act="later" data-id="'+esc(t.id)+'" tabindex="-1" aria-label="Later \u2014 send to Inbox">'+ICONS.inbox+'<span class="swlab">Later</span></button>':"")+
+   '<button type="button" class="swipeact delete" data-swipe-act="delete" data-id="'+esc(t.id)+'" data-confirm-label="Sure?" tabindex="-1" aria-label="Delete transaction">'+trashIcon+'<span class="swlab">Delete</span></button>';
+  var width=(canLater?3:2)*SWIPE_ACT_W;
+  return '<div class="swipewrap" data-w="'+width+'" data-open="0">'+
+   '<div class="swipeactions" aria-hidden="true">'+acts+'</div>'+
+   '<button class="txn swipeface" data-txn="'+esc(t.id)+'"><span class="dot" style="background:'+esc(c?c.colour:"#555")+'"></span>'+
    '<span class="grow"><span class="title">'+esc(headline(t))+'</span>'+
-   '<div class="meta">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstrShort(t.date)+
+   '<div class="meta">'+esc(displayMerchant(t))+' \u00b7 '+esc(cardLabel(c))+' \u00b7 '+dstrShort(t.date)+
    placeMetaHtml(t)+
    (t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+
    (st!=="labelled"&&t.type==="spend"?' <span class="pill unlab">Unlabelled</span>':"")+
    (t.type==="refund"?' <span class="pill refund">Refund</span>':"")+
    (t.duplicateFlag?' <span class="pill unlab">Possible duplicate</span>':"")+
    (t.autoLabelled?' <span class="pill auto">Auto</span>':"")+'</div></span>'+
-   '<span class="amt '+(sign?"green":"")+'">'+sign+fmt(t.amountPaise)+'</span></button>';
+   '<span class="amt '+(sign?"green":"")+'">'+sign+fmt(t.amountPaise)+'</span></button></div>';
 }
 /* ---------- setup wizard: compact by default, one action per screen ----------
    Progress lives in its own localStorage key, separate from the spends DB,
@@ -4436,7 +4640,8 @@ function openPop(txnId){
      '<label class="f">Tags (comma separated)</label><input type="text" id="popTags" placeholder="birthday, work, trip" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
      (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+'</details>';
   h+='<button class="btn primary block" id="popSave" style="margin-top:16px">Save — that’s what it was for</button>'+
-     '<button class="btn ghost block" id="popLater">Later — send to Inbox</button>';
+     '<button class="btn ghost block" id="popLater">Later — send to Inbox</button>'+
+     '<button class="btn ghost block danger" id="popDelete">Delete this transaction</button>';
   openSheet(h);
   var rows=document.getElementById("splitRows");
   function splitRow(name,amt,item){
@@ -4631,8 +4836,12 @@ function openPop(txnId){
       }).filter(function(r){return r.name||r.amtPaise})};
   };
   document.getElementById("popLater").onclick=function(){
-    POP.saveDraft();
-    SHEET.dirty=false;closeSheet(true);toast("In your Inbox — your typing is kept");render();
+    POP.saveDraft();persistDrafts(); /* typing kept for when it comes back from Inbox */
+    SHEET.dirty=false;
+    sendToInbox(t.id); /* unlabels + closes + toast/Undo — really lands in Inbox */
+  };
+  document.getElementById("popDelete").onclick=function(){
+    armDeleteTxn(this,t.id);
   };
   document.getElementById("popSave").onclick=function(){
     if(this.disabled||POP.saving)return;
@@ -5113,9 +5322,11 @@ function openTxnDetail(id){
   if(linked)h+='<div class="kv"><span>'+(t.type==="refund"?"Refunds":"Refunded by")+'</span><b>'+esc(headline(linked))+' · '+fmt(linked.amountPaise)+'</b></div>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
   if(t.rawText)h+='<details><summary>Original SMS</summary><p class="small" style="white-space:pre-wrap">'+esc(t.rawText)+'</p></details>';
-  if(t.type!=="refund"&&t.type!=="payment")
-    h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>';
-     '<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'">Delete this transaction</button>';
+  if(t.type!=="refund"&&t.type!=="payment"){
+    h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
+       '<button class="btn ghost block" data-later="'+esc(t.id)+'">Later — send to Inbox</button>';
+  }
+  h+='<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'">Delete this transaction</button>';
   openSheet(h);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
 }
@@ -5734,7 +5945,7 @@ function bind(){
   document.querySelectorAll("[data-card]").forEach(function(b){if(b.id==="exportHuman"||b.id==="editCard")return;b.onclick=function(){UI.tab="cards";UI.cardDetail=b.dataset.card;render();window.scrollTo(0,0)}});
   document.querySelectorAll("[data-edit-card]").forEach(function(b){b.onclick=function(){openCardEdit(b.dataset.editCard)}});
   document.querySelectorAll("[data-copy]").forEach(function(b){b.onclick=function(){copyText(b.dataset.copy,b.dataset.copylabel)}});
-  document.querySelectorAll("[data-deltxn]").forEach(function(b){b.onclick=function(){deleteTxnWithUndo(b.dataset.deltxn)}});
+  document.querySelectorAll("[data-deltxn]").forEach(function(b){b.onclick=function(){armDeleteTxn(b,b.dataset.deltxn)}});
   document.querySelectorAll("[data-delplan]").forEach(function(b){b.onclick=function(){
     if(actionLocked("delplan"))return;
     DB.plans=DB.plans.filter(function(p){return p.id!==b.dataset.delplan});save();render();toast("Plan removed");
@@ -5827,8 +6038,10 @@ document.getElementById("scrim").addEventListener("click",function(e){if(e.targe
 document.addEventListener("click",function(e){
   var pop=e.target.closest?e.target.closest("[data-pop]"):null;
   if(pop&&document.getElementById("sheet").contains(pop)){e.preventDefault();openPop(pop.dataset.pop);return}
+  var later=e.target.closest?e.target.closest("[data-later]"):null;
+  if(later&&document.getElementById("sheet").contains(later)){e.preventDefault();sendToInbox(later.dataset.later);return}
   var del=e.target.closest?e.target.closest("[data-deltxn]"):null;
-  if(del&&document.getElementById("sheet").contains(del)){e.preventDefault();deleteTxnWithUndo(del.dataset.deltxn);return}
+  if(del&&document.getElementById("sheet").contains(del)){e.preventDefault();armDeleteTxn(del,del.dataset.deltxn);return}
 });
 /* ---------- test pop: simulate a #sms= arrival without faking automation success ---------- */
 function testPop(){
