@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.44">
+<meta name="whatfor-build" content="2026-12-21.45">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -159,6 +159,7 @@ nav.tabs .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:re
 nav.tabs button{background:none;border:none;color:var(--faint);min-height:var(--tabh);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;font-weight:650;position:relative;padding:6px 0 4px}
 nav.tabs button.on{color:var(--gold)}
 nav.tabs .ic{font-size:20px;line-height:1}
+.queuepill{display:inline-flex;align-items:center;background:var(--amber);color:#241a05;font-size:12px;font-weight:800;border-radius:99px;min-width:22px;height:22px;justify-content:center;padding:0 7px;vertical-align:4px;margin-left:8px}
 nav.tabs .badge{position:absolute;top:6px;right:calc(50% - 22px);background:var(--amber);color:#241a05;font-size:10.5px;font-weight:800;border-radius:99px;min-width:19px;height:19px;display:flex;align-items:center;justify-content:center;padding:0 5px}
 .fab{position:fixed;right:16px;z-index:41;width:56px;height:56px;border-radius:50%;border:none;background:linear-gradient(160deg,var(--gold),var(--gold2));color:#241a05;font-size:28px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.5);
   bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 14px)}
@@ -908,7 +909,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.44"; /* .44: location default fixed — Settings ON means every Pop/Edit/Quick-add toggle starts ON (the old 2-hour window turned it off for any spend whose SMS carried a date, and a stale draft could stick it off); per-spend off is explicit-only and resets next spend; auto-labelled SMS/receipt spends (no Pop) background-attach GPS too. .43: Insights compact — analyser shows only months with spends (max 6, Show 12 months reveals the full year), card filter is one small-chip scroll row, average is over active months and labelled so, helper sentence gone; Places moves up directly after the analyser/Top 5, before the donut and trend line. .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.45"; /* .45: SAFETY — instant pop OFF everywhere. A bank SMS landing mid-payment/OTP must never yank the user out of Safari, so the default is queue + notification: the Shortcuts automation only appends the SMS to Shortcuts Storage (key whatfor-queue) and shows "Spend captured — tap to label"; nothing opens until the user taps the notification / the WhatFor Label shortcut, which drains the queue one #sms= at a time. Setup wizard rewritten as the queue recipe (Queue automation + Label shortcut, copy steps), the old one-tap instant package is deprecated — do not install, delete/turn off the old trigger — and existing automation users get a migration banner until they confirm the switch. Inbox carries the queue badge; #sms= still captures exactly as before when the user taps. The timed app-scheme web fallback is removed: no automatic navigation anywhere — Zomato/Ola/Rapido get a manual "Open website instead" second tap. Receipt-email and notification-hint recipes queue the same way instead of opening WhatFor unasked. .44: location default fixed — Settings ON means every Pop/Edit/Quick-add toggle starts ON (the old 2-hour window turned it off for any spend whose SMS carried a date, and a stale draft could stick it off); per-spend off is explicit-only and resets next spend; auto-labelled SMS/receipt spends (no Pop) background-attach GPS too. .43: Insights compact — analyser shows only months with spends (max 6, Show 12 months reveals the full year), card filter is one small-chip scroll row, average is over active months and labelled so, helper sentence gone; Places moves up directly after the analyser/Top 5, before the donut and trend line. .42: Insights Spend Analyser — card filter chips (All / change card), 12-month horizontal bars with dashed average line and axis labels, Top 5 categories as expandable rows (icon, total, share, top merchants and spends inside); category donut and trend line stay below, old 6-month columns retired into the analyser. .41: Cards is a card-stack wallet — total outstanding up top, hero front card (amount + pay-by + explained), next cards peeking in a stack below, tap a peek or swipe the hero to switch, switcher strip with All(n) + mini cards + add; Wallet/All-info toggle, All info = one compact table of every card's total, pay-by and explained %. Front card's transactions (cycle/month sections, swipe actions intact) sit below the stack; tapping the hero opens full card detail. .40: app-open fix — every platform open is a real same-tab anchor tap (scheme href for Zomato/Ola/Rapido, order-page href for the rest); JS navigation and target=_blank bypass iOS Universal Links, which is why only Amazon reached its app and the rest landed in Safari. The web fallback for scheme links arms on tap and fires only after 2.5s with the page still visible and no blur/pagehide. Settings gains per-platform test links. .39: scale — Timeline and card detail are month/cycle sections (current expanded, older one-line collapsed headers with total + count, tap to expand, sticky header while scrolling an open section); rows are compact inside one card per day with hairlines; Today Recent caps at 5; Cards list is compact rows; rendering is windowed (60 rows per open section, capped pinned/month/card lists) so 2,000 spends stay fast. Swipe Pin/Later/Delete unchanged. .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -928,13 +929,18 @@ var LOCK = null;
    and the one-shot forced-refresh guard for a stuck SMS pop. */
 var DEBUG_KEY = "whatfor.captureDebug.v1";
 var SMS_RELOAD_KEY = "whatfor.smsReloadGuard.v1";
-/* One-tap install: the exported "Spent Whatfor trigger" shortcut, iOS 27
-   automation trigger inside. Apple delivers it disabled — the user flips
-   Automation ON once (steps under the button say so). */
-var SHORTCUT_URL = "https://www.icloud.com/shortcuts/4dc474a4dfe14e87878bd5b99279970d";
+/* DEPRECATED (.45): the old one-tap "Spent Whatfor trigger" package
+   opened WhatFor the instant an SMS landed — a payment/OTP hijack
+   risk. Do NOT install it; anyone who has it should delete it or
+   turn its Automation OFF and build the queue recipe in setup.
+   The queue one-tap package needs a fresh export from a phone, so
+   until then setup teaches the two-shortcut build with copy steps.
+   Kept only so the address is on record; nothing links to it. */
+var OLD_INSTANT_SHORTCUT_URL = "https://www.icloud.com/shortcuts/4dc474a4dfe14e87878bd5b99279970d";
 /* The one route: Safari. Icon added with Open as Web App OFF, so the
-   icon and the SMS pops share Safari's storage. The trigger package
-   already carries SAFARI_BASE + URL Encoded Text — no editing needed.
+   icon and queued spends (opened by the user's tap on WhatFor Label)
+   share Safari's storage. SAFARI_BASE + URL Encoded Text lives in the
+   Label shortcut only — the Queue automation never opens anything.
    Capture also silently accepts older address shapes for compat. */
 var SAFARI_BASE = "https://whatfor-app.github.io/whatfor/#sms=";
 var TXN_TYPES=["spend","refund","payment","emi","fee"];
@@ -1052,7 +1058,7 @@ function isPureNumericMerchant(name){
   return !!name&&/^\+?[\d\s\-]{7,}$/.test(String(name).trim());
 }
 /* ---------- state ---------- */
-function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],receipts:[],hints:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:"",lastExportAt:"",lastExportCount:"",backupSnoozeUntil:""}}}
+function blank(){return {version:1,cards:[],txns:[],plans:[],orders:[],attention:[],receipts:[],hints:[],flags:{setupDismissed:false,installDismissed:false,automationDone:false,sampleLoaded:false,safariBannerSeen:false,safariBannerPending:false,standaloneWarnDismissed:false,storageWarn:"",queueSafeAck:false,lastExportAt:"",lastExportCount:"",backupSnoozeUntil:""}}}
 function isNum(v){return typeof v==="number"&&isFinite(v)}
 function isStr(v){return typeof v==="string"}
 function idOk(v){return isStr(v)&&/^[A-Za-z0-9_-]{1,80}$/.test(v)}
@@ -2003,9 +2009,9 @@ function navigate(tab,fromGoto){
 }
 function isStandalone(){return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true}
 function hasAutomationCapture(){return !!DB.flags.automationDone||DB.txns.some(function(t){return t.source==="automation"})}
-/* Safari is the only route: icon OFF, so pops and icon share Safari's
+/* Safari is the only route: icon OFF, so queued spends and icon share Safari's
    storage. Apple defaults Open as Web App ON, so forgetting one switch
-   silently creates a separate full-screen copy pops can never reach.
+   silently creates a separate full-screen copy queued spends can never reach.
    Harden against the default, not the user: show the switch, rescue
    immediately if it was left ON, confirm loudly when it's right. */
 function hasStandaloneData(){
@@ -2020,14 +2026,14 @@ function webAppTrapMock(){
    '<div class="mockrow"><span class="mocklabel">Open as Web App</span>'+
    '<span class="iosswitch"><i></i><span class="offtag">OFF</span></span></div>'+
    '<div class="mockpoint">↑ Make it grey like this</div></div>'+
-   '<div class="trapcallout"><span class="bang" aria-hidden="true">!</span><span>Apple turns this <b>ON</b> by default — switch it <b>OFF</b> or pops won’t reach your data.</span></div></div>';
+   '<div class="trapcallout"><span class="bang" aria-hidden="true">!</span><span>Apple turns this <b>ON</b> by default — switch it <b>OFF</b> or queued spends won’t reach your data.</span></div></div>';
 }
 function correctCopyBanner(){
   if(isStandalone())return "";
   var ua=navigator.userAgent||"";
   var iosSafari=/iPhone|iPad|iPod/.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
-  if(!iosSafari)return '<div class="correctcopy"><span><b>Open WhatFor in iPhone Safari</b> — that is where SMS pops land.</span></div>';
-  return '<div class="correctcopy"><span class="tick" aria-hidden="true">✓</span><span><b>Correct copy.</b> This is Safari WhatFor — SMS pops land right here.</span></div>';
+  if(!iosSafari)return '<div class="correctcopy"><span><b>Open WhatFor in iPhone Safari</b> — that is where queued spends open when you tap.</span></div>';
+  return '<div class="correctcopy"><span class="tick" aria-hidden="true">✓</span><span><b>Correct copy.</b> This is Safari WhatFor — queued spends open right here when you tap.</span></div>';
 }
 /* Session-only escape hatch: hiding the rescue never persists, so the
    next launch of a wrong copy rescues again instead of going silent. */
@@ -2037,7 +2043,7 @@ function standaloneWarning(){
   var hasData=hasStandaloneData();
   return '<section class="splitwarn rescue" role="alert"><div class="k">Wrong copy</div>'+
    '<h1>Wrong copy — 30-second fix</h1>'+
-   '<p>Apple added this icon as a web app, so SMS pops can’t reach this copy. Easy fix:</p>'+
+   '<p>Apple added this icon as a web app, so queued spends can’t reach this copy. Easy fix:</p>'+
    (hasData
      ?'<p><b>'+DB.txns.length+' spend'+(DB.txns.length===1?"":"s")+' saved here.</b> Export first, import in the right copy after.</p>'+
       '<button class="btn primary block" id="rescueExport">'+ICONS.share+'Export my spends first</button>'
@@ -2616,7 +2622,7 @@ function bindSectionControls(root){
    Hard budget: under ~40 visible words on any step screen. Everything
    else (wrong screens, older iOS, symptoms) hides behind one link. */
 var SETUP_KEY="whatfor.setup.v1";
-var SETUP_TITLES=["Add the Home Screen icon","Open Shortcuts","Message contains spent","Three switches","Add 3 actions","Test it, copy it"];
+var SETUP_TITLES=["Add the Home Screen icon","Open Shortcuts","Message contains spent","The switches","Queue it, don’t open it","Label when ready"];
 var SETUP=loadSetup();
 function loadSetup(){
   var s={step:1,sub:1,open:false,autoAdvanced:false};
@@ -2633,14 +2639,14 @@ function loadSetup(){
 }
 function saveSetupState(s){try{localStorage.setItem(SETUP_KEY,JSON.stringify(s))}catch(e){}}
 function saveSetup(){saveSetupState(SETUP)}
-/* Setup is done when a real pop proved it OR the user says so — manual
-   install (or a pop that landed in another copy) never sets the flag by
+/* Setup is done when a queued spend the user tapped open proved it OR
+   the user says so — building the shortcuts never sets the flag by
    itself, so without this the yellow box could never go away. */
 function markSetupDone(){
-  DB.flags.automationDone=true;
+  DB.flags.automationDone=true;DB.flags.queueSafeAck=true;
   SETUP.open=false;SETUP.step=6;SETUP.sub=3;SETUP.autoAdvanced=true;
   saveSetup();var ok=save();render();window.scrollTo(0,0);
-  if(ok)toast("SMS pop-ups on \u2713");
+  if(ok)toast("Spend queue on \u2713 — nothing opens until you tap");
 }
 /* An automation-source spend arriving via import / restore / another tab
    is proof too: setup leaves Today, Settings can still reopen it. */
@@ -2685,28 +2691,31 @@ function setupTrouble(){
   return '<div class="wlinks"><button type="button" class="wlink" id="setupTrouble" aria-expanded="false" aria-controls="setupTroublePanel">Something not working?</button>'+
    '<button type="button" class="wlink" id="setupCollapse">Collapse</button></div>'+
    '<div id="setupTroublePanel" hidden><ul class="setup-list">'+
+   '<li><b>Why no instant pop?</b> On purpose. If a bank SMS lands while you are paying — “do not refresh”, OTP on screen — an instant pop yanks you out of Safari and can kill the transaction. Queue + notification can never do that: the SMS is stored silently, you tap when you are ready.</li>'+
+   '<li><b>Still have the old “Spent Whatfor trigger”?</b> That is the instant pop — <b>delete it</b> (long-press → Delete) or open it and turn <b>Automation OFF</b>. The old one-tap install package is deprecated: do not install it again.</li>'+
+   '<li><b>Notification but nothing opens:</b> correct — that is the safe design. Tap the notification, or tap <b>WhatFor Label</b> on your Home Screen, and the oldest queued spend opens. Tap again for the next one.</li>'+
    '<li><b>Send / Find / Delete Message?</b> Wrong screen — you searched Actions. Tap the <b>Automation</b> chip atop that sheet, or ✕ then <b>Edit → Automation</b>, and pick <b>Message — “When I receive a message”</b>.</li>'+
    '<li><b>“Describe a shortcut”?</b> Tap <b>Edit</b> for the manual editor.</li>'+
-   '<li><b>Full-screen icon, no Safari bars?</b> Wrong copy — it was added with <b>Open as Web App ON</b> and pops can’t reach it. Delete the icon, then Safari → <b>Share → Add to Home Screen → Open as Web App OFF</b> → Add. Spends saved in the full-screen copy move via Settings → Export / Import.</li>'+
-   '<li><b>Older iPhone (iOS 26−):</b> Shortcuts → <b>Automation</b> tab → <b>+</b> → <b>Message</b>. Sender stays <b>empty</b>; Message Contains = your word; <b>Run Immediately</b> (not After Confirmation); <b>Notify When Run OFF</b>; Next → New Blank Automation. In URL Encode choose <b>Shortcut Input → Content</b> (old layout only).</li>'+
+   '<li><b>Full-screen icon, no Safari bars?</b> Wrong copy — it was added with <b>Open as Web App ON</b> and queued spends can’t reach it. Delete the icon, then Safari → <b>Share → Add to Home Screen → Open as Web App OFF</b> → Add. Spends saved in the full-screen copy move via Settings → Export / Import.</li>'+
+   '<li><b>Older iPhone (iOS 26−):</b> the queue needs iOS 27 Shortcuts Storage, so there is no safe automatic capture there — add spends with the <b>+</b> button or paste the SMS in Capture. Do not build the old instant-open version.</li>'+
    '<li><b>Why not pick a Sender?</b> That picker lists Contacts only — bank IDs like HDFCBK are not contacts. Any sender; the word filters.</li>'+
    '<li><b>It asks before running:</b> blue arrow after “where” → <b>Automation ON</b>, <b>Confirm Before Run OFF</b>; <b>ⓘ → Privacy → Allow Running When Locked ON</b>.</li>'+
-   '<li><b>Notification every spend:</b> turn <b>Notify When Run OFF</b>.</li>'+
-   '<li><b>Pop opens blank / no amount:</b> URL Encode must use the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). No space after <b>=</b>; bubble touches it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
-   '<li><b>Nothing happens:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can hide it; locked, it pops on unlock.</li>'+
-   '<li><b>Pop opens Safari?</b> Correct — that is the route. The icon (Open as Web App <b>OFF</b>) opens the same Safari copy, so pops and icon share one dataset.</li>'+
-   '<li><b>The trigger address:</b> Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text. The install package already has it — only manual builds type it.</li>'+
-   '<li><b>Moving from the old address?</b> Export JSON there (<b>Settings → Export JSON</b>), import it here (<b>Settings → Import JSON backup</b>), update the trigger Text to the new address above, and re-add the Home Screen icon from here. Spends do not move by themselves.</li>'+
+   '<li><b>Two notifications per spend:</b> turn <b>Notify When Run OFF</b> — the “Spend captured” notification is the only one you want.</li>'+
+   '<li><b>Label opens blank / no amount:</b> in <b>WhatFor Queue</b>, Append must store the <b>Message bubble → Content</b> — never Shortcut Input (empty on iOS 27) or Sender (just “HDFCBK”). In <b>WhatFor Label</b>, URL Encode takes the first stored item; Text = the WhatFor address + URL Encoded Text, no space after <b>=</b>, bubble touching it; Open URLs opens <b>Text</b>; Mode = <b>Encode</b>.</li>'+
+   '<li><b>No notification at all:</b> still “Sender is Sender”? Redo step 3. Tapped <b>+ Add Filter</b>? Undo it. Check step 4 switches and your bank’s exact verb, one word alone. Focus can silence the banner — the spend is still queued; tap <b>WhatFor Label</b> anytime.</li>'+
+   '<li><b>Label opens Safari?</b> Correct — that is the route, and it only happens on your tap. The icon (Open as Web App <b>OFF</b>) opens the same Safari copy, so queue and icon share one dataset.</li>'+
+   '<li><b>The Label address:</b> Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text. It lives in WhatFor Label only — WhatFor Queue must never contain Open URLs.</li>'+
+   '<li><b>Moving from the old address?</b> Export JSON there (<b>Settings → Export JSON</b>), import it here (<b>Settings → Import JSON backup</b>), update the Label Text to the new address above, and re-add the Home Screen icon from here. Spends do not move by themselves.</li>'+
    '<li><b>Opens another browser:</b> Settings → Apps → Default Apps → Browser → <b>Safari</b>.</li>'+
-   '<li><b>Two pops, one spend:</b> two keywords matched. Delete the overlapping automation.</li>'+
-   '<li><b>Which word?</b> spent (HDFC, Amex) · debited (ICICI, Kotak) · charged (Axis) · credited (refunds). No Duplicate option? Repeat steps 2–5 with the new word.</li>'+
+   '<li><b>Same spend queued twice:</b> two keywords matched. Delete the overlapping Queue automation; WhatFor flags the duplicate in Inbox either way.</li>'+
+   '<li><b>Which word?</b> spent (HDFC, Amex) · debited (ICICI, Kotak) · charged (Axis) · credited (refunds). Duplicate WhatFor Queue per word, change only the word.</li>'+
    "</ul></div>";
 }
 function setupStepBody(base){
   var s=SETUP.step;
   if(s===1){
     if(isStandalone()){
-      return '<div class="waction"><p>You’re in the <b>full-screen copy</b> — wrong one. Pops land in Safari WhatFor.</p></div>'+
+      return '<div class="waction"><p>You’re in the <b>full-screen copy</b> — wrong one. Queued spends open in Safari WhatFor, on your tap.</p></div>'+
        webAppTrapMock()+
        setupSee("delete this icon, re-add with the switch <b>grey / OFF</b> as shown, finish setup there.");
     }
@@ -2715,10 +2724,10 @@ function setupStepBody(base){
      '<li>Switch <b>Open as Web App OFF</b>:</li></ol></div>'+
      webAppTrapMock()+
      '<div class="waction"><p>Tap <b>Add</b>, open the new icon.</p></div>'+
-     setupSee("the icon opens <b>Safari WhatFor</b> (Safari bars visible). Correct — pops land in this same copy.");
+     setupSee("the icon opens <b>Safari WhatFor</b> (Safari bars visible). Correct — queued spends open in this same copy, only when you tap.");
   }
   if(s===2){
-    return '<div class="waction"><ol>'+
+    return '<div class="waction"><p>First shortcut: <b>WhatFor Queue</b> — it only stores the SMS and notifies. It never opens anything.</p><ol>'+
      '<li>Open <b>Shortcuts</b> below</li>'+
      '<li><b>Library → Automation → +</b></li>'+
      '<li><b>Edit → Automation → Message</b> trigger</li></ol></div>'+
@@ -2738,83 +2747,101 @@ function setupStepBody(base){
      '<div class="switchrows">'+
      '<div class="switchrow"><span>Automation</span><span class="onoff on">ON</span></div>'+
      '<div class="switchrow"><span>Confirm Before Run</span><span class="onoff off">OFF</span></div>'+
+     '<div class="switchrow"><span>Notify When Run</span><span class="onoff off">OFF</span></div>'+
      '<div class="switchrow"><span>Allow Running When Locked</span><span class="onoff on">ON</span></div>'+
      "</div>"+
-     setupSee("all three match. It now runs unasked.");
+     setupSee("all four match. It now queues silently, unasked — even locked, even mid-payment.");
   }
   if(s===5){
     var head=setupSubHead("Action");
     if(SETUP.sub===1){
-      return head+'<div class="waction"><p>Add: <b>URL Encode</b></p><ol>'+
-       '<li>Tap blue <b>Text</b> pill</li>'+
-       '<li>Pick <b>Message</b> bubble below trigger</li>'+
-       '<li>Tap → <b>Get → Content</b></li></ol>'+
-       '<p><b>Never Shortcut Input.</b></p></div>'+
-       setupSee("<i>URL Encode [Message · Content]</i>");
+      return head+'<div class="waction"><p>Add: <b>Append to Storage</b> (search “Storage”)</p><ol>'+
+       '<li>Value: tap the pill → <b>Message</b> bubble below trigger → <b>Get → Content</b></li>'+
+       '<li>Key: paste this, exactly:</li></ol></div>'+
+       copyRow("whatfor-queue","Queue key copied — paste it as the Storage key")+
+       '<div class="waction"><p><b>Never Shortcut Input</b> (empty on iOS 27).</p></div>'+
+       setupSee("<i>Append [Message · Content] to Storage · whatfor-queue</i>");
     }
     if(SETUP.sub===2){
-      return head+'<div class="waction"><p>Add action: plain <b>Text</b>. Paste:</p></div>'+
-       copyRow(base,"WhatFor address copied — paste it in the Text action")+
-       '<div class="waction"><p>Cursor after <b>=</b> → <b>Select Variable → URL Encoded Text</b></p></div>'+
-       setupSee("blue bubble <b>touching =</b>, no space.");
+      return head+'<div class="waction"><p>Add action: <b>Show Notification</b>. Paste as its text:</p></div>'+
+       copyRow("Spend captured — tap to label","Notification text copied — paste it in Show Notification")+
+       '<div class="waction"><p>Title: <b>WhatFor</b>. That banner is all that ever appears on its own.</p></div>'+
+       setupSee("two actions: Append to Storage, then Show Notification.");
     }
-    return head+'<div class="waction"><p>Add action: <b>Open URLs</b></p><ol>'+
-     '<li>Blue <b>URL</b> pill → <b>Select Variable → Text</b></li>'+
-     '<li>Rename it:</li></ol></div>'+
-     copyRow("WhatFor Pop","Name copied")+
-     setupSee("three actions, that order, nothing else.");
+    return head+'<div class="waction"><p>Name it:</p></div>'+
+     copyRow("WhatFor Queue","Name copied")+
+     '<div class="waction"><p><b>Never add Open URLs here.</b> Opening is what could hijack a payment — this shortcut must only store + notify.</p></div>'+
+     setupSee("WhatFor Queue = trigger + 2 actions, nothing that opens.");
   }
-  /* step 6, three parts */
+  /* step 6, three parts: the Label shortcut drains the queue on tap */
   var head6=setupSubHead("Part");
   if(SETUP.sub===1){
-    return head6+'<div class="waction"><p>See the pop first — fake ₹2,499 Amazon, labelled TEST:</p></div>'+
-     '<button class="btn primary block" id="testPop">Test pop</button>'+
-     setupSee("“What was it for?” Delete it later in Timeline.");
+    return head6+'<div class="waction"><p>Second shortcut — new, no trigger. Name it:</p></div>'+
+     copyRow("WhatFor Label","Name copied")+
+     '<div class="waction"><ol>'+
+     '<li><b>Get Storage</b> · key <b>whatfor-queue</b> → <b>Get First Item</b></li>'+
+     '<li><b>Remove</b> that item from Storage (so it opens once)</li>'+
+     '<li><b>URL Encode</b> the item</li>'+
+     '<li><b>Text</b> = paste below, cursor after <b>=</b> → <b>Select Variable → URL Encoded Text</b></li>'+
+     '<li><b>Open URLs</b> → blue pill → <b>Select Variable → Text</b></li></ol></div>'+
+     copyRow(base,"WhatFor address copied — paste it in the Text action")+
+     setupSee("one tap opens the oldest queued spend. More waiting? Tap again after labelling.");
   }
   if(SETUP.sub===2){
-    return head6+'<div class="waction"><p>Ask someone to text you:</p></div>'+
+    return head6+'<div class="waction"><p><b>WhatFor Label → ⓘ → Add to Home Screen.</b> Then ask someone to text you:</p></div>'+
      copyRow("Rs.100 spent on HDFC Bank Card 1234 at AMAZON","Test SMS copied — ask someone to text it to you")+
-     setupSee("WhatFor pops in Safari with <b>₹100 Amazon</b> within seconds.");
+     setupSee("only a <b>“Spend captured” notification</b> — nothing opens, even if you are mid-payment. Tap it (or WhatFor Label) when ready: <b>₹100 Amazon</b> asks “What was it for?”");
   }
   return head6+'<div class="waction"><p>Tap a word to copy:</p></div>'+
    '<div class="chips"><button class="chip" data-copy="debited" data-copylabel="Trigger word copied">debited</button><button class="chip" data-copy="charged" data-copylabel="Trigger word copied">charged</button><button class="chip" data-copy="credited" data-copylabel="Trigger word copied">credited</button></div>'+
-   '<div class="waction"><p><b>Long-press WhatFor Pop → Duplicate</b>, change only the word.</p></div>'+
-   setupSee("one automation per word. Done.");
+   '<div class="waction"><p><b>Long-press WhatFor Queue → Duplicate</b>, change only the word. WhatFor Label stays one.</p></div>'+
+   setupSee("one Queue per word, one Label for all. Done — and nothing can hijack a payment again.");
 }
 function setupCard(){
-  /* Done (proven by a pop, or confirmed by the user): nothing on Today.
-     Manage / reinstall live in Settings; reopening from there sets
-     SETUP.open and shows the wizard again. The correct-copy
-     confirmation appears only inside setup, never as a permanent row. */
-  if(hasAutomationCapture()&&!SETUP.open)return "";
+  /* Done (proven by a tapped-open queued spend, or confirmed by the
+     user): nothing on Today — EXCEPT the .45 safety migration: anyone
+     whose automation predates queue mode may still have the instant
+     trigger that can hijack a payment, so they get one banner until
+     they confirm the switch. Manage lives in Settings; reopening
+     from there sets SETUP.open and shows the wizard again. */
+  if(hasAutomationCapture()&&!SETUP.open){
+    if(DB.flags.queueSafeAck)return "";
+    return '<section class="splitwarn" role="alert"><div class="k">Safety change</div>'+
+     '<h1 style="font-size:24px">Instant pop is off. Queue + notification is the new default.</h1>'+
+     '<p>Why: a bank SMS landing mid-payment — “do not refresh”, OTP on screen — used to yank you out of Safari into WhatFor. That can kill a transaction. Now the SMS is <b>stored silently</b>, you get a <b>“Spend captured — tap to label”</b> notification, and WhatFor opens <b>only when you tap</b>.</p>'+
+     '<p><b>One thing to do:</b> delete the old <b>“Spent Whatfor trigger”</b> shortcut (or turn its Automation OFF) — that is the instant pop — then build <b>WhatFor Queue</b> + <b>WhatFor Label</b> with the guided steps. The old one-tap package is deprecated: do not install it.</p>'+
+     '<button type="button" class="btn primary block" id="queueMigrateShow">Show me the queue setup</button>'+
+     '<button type="button" class="btn ghost block" id="queueMigrateDone" style="margin-top:8px">I’ve switched ✓ — hide this</button></section>';
+  }
   var base=SAFARI_BASE;
   var pct=Math.round(SETUP.step/6*100);
   var head='<section class="hero setupwiz" id="setupCard">'+
    '<div class="wtop"><span class="wstepof">Step '+SETUP.step+" of 6</span>"+setupDots(SETUP.open)+"</div>"+
    '<div class="wbar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
   if(!SETUP.open){
-    /* Front door, the Safari route in order: 1 icon OFF, 2 install the
-       trigger package (address already inside — nothing to edit) or
-       build it manually, 3 switches, 4 test. The 6-step wizard below
-       is the manual trigger build. */
+    /* Front door, queue + notification (.45): 1 icon OFF, 2 build
+       WhatFor Queue (store + notify, opens nothing), 3 build
+       WhatFor Label (tap drains one queued spend), 4 test. The
+       6-step wizard below is the guided build with copy steps.
+       The old instant one-tap package is deprecated — no install
+       link anywhere; its rebuild as a queue package needs a fresh
+       export from a phone. */
     return '<section class="hero setupwiz" id="setupCard">'+
-     '<h1 id="setupHeading" tabindex="-1">Turn on SMS pop-ups</h1>'+
+     '<h1 id="setupHeading" tabindex="-1">Spends queue safely — no pop-ups</h1>'+
      correctCopyBanner()+
-     '<p class="wcompact-sub">Card SMS opens WhatFor in Safari asking “What was it for?” Four steps:</p>'+
+     '<p class="wcompact-sub">A card SMS is <b>stored silently</b> and you get one notification: <b>“Spend captured — tap to label.”</b> WhatFor opens only when <b>you</b> tap — never mid-payment, never over an OTP screen. That instant pop is gone for good.</p>'+
      '<ol class="installsteps">'+
      '<li>'+(isStandalone()
-        ?'<b>Wrong copy:</b> this full-screen icon can’t receive pops. Delete it, then in Safari: <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()
+        ?'<b>Wrong copy:</b> this full-screen icon can’t receive queued spends. Delete it, then in Safari: <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()
         :'<b>Add the icon:</b> Safari <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()+
-         '<span style="display:block;margin-top:10px">That icon opens this same Safari copy, so pops and icon share your spends.</span>')+'</li>'+
-     '<li><b>Install the trigger:</b>'+
-       '<a class="btn primary block installbtn" style="margin:10px 0" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a>'+
-       'Install → <b>Get Shortcut / Add</b>. That is it — the WhatFor address is already inside, nothing to edit.</li>'+
-     '<li><b>Flip the switches:</b> open it in Shortcuts → <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
-     '<li><b>Test:</b> next card SMS (or a test “spent” text) should pop <b>WhatFor in Safari</b> with the amount.</li></ol>'+
-     '<p class="installnote">Covers SMS saying “<b>spent</b>” — duplicate it via <b>Manage</b> for debited / charged / credited. No trigger yet? You can still add spends by hand with the <b>+</b> button.</p>'+
-     '<details><summary>Already using WhatFor at the old address?</summary><p class="installnote"> WhatFor moved to <b>whatfor-app.github.io/whatfor</b> — your spends stay at the old address until you move them: there, <b>Settings → Export JSON</b>; here, <b>Settings → Import JSON backup</b>. Then update your trigger’s Text to <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, and re-add the Home Screen icon from this address.</p></details>'+
-     '<button type="button" class="btn block setupdonebtn" id="setupDoneBtn">I’ve done this ✓ — hide this box</button>'+
-     '<button type="button" class="wlink manuallink" id="setupContinue">Prefer manual / no iOS 27? Build the trigger yourself'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
+         '<span style="display:block;margin-top:10px">That icon opens this same Safari copy, so queued spends and icon share your data.</span>')+'</li>'+
+     '<li><b>Build WhatFor Queue</b> (2 minutes, guided below): Message contains <b>spent</b> → <b>Append to Storage</b> (key <b>whatfor-queue</b>) → <b>Show Notification</b>. It never opens anything.</li>'+
+     '<li><b>Build WhatFor Label</b> + add it to your Home Screen: one tap opens the oldest queued spend asking “What was it for?” — tap again for the next.</li>'+
+     '<li><b>Test:</b> a card SMS should bring only the notification. Tap it when ready; the spend is waiting in <b>Inbox</b> with its queue badge.</li></ol>'+
+     '<p class="installnote">Covers SMS saying “<b>spent</b>” — duplicate WhatFor Queue for debited / charged / credited. Apple delivers shared automations switched off, so the one-tap queue package (being rebuilt) will still need its Automation flipped ON once. <b>The old instant-pop package is deprecated — do not install it.</b> No setup yet? Add spends by hand with the <b>+</b> button.</p>'+
+     '<details><summary>Already using WhatFor at the old address?</summary><p class="installnote"> WhatFor moved to <b>whatfor-app.github.io/whatfor</b> — your spends stay at the old address until you move them: there, <b>Settings → Export JSON</b>; here, <b>Settings → Import JSON backup</b>. Then update WhatFor Label’s Text to <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, delete the old instant trigger, and re-add the Home Screen icon from this address.</p></details>'+
+     '<button type="button" class="btn primary block setupdonebtn" id="setupContinue">Build the queue — guided steps'+(SETUP.step>1?' (step '+SETUP.step+' of 6)':'')+'</button>'+
+     '<button type="button" class="wlink manuallink" id="setupDoneBtn">I’ve done this ✓ — hide this box</button></section>';
   }
   var last=SETUP.step===6&&SETUP.sub===3;
   var first=SETUP.step===1;
@@ -2855,8 +2882,8 @@ function viewToday(){
   var h=banner;
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
-    '<p class="sub">Spend on a card → the SMS pops this app → you name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.</p>'+
-    '<div class="card empty"><div class="big">Nothing here yet — and that’s fine.</div><p class="small">No signup, no card form, no setup wizard. Your first spend pops up here, and its card creates itself.</p>'+
+    '<p class="sub">Spend on a card → the SMS queues silently → you tap the notification when ready and name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.</p>'+
+    '<div class="card empty"><div class="big">Nothing here yet — and that’s fine.</div><p class="small">No signup, no card form, no setup wizard. Your first spend waits in Inbox, and its card creates itself.</p>'+
     '<button class="btn primary block" id="manualAddEmpty">Add a spend manually</button>'+
     '<button class="btn block" id="loadSample" style="margin-top:8px">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
     return h;
@@ -2932,8 +2959,9 @@ function attentionHtml(){
 }
 function viewInbox(){
   var un=unlabelled();
-  var h='<h1>Inbox</h1>';
-  if(!un.length)return h+magicInboxHtml()+(DB.txns.length?'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">All named</div><p class="small">Every spend knows what it was for. Nothing is waiting on you.</p></div>':'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">Nothing waiting</div><p class="small">When a spend lands, it will pop up here so you can name what it was for.</p></div>')+duplicatesHtml()+attentionHtml();
+  var h='<h1>Inbox'+(un.length?'<span class="queuepill" aria-label="'+un.length+' queued spends waiting">'+un.length+'</span>':"")+'</h1>'+
+   '<p class="sub">Queued spends wait here — captured silently, opened only by your tap. Nothing ever interrupts a payment.</p>';
+  if(!un.length)return h+magicInboxHtml()+(DB.txns.length?'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">All named</div><p class="small">Every spend knows what it was for. Nothing is waiting on you.</p></div>':'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">Nothing waiting</div><p class="small">When a spend is captured, it will queue here so you can name what it was for — whenever you are ready.</p></div>')+duplicatesHtml()+attentionHtml();
   var split=splitPinned(un);
   var queue=split.rest;
   var total=un.length;
@@ -5204,7 +5232,7 @@ function lockSettingsHtml(){
   }
   var hasFace=!!LOCK.record.credId;
   h+='<div class="lockrow"><div class="grow"><div class="t">Lock WhatFor</div>'+
-    '<div class="s">On — locks on open and after 1 minute in the background. SMS spends still capture while locked; the pop waits until you unlock.</div></div>'+
+    '<div class="s">On — locks on open and after 1 minute in the background. Queued spends still capture while locked; labelling waits until you unlock.</div></div>'+
     '<button type="button" class="switchbtn" id="lockToggle" role="switch" aria-checked="true" aria-label="Lock WhatFor"><i></i></button></div>';
   h+='<div class="lockrow"><div class="grow"><div class="t">Face ID</div>'+
     '<div class="s">'+(hasFace?"On for this copy of WhatFor on this phone. PIN always works too.":"Off — unlock with Face ID instead of typing your PIN.")+'</div></div>'+
@@ -6886,7 +6914,7 @@ function reconcile(text,card){
    Redirect audit (.38): only confident order-history URLs ship as
    web links. Zomato has NO web order history — zomato.com/orders is
    the @orders user profile — so Zomato/Ola/Rapido carry appUrl (app
-   scheme attempt) + ordersUrl as the timed web fallback + hint for
+   scheme attempt) + ordersUrl as the manual website link + hint for
    where history lives in-app. Instamart's /instamart/ is a universal
    link into the app, so it stays a plain link with a hint.
    Opening rule (.40): platformAnchor() renders EVERY platform open
@@ -7473,7 +7501,7 @@ function popOrderHtml(t,draft){
    '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
    '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Different '+esc(p.name)+' account</label>'+
    '<p class="quietline">'+
-     platformAnchor(p,oid,"Open "+esc(p.name)+((p.appUrl||p.hint)?"":" orders")+" ↗","")+
+     platformAnchor(p,oid,"Open "+esc(p.name)+((p.appUrl||p.hint)?"":" orders")+" ↗","")+platformWebLink(p)+
    (p.hint?' · '+esc(p.hint):"")+'</p>';
 }
 function detailOrderHtml(t){
@@ -7487,7 +7515,7 @@ function detailOrderHtml(t){
   var exact=hasExactOrderLink(p.key,t.orderId);
   var label=(p.appUrl||p.hint)?"Open "+p.name:"Open in "+p.name;
   var btn=platformAnchor(p,t.orderId,esc(label)+" "+ICONS.external,"btn sm");
-  return '<div class="orderline">'+btn+
+  return '<div class="orderline">'+btn+platformWebLink(p)+
    '<span class="small osub">'+(t.orderId?esc(t.orderId):"")+'</span></div>'+
    (p.hint?'<p class="quietline" style="margin:2px 0 0">In '+esc(p.name)+': '+esc(p.hint)+'</p>':"")+
    (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Different account — the order may not show.</p>':"");
@@ -7498,45 +7526,19 @@ function detailOrderHtml(t){
    order-page href is claimed by the app as a Universal Link.
    JS navigation (script-set URL / window.open) and target="_blank"
    bypass that claim and land in Safari — the old code did both,
-   which is why only Amazon reached its app. Scheme anchors carry
-   data-open-platform so the click handler can arm the web fallback
-   WITHOUT preventDefault — the anchor still does the opening. */
+   which is why only Amazon reached its app.
+   .45: NO timed web fallback. Nothing navigates on a timer, ever —
+   if the app is missing the scheme tap simply does nothing, and
+   the website is a manual second tap (platformWebLink). */
 function platformAnchor(p,orderId,inner,cls){
   var href=p.appUrl?p.appUrl:orderDeepLink(p.key,orderId);
-  return '<a'+(cls?' class="'+cls+'"':"")+' href="'+esc(href)+'" target="_self"'+
-    (p.appUrl?' data-open-platform="'+esc(p.key)+'"':"")+'>'+inner+'</a>';
+  return '<a'+(cls?' class="'+cls+'"':"")+' href="'+esc(href)+'" target="_self">'+inner+'</a>';
 }
-/* Web fallback for scheme links, armed on tap: fires only after
-   2.5s AND the page is still visible AND nothing blurred or hid it
-   in between — any blur/pagehide/hide means the app took over, so
-   returning to WhatFor never bounces to the website (the .38 1.6s
-   timer did exactly that). A timer that slept far past its slot
-   also means the app had opened; skip the fallback. This is the
-   one JS navigation left, and only for "app not installed". */
-var PLATFORM_FALLBACK_OFF=null;
-function armPlatformFallback(key){
-  var p=platformByKey(key);if(!p||!p.appUrl)return;
-  if(PLATFORM_FALLBACK_OFF)PLATFORM_FALLBACK_OFF();
-  var started=Date.now(),left=false,timer=0;
-  function off(){
-    clearTimeout(timer);
-    document.removeEventListener("visibilitychange",onVis);
-    window.removeEventListener("pagehide",markLeft);
-    window.removeEventListener("blur",markLeft);
-    if(PLATFORM_FALLBACK_OFF===off)PLATFORM_FALLBACK_OFF=null;
-  }
-  function markLeft(){left=true;off()}
-  function onVis(){if(document.hidden)markLeft()}
-  timer=setTimeout(function(){
-    var slept=Date.now()-started>4000;
-    off();
-    if(left||slept||document.hidden)return;
-    window.location.assign(p.ordersUrl);
-  },2500);
-  PLATFORM_FALLBACK_OFF=off;
-  document.addEventListener("visibilitychange",onVis);
-  window.addEventListener("pagehide",markLeft);
-  window.addEventListener("blur",markLeft);
+/* Manual second tap for scheme platforms: the website, only when
+   the user asks for it. Never auto-fired (.45). */
+function platformWebLink(p){
+  if(!p.appUrl)return "";
+  return ' <a href="'+esc(p.ordersUrl)+'" target="_self">Open website instead ↗</a>';
 }
 /* Settings diagnostics (.40): one real anchor per platform, exactly
    as a spend renders it, so a tap proves on this phone whether the
@@ -7545,7 +7547,7 @@ function platformTestHtml(){
   return '<h3>App links — test</h3>'+
    '<p class="small">Tap one: it should open that app, not Safari. '+
    'Zomato, Ola and Rapido open by app link; the rest by their order page, which the app claims. '+
-   'Landing on a website means that app isn’t claiming its link on this phone.</p>'+
+   'Nothing auto-redirects: if an app is missing, the tap does nothing and the spend offers an “Open website instead” link for you to tap yourself.</p>'+
    '<div class="chips">'+PLATFORMS.map(function(p){
      return platformAnchor(p,"",esc(p.name)+" ↗","btn sm");
    }).join("")+'</div>';
@@ -7557,12 +7559,13 @@ function magicSetupHtml(){
   return '<h3>Receipts</h3>'+
    '<p class="small">Receipts name the spend and link the exact order. On this phone only.</p>'+
    '<button class="btn primary block" id="magicPaste">Paste a receipt</button>'+
-   '<details><summary>Receipt email — zero-tap</summary>'+
+   '<details><summary>Receipt email — queued, tap to label</summary>'+
    '<ol class="setup-list">'+
    '<li>Add the mailbox your receipts land in to <b>Apple Mail</b> (Gmail works as a silent copy — keep reading in Gmail, turn Mail notifications off). Gmail-in-Mail can lag ~15 min; labelling doesn’t mind.</li>'+
    '<li>Shortcuts → new shortcut → <b>Edit → Automation → Email</b> (iOS 27; older: Automation tab → Email). Subject contains <b>order</b> — duplicate later for <b>receipt</b> / <b>invoice</b>.</li>'+
-   '<li>Actions: <b>URL Encode</b> the Email variable’s <b>Subject + Content</b> → <b>Text</b> = <b>'+RECEIPT_BASE+'</b> + URL Encoded Text → <b>Open Text</b>.</li>'+
-   '<li><b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b>. WhatFor reads it on-device and discards the raw mail.</li></ol>'+
+   '<li>Actions: <b>Append to Storage</b> the Email variable’s <b>Subject + Content</b>, key <b>whatfor-receipts</b> → <b>Show Notification</b> “Receipt captured — tap to label”. Never Open URLs here: an email landing mid-payment must not yank you out of Safari, same rule as SMS.</li>'+
+   '<li>Drain on your tap: a <b>WhatFor Receipts</b> shortcut — <b>Get Storage</b> (whatfor-receipts) → first item → remove it → <b>URL Encode</b> → <b>Text</b> = <b>'+RECEIPT_BASE+'</b> + URL Encoded Text → <b>Open URLs</b> (Text). One receipt per tap.</li>'+
+   '<li><b>Confirm Before Run OFF</b> · <b>Notify When Run OFF</b> · <b>Allow Running When Locked ON</b>. WhatFor reads it on-device and discards the raw mail.</li></ol>'+
    '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button>'+
    '<p class="small">One-tap install package: coming — the copy-steps above build it in two minutes today.</p></details>'+
    '<details><summary>Screenshot → share</summary>'+
@@ -7572,7 +7575,7 @@ function magicSetupHtml(){
    '<li>Name it <b>Label with WhatFor</b>. Then: screenshot any order (even on someone else’s account) → Share → Label with WhatFor.</li></ol>'+
    '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button></details>'+
    '<details><summary>Notification hints</summary>'+
-   '<p class="small">A notification trigger can only read the notification text itself — “Delivered: Sony headphones” prefills the Pop, it can’t read the order. Build it like the email trigger with <b>Notification</b> instead of Email, Text = <b>'+HINT_BASE+'</b> + URL Encoded Text.</p>'+
+   '<p class="small">A notification trigger can only read the notification text itself — “Delivered: Sony headphones” prefills the label sheet, it can’t read the order. Queue it like the email trigger (<b>Notification</b> instead of Email, Storage key <b>whatfor-hints</b>, notify only); drain on tap with Text = <b>'+HINT_BASE+'</b> + URL Encoded Text. Nothing opens unasked.</p>'+
    '<button class="btn block" data-copy="'+esc(HINT_BASE)+'" data-copylabel="Hint address copied">Copy hint address '+ICONS.copy+'</button></details>'+
    '<p class="small">'+PLATFORMS.map(function(p){return p.name}).join(" · ")+'</p>';
 }
@@ -7646,15 +7649,18 @@ function runMagicFixtures(){
   if((orderDeepLink("zomato","ZOM998877").indexOf("zomato.com/orders")>-1||
       !platformByKey("zomato").appUrl)&&window.console)
     console.warn("WhatFor zomato redirect fixture failed");
-  /* .40: every platform open is a real same-tab anchor — scheme href
-     for Zomato/Ola/Rapido, https order page for the rest, never
-     target="_blank" (JS/_blank opens bypass Universal Links). */
+  /* .40/.45: every platform open is a real same-tab anchor — scheme
+     href for Zomato/Ola/Rapido, https order page for the rest, never
+     target="_blank", and never a timed fallback: scheme platforms
+     carry a manual website link instead. */
   PLATFORMS.forEach(function(p){
     var a=platformAnchor(p,"","x","btn sm");
     var want=p.appUrl?'href="'+p.appUrl+'"':'href="https://';
+    var web=platformWebLink(p);
     if((a.indexOf(want)<0||a.indexOf('target="_self"')<0||
-        a.indexOf('target="_blank"')>-1)&&window.console)
-      console.warn("WhatFor platform anchor fixture failed:",p.key,a);
+        a.indexOf('target="_blank"')>-1||a.indexOf("data-open-platform")>-1||
+        (p.appUrl&&web.indexOf(p.ordersUrl)<0)||(!p.appUrl&&web))&&window.console)
+      console.warn("WhatFor platform anchor fixture failed:",p.key,a,web);
   });
 }
 
@@ -7814,27 +7820,27 @@ function quarantineKeys(){
 function openSettings(){
   var h='<h2 class="plain" style="margin-top:2px">Settings</h2>'+
    '<p class="small" id="buildStamp">Build <b>'+BUILD+'</b></p>';
-  h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
-    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut '+ICONS.external+'</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
-    :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
+  h+='<h3>Spend queue — safe mode</h3>'+(hasAutomationCapture()
+    ?'<p class="small green">✓ Queue + notification is the default — a card SMS is stored silently, you tap “Spend captured” (or WhatFor Label) when ready. Nothing opens mid-payment.</p><button class="btn block" id="redoSetup">Manage queue setup</button><p class="small" style="margin-top:8px">Still have the old <b>“Spent Whatfor trigger”</b>? That is the instant pop — <b>delete it</b> or turn its <b>Automation OFF</b>. The old one-tap package is <b>deprecated — do not install it</b>; the queue package needs a fresh export, so rebuilds use the guided steps (WhatFor Queue: Append to Storage · whatfor-queue + Show Notification; WhatFor Label drains one spend per tap).</p>'
+    :'<p class="small">Safe by default: a card SMS is <b>queued silently</b> + one “Spend captured — tap to label” notification. WhatFor opens only on your tap — never mid-payment or over an OTP. Build: 1. Icon with <b>Open as Web App OFF</b>. 2. <b>WhatFor Queue</b>: Message contains spent → Append to Storage (whatfor-queue) → Show Notification. 3. <b>WhatFor Label</b> on your Home Screen drains one queued spend per tap. 4. Test with a card SMS. Covers “spent”; duplicate Queue for debited / charged / credited. <b>The old instant-pop package is deprecated — do not install it.</b></p><button class="btn primary block" id="redoSetup">Build the queue — guided steps</button><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button>');
   h+=magicSetupHtml();
   h+=platformTestHtml();
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
      '<div class="s">Every new spend starts with location on — Save pins where you are. Turn it off per spend anytime. Pins stay on this phone.</div></div>'+
      '<button type="button" class="switchbtn" id="locDefaultToggle" role="switch" aria-checked="'+(DB.flags.locationByDefault!==false)+'" aria-label="Save location with spends by default"><i></i></button></div>';
-  h+='<h3>Pop check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
-   '<div class="grid2"><button class="btn" id="checkSmsPop">Check for SMS pop now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
-   '<p class="small" style="margin-top:8px">Pop opened but no amount? Check the trigger: URL Encode on <b>Message → Content</b>, Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, no space after <b>=</b>. WhatFor also re-checks by itself every time it comes to the front.</p>';
+  h+='<h3>Queue check</h3><p class="small" id="captureDebug">'+esc(captureDebugText())+'</p>'+
+   '<div class="grid2"><button class="btn" id="checkSmsPop">Check for queued spend now</button><button class="btn" id="forceRefresh">Force refresh app</button></div>'+
+   '<p class="small" style="margin-top:8px">Tapped Label but no amount? Check WhatFor Queue stores <b>Message → Content</b> (key <b>whatfor-queue</b>) and WhatFor Label URL-encodes the first stored item into Text = <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, no space after <b>=</b>. WhatFor also re-checks by itself every time it comes to the front.</p>';
   h+='<h3>Move my data between copies</h3>'+
-   '<p class="small">Safari WhatFor is the one copy. If you also have a full-screen Home Screen icon (added with Open as Web App ON), it is a separate copy with separate storage — pops never land there. To rescue spends saved in it:</p>'+
+   '<p class="small">Safari WhatFor is the one copy. If you also have a full-screen Home Screen icon (added with Open as Web App ON), it is a separate copy with separate storage — queued spends never land there. To rescue spends saved in it:</p>'+
    '<ol class="setup-list">'+
    '<li><b>In the copy that has your spends</b>: Settings → Your data → <b>Export JSON</b>. A <b>whatfor-backup.json</b> file downloads — keep it in Files/Downloads.</li>'+
    '<li><b>Open Safari WhatFor</b> — Safari → <b>whatfor-app.github.io/whatfor</b> (or tap the icon added with Open as Web App OFF).</li>'+
    '<li>There, open <b>Settings → Your data → Import JSON backup</b> and pick the <b>whatfor-backup.json</b> file.</li>'+
-   '<li>Check Timeline — your spends are now in Safari WhatFor. Then delete the full-screen icon and keep using the Safari copy (icon <b>Open as Web App OFF</b>) so pops and icon always match.</li></ol>'+
+   '<li>Check Timeline — your spends are now in Safari WhatFor. Then delete the full-screen icon and keep using the Safari copy (icon <b>Open as Web App OFF</b>) so queued spends and icon always match.</li></ol>'+
    '<p class="small amber">Import <b>replaces</b> what is in the receiving copy. If both copies hold spends you need, export from both first and keep both files, then import the fuller one. The one Export / Import pair is under “Your data” below — it serves both jobs.</p>';
-  h+='<h3>Install</h3><p class="small">Safari → Share → Add to Home Screen → <b>Open as Web App OFF</b> → Add. The icon opens Safari WhatFor — the same copy SMS pops land in, so everything shares one dataset. Don’t turn Open as Web App ON: that makes a separate full-screen copy pops can’t reach. Rescue spends from such a copy with Export / Import above, then delete that icon.</p>';
+  h+='<h3>Install</h3><p class="small">Safari → Share → Add to Home Screen → <b>Open as Web App OFF</b> → Add. The icon opens Safari WhatFor — the same copy queued spends open in when you tap, so everything shares one dataset. Don’t turn Open as Web App ON: that makes a separate full-screen copy queued spends can’t reach. Rescue spends from such a copy with Export / Import above, then delete that icon.</p>';
   var bk=backupState();
   h+='<h3>Your data</h3><p class="small">'+(bk.lastAt
       ?'Last backup: <b>'+dstr(bk.lastAt)+'</b>'+(bk.daysSince!=null?' ('+bk.daysSince+' day'+(bk.daysSince===1?"":"s")+' ago)':"")+(bk.newSince?' · '+bk.newSince+' new spend'+(bk.newSince>1?"s":"")+' since':" · up to date")+'. WhatFor nudges you on Today after 14 days or 50 new spends.'
@@ -7866,7 +7872,7 @@ function openSettings(){
   document.getElementById("checkSmsPop").onclick=function(){
     if(handleIngress("manual-check"))return; /* captured: pop / inbox replaces this sheet */
     var d=document.getElementById("captureDebug");if(d)d.textContent=captureDebugText();
-    toast("No SMS details in the address right now — the trigger’s Text must be https://whatfor-app.github.io/whatfor/#sms= + URL Encoded Text");
+    toast("No queued spend in the address right now — tap WhatFor Label, whose Text must be https://whatfor-app.github.io/whatfor/#sms= + URL Encoded Text");
   };
   document.getElementById("forceRefresh").onclick=function(){location.reload()};
   document.getElementById("redoSetup").onclick=function(){
@@ -8033,7 +8039,7 @@ function render(){
   app.innerHTML='<div class="appbar"><span class="date">'+new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",timeZone:IST})+'</span><button class="gearbtn" data-open-settings="1" aria-label="Settings">'+ICONS.gear+'</button></div>'+body;
   var un=unlabelled().length;
   document.getElementById("tabs").innerHTML='<div class="in">'+TABS.map(function(t){
-    return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'"><span class="ic">'+ICONS[t[0]]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
+    return '<button data-tab="'+t[0]+'" class="'+(UI.tab===t[0]?"on":"")+'" aria-label="'+t[1]+(t[0]==="inbox"&&un?" — "+un+" queued spends waiting":"")+'" aria-current="'+(UI.tab===t[0]?"page":"false")+'"><span class="ic">'+ICONS[t[0]]+'</span>'+t[1]+(t[0]==="inbox"&&un?'<span class="badge">'+un+'</span>':"")+'</button>';
   }).join("")+'</div>';
   /* While setup or the wrong-copy rescue owns Today, the floating +
      button hides: one job at a time, and it can never cover the
@@ -8114,6 +8120,8 @@ function bind(){
   }});
   var el;
   el=document.getElementById("setupContinue");if(el)el.onclick=function(){SETUP.open=true;saveSetup();render();focusSetup()};
+  el=document.getElementById("queueMigrateShow");if(el)el.onclick=function(){SETUP.open=true;SETUP.step=1;SETUP.sub=1;saveSetup();render();focusSetup()};
+  el=document.getElementById("queueMigrateDone");if(el)el.onclick=function(){DB.flags.queueSafeAck=true;save();render();toast("Queue mode confirmed ✓ — nothing opens until you tap")};
   el=document.getElementById("setupCollapse");if(el)el.onclick=function(){SETUP.open=false;saveSetup();render();focusSetup()};
   el=document.getElementById("setupBack");if(el)el.onclick=function(){setupGo(-1)};
   el=document.getElementById("setupNext");if(el)el.onclick=function(){setupGo(1)};
@@ -8198,10 +8206,8 @@ document.getElementById("scrim").addEventListener("click",function(e){if(e.targe
 /* Global delegation: buttons inside sheets (TxnDetail Edit/Delete, pop
    triggers, card rows) work regardless of when the sheet was rendered. */
 document.addEventListener("click",function(e){
-  var op=e.target.closest?e.target.closest("[data-open-platform]"):null;
-  /* No preventDefault (.40): the anchor tap opens the app; this only
-     arms the guarded web fallback in case the app isn't installed. */
-  if(op){armPlatformFallback(op.dataset.openPlatform);return}
+  /* .45: no click interception for platform links and no timed
+     fallback — the anchor tap is the whole behaviour. */
   var pop=e.target.closest?e.target.closest("[data-pop]"):null;
   if(pop&&document.getElementById("sheet").contains(pop)){e.preventDefault();openPop(pop.dataset.pop);return}
   var pintop=e.target.closest?e.target.closest("[data-pintop]"):null;
@@ -8251,7 +8257,7 @@ function testPop(){
   save();
   render();openPop(txn.id);
 }
-/* ---------- SMS capture: SMS lands → app pops ----------
+/* ---------- SMS capture: queued SMS → user taps → app opens ----------
    Primary shape: https://…/#sms=<urlencoded> (the fragment never
    reaches a server). Older trigger shapes are still read silently
    for compat. Capture runs on load and on every return to the
