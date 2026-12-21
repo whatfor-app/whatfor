@@ -684,6 +684,44 @@ details.ordermore summary{min-height:44px;font-size:14.5px}
 .toast.expanded .toastmsg{white-space:normal;overflow:visible;padding-top:2px}
 .toast.expanded button{margin-top:-8px}
 @media(prefers-reduced-motion:reduce){.toast,.toast.show{transition:none;transform:none}}
+
+/* ===== .34: minimal sheets — one question, progressive disclosure =====
+   Pop/Edit/Capture follow the SME playbook: Apple restraint, one
+   question per screen, ~12 words visible before any tap. Category is
+   one inferred pill (tap = picker sheet), never a 15-chip wall;
+   suggestions are max 3 in one row and never duplicate a category;
+   split/location/person/tags/order/delete live under one More row.
+   Capture is Quick add + an "Other ways" list, no tab wall. */
+.popamt{font-size:34px}
+body.kbopen .popamt{font-size:30px!important}
+.popmeta{font-size:13px;color:var(--muted);font-weight:650;letter-spacing:.2px}
+.popq{font-size:21px;font-weight:720;letter-spacing:-.2px;margin:18px 0 10px}
+#popName{min-height:54px;font-size:17px;border-radius:15px}
+.chiprow{display:flex;flex-wrap:nowrap;gap:8px;margin:10px 0 2px;overflow:hidden}
+.chiprow .chip{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:40px;padding:5px 13px;font-size:13.5px;color:var(--muted)}
+.poprow{display:flex;align-items:center;gap:10px;margin:12px 0 2px}
+.catpill{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:5px 13px;border-radius:999px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:13.5px;font-weight:650}
+.catpill .chev{color:var(--faint);font-size:11px}
+.morebtn{margin-left:auto;background:none;border:none;color:var(--muted);font-weight:650;font-size:14px;min-height:44px;padding:6px 4px}
+.morebtn .chev{display:inline-block;transition:transform .18s ease}
+.morebtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+@media(prefers-reduced-motion:reduce){.morebtn .chev{transition:none}}
+#popMore{border-top:1px solid var(--line);margin-top:6px;padding-top:2px}
+.morelink{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;color:var(--text);font-size:15px;font-weight:600;min-height:48px;padding:6px 2px;text-align:left}
+.morelink .chev,.wayrow .chev{color:var(--faint)}
+.catrow{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid #222233;color:var(--text);font-size:16px;min-height:52px;padding:8px 2px;text-align:left}
+.catrow.on{color:var(--gold);font-weight:700}
+.catrow .tick{color:var(--gold);font-weight:800}
+.wayrow{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:none;border-bottom:1px solid #222233;color:var(--text);font-size:15.5px;font-weight:600;min-height:52px;padding:8px 2px;text-align:left}
+.caphead{display:flex;align-items:center;gap:4px;margin:2px 0 6px}
+.caphead .t{font-size:18px;font-weight:720;letter-spacing:-.2px}
+.capback{background:none;border:none;color:var(--gold);min-height:44px;min-width:44px;display:flex;align-items:center;justify-content:center;margin-left:-12px;padding:0}
+.tinylink{background:none;border:none;color:var(--faint);font-size:13px;font-weight:600;min-height:44px;padding:6px 2px}
+.popactions{display:flex;gap:10px;margin-top:18px}
+.popactions .btn.primary{flex:1.6}
+.popactions .btn.ghost{flex:1}
+.quietline{font-size:13px;color:var(--muted);margin:8px 0 0;line-height:1.45}
+[hidden]{display:none!important}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -701,7 +739,7 @@ details.ordermore summary{min-height:44px;font-size:14.5px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.33"; /* .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.34"; /* .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -4938,7 +4976,7 @@ function smartChips(t){
       if(!seen[g.toLowerCase()]){seen[g.toLowerCase()]=1;out.push(g)}
     });
   }
-  return out.slice(0,5);
+  return out.slice(0,6); /* Pop filters category names, then caps at 3 */
 }
 var POP=null; // {txnId, split:bool}
 function personSuggestions(){
@@ -4967,37 +5005,45 @@ function openPop(txnId){
     placeStatus:"",
     cat:(draft&&draft.cat)||(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,"")};
   var c=cardById(t.cardId);
-  var chips=smartChips(t);
+  /* Max 3 suggestions, one row, never a category name repeated as a
+     chip (the category pill below already says it). A notification
+     hint earns the first slot. */
+  var chips=smartChips(t).filter(function(ch){return CATEGORIES.indexOf(ch)<0});
+  if(t.hintLabel&&chips.indexOf(t.hintLabel)<0)chips.unshift(t.hintLabel);
+  chips=chips.slice(0,3);
   var upi=isUpiMerchant(t.merchantClean);
-  var h='<div class="small" style="letter-spacing:.6px;text-transform:uppercase;font-weight:700;color:var(--gold)">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+'</div>'+
-   '<div class="popamt" style="font-size:46px;margin:6px 0 2px">'+fmt(t.amountPaise)+'</div>'+
-   '<div class="small">'+dstr(t.date)+(t.source==="demo"?' · <span class="pill sample">Sample</span>':"")+(t.source==="test"?' · <span class="pill unlab">Test</span>':"")+'</div>'+
-   '<h2 class="plain" style="margin:14px 0 2px">'+(upi?"Who was it for?":"What was it for?")+'</h2>';
-  if(upi)h+='<p class="small">UPI payee — name the person or the thing, and pick a category below.</p>';
-  if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
-  if(t.hintLabel)h+='<p class="small">Notification hint: <b>'+esc(t.hintLabel)+'</b> <button type="button" class="chip" id="popUseHint">Use as name</button></p>';
-  if(t.duplicateFlag)h+='<p class="small amber">Same amount + merchant on this card within 48 hours — check it isn’t a duplicate charge.</p>';
-  h+='<div id="popCardHint"></div>';
-  if(chips.length)h+='<div class="chips">'+chips.map(function(ch){return '<button class="chip" data-chip="'+esc(ch)+'">'+esc(ch)+'</button>'}).join("")+'</div>';
-  h+='<div id="popSingle" style="display:'+(POP.split?"none":"block")+'"><input type="text" id="popName" placeholder="'+(upi?"e.g. Rent, Maa, cab driver":"e.g. Sony headphones")+'" value="'+esc(draft?draft.name:(t.items.length===1?t.items[0].name:""))+'" autocomplete="off" enterkeyhint="done"></div>';
+  /* One question. ~12 words before any tap: merchant · card · date,
+     amount, the question, one input, ≤3 chips, category pill, More,
+     Later, Save. Everything else waits under More. */
+  var h='<div class="popmeta">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstrShort(t.date)+
+   (t.source==="demo"?' · <span class="pill sample">Sample</span>':"")+(t.source==="test"?' · <span class="pill unlab">Test</span>':"")+'</div>'+
+   '<div class="popamt" style="margin:4px 0 0">'+fmt(t.amountPaise)+'</div>'+
+   '<div class="popq">'+(upi?"Who was it for?":"What was it for?")+'</div>';
+  if(t.autoLabelled)h+='<p class="quietline green" style="margin:0 0 8px">'+esc(t.autoLabelled)+'</p>';
+  if(t.duplicateFlag)h+='<p class="quietline amber" style="margin:0 0 8px">Same amount here within 48 hours — duplicate?</p>';
+  h+='<div id="popSingle" style="display:'+(POP.split?"none":"block")+'"><input type="text" id="popName" placeholder="'+(upi?"Rent, Maa, cab driver":"Sony headphones")+'" value="'+esc(draft?draft.name:(t.items.length===1?t.items[0].name:""))+'" autocomplete="off" enterkeyhint="done" aria-label="'+(upi?"Who was it for?":"What was it for?")+'"></div>';
   h+='<div id="popSplit" style="display:'+(POP.split?"block":"none")+'"><div id="splitRows"></div>'+
-     '<button class="btn sm" id="addSplit">+ Add another item</button>'+
+     '<button class="btn sm" id="addSplit">+ Item</button>'+
      '<p class="small" id="splitRemain" style="margin-top:8px"></p></div>';
-  h+='<button class="btn sm ghost" id="toggleSplit" style="margin-top:10px">'+(POP.split?"← One thing instead":"It was a few things — split it")+'</button>';
-  h+='<label class="f">Category</label><div class="chips" id="catChips">'+CATEGORIES.map(function(cat){return '<button class="chip'+(cat===POP.cat?" on":"")+'" data-cat="'+esc(cat)+'">'+esc(cat)+'</button>'}).join("")+'</div>';
-  h+='<div id="popPlace"></div>';
-  var personField='<label class="f">Who was it for?</label><input type="text" id="popPerson" list="personList" placeholder="e.g. Maa, myself, office" value="'+esc(draft?draft.person:(t.person||""))+'">'+
+  if(chips.length)h+='<div class="chiprow">'+chips.map(function(ch){return '<button class="chip" data-chip="'+esc(ch)+'">'+esc(ch)+'</button>'}).join("")+'</div>';
+  h+='<div class="poprow"><button type="button" class="catpill" id="catPill" aria-label="Category: '+esc(POP.cat)+'. Change category"><span id="catPillName">'+esc(POP.cat)+'</span><span class="chev" aria-hidden="true">⌄</span></button>'+
+     '<button type="button" class="morebtn" id="popMoreBtn" aria-expanded="false" aria-controls="popMore">More <span class="chev" aria-hidden="true">⌄</span></button></div>';
+  var personField='<label class="f">For</label><input type="text" id="popPerson" list="personList" placeholder="Maa, myself, office" value="'+esc(draft?draft.person:(t.person||""))+'">'+
      '<datalist id="personList">'+personSuggestions().map(function(n){return '<option value="'+esc(n)+'">'}).join("")+'</datalist>';
-  if(upi)h+=personField;
-  h+='<details><summary>More — '+(upi?"return-by, tags":"person, return-by, tags")+'</summary>'+
-     (upi?"":personField)+
-     '<label class="f">Return by / warranty till</label><div class="grid2"><input type="date" id="popReturn" value="'+esc(draft&&draft.returnBy!=null?draft.returnBy:(t.items[0]?t.items[0].returnBy||"":""))+'"><input type="date" id="popWarranty" value="'+esc(draft&&draft.warrantyTill!=null?draft.warrantyTill:(t.items[0]?t.items[0].warrantyTill||"":""))+'"></div>'+
-     '<label class="f">Tags (comma separated)</label><input type="text" id="popTags" placeholder="birthday, work, trip" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
-     (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+'</details>';
-  h+=popOrderHtml(t,draft);
-  h+='<button class="btn primary block" id="popSave" style="margin-top:16px">Save — that’s what it was for</button>'+
-     '<div class="footrow"><button class="btn ghost" id="popLater" aria-label="Later — send to Inbox">'+ICONS.inbox+'Later</button>'+
-     '<button class="btn ghost danger" id="popDelete" aria-label="Delete this transaction" data-confirm-label="Tap again">'+ICONS.trash+'Delete</button></div>';
+  h+='<div id="popMore" hidden>'+
+     '<button type="button" class="morelink" id="toggleSplit">'+(POP.split?"One thing instead":"Split into a few things")+'<span class="chev" aria-hidden="true">›</span></button>'+
+     '<div id="popCardHint"></div>'+
+     '<div id="popPlace"></div>'+
+     personField+
+     '<div class="grid2"><div><label class="f">Return by</label><input type="date" id="popReturn" aria-label="Return by" value="'+esc(draft&&draft.returnBy!=null?draft.returnBy:(t.items[0]?t.items[0].returnBy||"":""))+'"></div>'+
+     '<div><label class="f">Warranty till</label><input type="date" id="popWarranty" aria-label="Warranty till" value="'+esc(draft&&draft.warrantyTill!=null?draft.warrantyTill:(t.items[0]?t.items[0].warrantyTill||"":""))+'"></div></div>'+
+     '<label class="f">Tags</label><input type="text" id="popTags" placeholder="birthday, work" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
+     (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+
+     popOrderHtml(t,draft)+
+     '<button type="button" class="btn ghost danger block" id="popDelete" aria-label="Delete this transaction" data-confirm-label="Tap again" style="margin-top:16px">'+ICONS.trash+'Delete</button>'+
+     '</div>';
+  h+='<div class="popactions"><button class="btn ghost" id="popLater" aria-label="Later — send to Inbox">Later</button>'+
+     '<button class="btn primary" id="popSave">Save</button></div>';
   openSheet(h);
   var rows=document.getElementById("splitRows");
   function splitRow(name,amt,item){
@@ -5027,11 +5073,11 @@ function openPop(txnId){
     var unnamedAmt=splitEntries().some(function(e){return !e.name&&e.amt>0});
     var namedNoAmt=splitEntries().some(function(e){return e.name&&!e.amt});
     var rem=t.amountPaise-splitSum();
-    if(unnamedAmt){el.innerHTML='<span class="amber">An amount has no item name — name it or clear it. Only named items count.</span>';saveBtn.disabled=true}
-    else if(namedNoAmt){el.innerHTML='<span class="amber">A named item has no amount yet.</span>';saveBtn.disabled=true}
-    else if(rem===0){el.innerHTML='<span class="green">✓ Adds up exactly to '+fmt(t.amountPaise)+'.</span>';saveBtn.disabled=false}
-    else if(rem>0){el.innerHTML='<span class="amber">'+fmt(rem)+' still unaccounted — items must add up to '+fmt(t.amountPaise)+'.</span>';saveBtn.disabled=true}
-    else{el.innerHTML='<span class="red">'+fmt(-rem)+' over the charge — trim an item.</span>';saveBtn.disabled=true}
+    if(unnamedAmt){el.innerHTML='<span class="amber">Name that amount, or clear it.</span>';saveBtn.disabled=true}
+    else if(namedNoAmt){el.innerHTML='<span class="amber">An item needs an amount.</span>';saveBtn.disabled=true}
+    else if(rem===0){el.innerHTML='<span class="green">✓ Adds up.</span>';saveBtn.disabled=false}
+    else if(rem>0){el.innerHTML='<span class="amber">'+fmt(rem)+' left to name.</span>';saveBtn.disabled=true}
+    else{el.innerHTML='<span class="red">'+fmt(-rem)+' over.</span>';saveBtn.disabled=true}
   }
   if(draft&&draft.rows&&draft.rows.length)draft.rows.forEach(function(r){splitRow(r.name,r.amtPaise,r)});
   else if(t.items.length){
@@ -5052,7 +5098,7 @@ function openPop(txnId){
     POP.split=!POP.split;SHEET.dirty=true;
     document.getElementById("popSingle").style.display=POP.split?"none":"block";
     document.getElementById("popSplit").style.display=POP.split?"block":"none";
-    this.textContent=POP.split?"← One thing instead":"It was a few things — split it";
+    this.innerHTML=(POP.split?"One thing instead":"Split into a few things")+'<span class="chev" aria-hidden="true">›</span>';
     if(POP.split){
       var name=document.getElementById("popName").value.trim();
       var firstRow=rows.querySelector(".splitrow");
@@ -5078,11 +5124,25 @@ function openPop(txnId){
     var box=document.getElementById("popCardHint");if(!box)return;
     var sug=suggestCard({merchant:t.merchantClean,category:POP.cat,excludeTxnId:t.id});
     if(!sug){box.innerHTML="";return}
-    box.innerHTML='<div class="hintline"><span aria-hidden="true">◉</span><span>'+cardHintText(sug)+
-      (sug.card.id===t.cardId?' — this one is on your usual card ✓':' — this charge landed on '+esc(cardLabel(c))+' instead.')+'</span></div>';
+    box.innerHTML='<p class="quietline">'+cardHintText(sug)+
+      (sug.card.id===t.cardId?' ✓':' — this one is on '+esc(cardLabel(c))+'.')+'</p>';
   }
-  function paintCats(){document.querySelectorAll("[data-cat]").forEach(function(b){b.classList.toggle("on",b.dataset.cat===POP.cat)});paintCardHint()}
-  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){POP.cat=b.dataset.cat;POP.catManual=true;SHEET.dirty=true;paintCats()}});
+  function paintCats(){
+    var n=document.getElementById("catPillName");if(n)n.textContent=POP.cat;
+    var pill=document.getElementById("catPill");
+    if(pill)pill.setAttribute("aria-label","Category: "+POP.cat+". Change category");
+    paintCardHint();
+  }
+  document.getElementById("catPill").onclick=function(){
+    POP.saveDraft();persistDrafts();SHEET.dirty=false;
+    openCatPicker(t.id);
+  };
+  document.getElementById("popMoreBtn").onclick=function(){
+    var more=document.getElementById("popMore");
+    var open=more.hidden;
+    more.hidden=!open;
+    this.setAttribute("aria-expanded",open?"true":"false");
+  };
   document.querySelectorAll("[data-tagpick]").forEach(function(b){b.onclick=function(){
     var el=document.getElementById("popTags");
     var cur=el.value.split(",").map(function(x){return x.trim()}).filter(Boolean);
@@ -5101,34 +5161,26 @@ function openPop(txnId){
   }
   function paintPlace(focusLabel){
     var box=document.getElementById("popPlace");if(!box)return;
-    var toggleRow='<div class="lockrow" style="padding:10px 2px 2px"><div class="grow">'+
-      '<div class="t" style="font-size:15px">'+PIN_ICON+' Save with location</div>'+
+    var p0=POP.place||{label:"",lat:null};
+    var toggleRow='<div class="lockrow" style="padding:8px 2px 2px"><div class="grow">'+
+      '<div class="t" style="font-size:15px">Location</div>'+
       '<div class="s">'+(POP.saveLoc
-        ?"Captured when you tap Save — iOS may ask permission the first time. Saved on this device; an empty place name is fetched from the map using the pin's coordinates only."
-        :"Off for this spend — nothing will be captured.")+'</div></div>'+
+        ?esc(p0.label||"Pinned when you save")
+        :"Off")+'</div></div>'+
       '<button type="button" class="switchbtn" id="popLocToggle" role="switch" aria-checked="'+POP.saveLoc+'" aria-label="Save with location"><i></i></button></div>';
     if(!POP.saveLoc){
-      box.innerHTML=toggleRow+
-        '<button type="button" class="btn sm block" id="popPickPlace" style="margin-top:8px">'+PIN_ICON+' Adjust pin on map</button>';
+      box.innerHTML=toggleRow;
       document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;SHEET.dirty=true;paintPlace(false)};
-      document.getElementById("popPickPlace").onclick=function(){
-        POP.saveLoc=true;
-        if(POP.saveDraft)POP.saveDraft();
-        openPlacePicker(t.id);
-      };
       return;
     }
     var p=POP.place||{label:"",lat:null,lng:null,accuracy:null,at:""};
-    box.innerHTML=toggleRow+'<div class="placepanel" style="margin-top:6px">'+
-      '<label class="f" for="popPlaceLabel">Place name</label>'+
-      '<input type="text" id="popPlaceLabel" placeholder="Leave empty — named from the map" value="'+esc(p.label||"")+'" autocomplete="off">'+
-      (p.lat!=null?'<p class="coords" style="margin:8px 0 0">'+p.lat.toFixed(4)+", "+p.lng.toFixed(4)+
-        (p.accuracy!=null?" · ±"+Math.round(p.accuracy)+" m":"")+'</p>':"")+
-      '<p class="small" id="placeStatus" role="status" aria-live="polite" style="margin:8px 0 0">'+esc(POP.placeStatus||"")+'</p>'+
-      '<button type="button" class="btn sm block" id="popPickPlace" style="margin-top:10px">'+PIN_ICON+' Adjust pin on map</button>'+
-      '<button type="button" class="btn sm block" id="popCapturePlace" style="margin-top:8px">'+
-        (Date.now()<locArmUntil?"Replace pin with current location?":ICONS.crosshair+" Use my current location")+'</button>'+
-      '<button type="button" class="btn sm ghost danger block" id="popRemovePlace" style="margin-top:8px">Remove place</button></div>';
+    box.innerHTML=toggleRow+
+      '<input type="text" id="popPlaceLabel" placeholder="Place name — or leave empty" value="'+esc(p.label||"")+'" autocomplete="off" aria-label="Place name" style="margin-top:6px">'+
+      '<p class="small" id="placeStatus" role="status" aria-live="polite" style="margin:6px 0 0">'+esc(POP.placeStatus||"")+'</p>'+
+      '<div class="footrow"><button type="button" class="btn" id="popPickPlace">'+PIN_ICON+'Adjust pin</button>'+
+      '<button type="button" class="btn" id="popCapturePlace">'+
+        (Date.now()<locArmUntil?"Replace pin?":ICONS.crosshair+"Use my location")+'</button></div>'+
+      (p.lat!=null||p.label?'<button type="button" class="tinylink" id="popRemovePlace">Remove place</button>':"");
     document.getElementById("popPlaceLabel").addEventListener("input",function(){
       if(!POP.place)POP.place={label:"",lat:null,lng:null,accuracy:null,at:""};
       POP.place.label=this.value.trim();SHEET.dirty=true;
@@ -5139,9 +5191,7 @@ function openPop(txnId){
          second tap — it must never silently reset to "here". */
       if(POP.place&&POP.place.lat!=null&&Date.now()>=locArmUntil){
         locArmUntil=Date.now()+5000;
-        POP.placeStatus="That replaces the pin you've set ("+
-          (currentPlaceLabel()||POP.place.lat.toFixed(4)+", "+POP.place.lng.toFixed(4))+
-          ") with where you are now. Tap again to replace it.";
+        POP.placeStatus="Tap again to replace the pin with where you are.";
         paintPlace(false);
         setTimeout(function(){
           if(POP&&POP.txnId===t.id&&locArmUntil&&Date.now()>=locArmUntil){
@@ -5157,17 +5207,18 @@ function openPop(txnId){
       if(POP.saveDraft)POP.saveDraft();
       openPlacePicker(t.id);
     };
-    document.getElementById("popRemovePlace").onclick=function(){
+    var rmBtn=document.getElementById("popRemovePlace");
+    if(rmBtn)rmBtn.onclick=function(){
       POP.place=null;POP.saveLoc=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
     };
     if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus({preventScroll:true})}
   }
   function capturePlace(){
     if(!navigator.geolocation){
-      POP.placeStatus="This browser can't share location — a place name alone still works.";
+      POP.placeStatus="No location here — a place name still works.";
       paintPlace(false);return;
     }
-    POP.placeStatus="Asking iOS for your location…";
+    POP.placeStatus="Asking iOS…";
     DB.flags.locationPrimerDone=true; /* explicit tap: primer served its purpose */
     paintPlace(false);
     navigator.geolocation.getCurrentPosition(function(pos){
@@ -5177,14 +5228,14 @@ function openPop(txnId){
         accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
         at:new Date(pos.timestamp||Date.now()).toISOString()};
       POP.placeStatus="Location set"+(POP.place.accuracy!=null?" (±"+POP.place.accuracy+" m)":"")+
-        (POP.place.label?" — Save when ready.":" — naming it from the map…");
+        (POP.place.label?"":" — naming it…");
       SHEET.dirty=true;
       paintPlace(false);
       maybeAutoNamePop();
     },function(err){
       POP.placeStatus=err&&err.code===1
-        ?"Location permission is off for Safari — no pin captured. A place name alone still works, or allow location in iOS Settings → Privacy → Location Services → Safari."
-        :"Couldn't get a location fix just now — try again, or just name the place.";
+        ?"Location is off for Safari — name the place instead."
+        :"No location fix — try again, or name the place.";
       paintPlace(false);
     },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
   }
@@ -5193,16 +5244,15 @@ function openPop(txnId){
   function maybeAutoNamePop(){
     if(!POP.place||POP.place.lat==null||currentPlaceLabel())return;
     var lat=POP.place.lat,lng=POP.place.lng;
-    if(!POP.placeStatus)POP.placeStatus="Naming this spot from the map…";
+    if(!POP.placeStatus)POP.placeStatus="Naming it…";
     reverseGeocode(lat,lng).then(function(name){
       if(!POP||POP.txnId!==t.id||!POP.place||
          POP.place.lat!==lat||POP.place.lng!==lng||currentPlaceLabel())return;
       if(name){
         POP.place.label=name;
-        POP.placeStatus="Named from the map: "+name+" — edit it if that's not right.";
+        POP.placeStatus="Named: "+name;
       }else{
-        POP.placeStatus="Couldn't fetch a place name just now — it'll show as "+
-          displayMerchant(t)+" until you name it.";
+POP.placeStatus="Couldn’t name it — type a name if you like.";
       }
       paintPlace(false);
     });
@@ -5214,13 +5264,6 @@ function openPop(txnId){
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
   /* No programmatic autofocus: iOS won't open the keyboard without
      a tap anyway, and the focus jump was half the keyboard glitch. */
-  var useHint=document.getElementById("popUseHint");
-  if(useHint)useHint.onclick=function(){
-    if(POP.split){document.getElementById("toggleSplit").click()}
-    nameInput.value=t.hintLabel||"";
-    if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}
-    nameInput.focus({preventScroll:true});
-  };
   nameInput.addEventListener("keydown",function(e){
     if(e.key==="Enter"){e.preventDefault();
       var sb=document.getElementById("popSave");if(sb&&!sb.disabled)sb.click()}
@@ -5303,14 +5346,14 @@ function openPop(txnId){
     if(POP.saveLoc&&!hasCoords&&!DB.flags.locationPrimerDone){
       POP.saveDraft();
       openSheet('<div class="lockmark" style="margin:8px auto 14px">'+PIN_ICON.replace('width="15" height="15"','width="30" height="30"')+'</div>'+
-        '<h2 class="plain" style="text-align:center;font-size:24px;margin:0 0 8px">Remember where you spent this?</h2>'+
-        '<p class="sub" style="text-align:center">WhatFor pins where you are when you tap Save, so this spend remembers the place — “Pantaloons”, not just “Amazon”.</p>'+
+        '<h2 class="plain" style="text-align:center;font-size:24px;margin:0 0 8px">Remember where?</h2>'+
+        '<p class="sub" style="text-align:center">This spend can remember the place, not just the merchant.</p>'+
         '<div class="card flat" style="margin:16px 0"><div class="kv"><span>Where it lives</span><b>On this phone only</b></div>'+
         '<div class="kv"><span>When</span><b>Only when you tap Save</b></div>'+
         '<div class="kv" style="border:none"><span>Background tracking</span><b>Never</b></div></div>'+
-        '<p class="small" style="text-align:center">iOS will ask permission next. You can switch location off per spend, or for good in Settings → Location.</p>'+
+        '<p class="small" style="text-align:center">iOS asks next. Off anytime, per spend or in Settings.</p>'+
         '<button type="button" class="btn primary block" id="primerYes" style="margin-top:14px">Save with location</button>'+
-        '<div class="footrow"><button type="button" class="btn ghost" id="primerNo" aria-label="Save without location">Without location</button>'+
+        '<div class="footrow"><button type="button" class="btn ghost" id="primerNo" aria-label="Save without location">Without</button>'+
         '<button type="button" class="btn ghost" id="primerBack" aria-label="Back to the spend">'+ICONS.chevronLeft+'Back</button></div>');
       document.getElementById("primerYes").onclick=function(){
         DB.flags.locationPrimerDone=true;save();
@@ -5325,6 +5368,25 @@ function openPop(txnId){
     }
     finishSave(POP.saveLoc);
   };
+}
+/* Category picker: one list, one tap, back to the Pop with the
+   draft intact. The Pop itself only ever shows the inferred pill. */
+function openCatPicker(txnId){
+  var draft=UI.popDrafts[txnId]||{};
+  var cur=draft.cat||"Other";
+  openSheet('<div class="caphead"><button type="button" class="capback" id="catBack" aria-label="Back to the spend">'+ICONS.chevronLeft+'</button><span class="t">Category</span></div>'+
+    CATEGORIES.map(function(cat){
+      return '<button type="button" class="catrow'+(cat===cur?" on":"")+'" data-catpick="'+esc(cat)+'" aria-pressed="'+(cat===cur)+'">'+esc(cat)+
+        (cat===cur?'<span class="tick" aria-hidden="true">✓</span>':"")+'</button>';
+    }).join(""));
+  document.getElementById("catBack").onclick=function(){openPop(txnId)};
+  document.querySelectorAll("[data-catpick]").forEach(function(b){
+    b.onclick=function(){
+      var d=UI.popDrafts[txnId]||(UI.popDrafts[txnId]={});
+      d.cat=b.dataset.catpick;d.catManual=true;persistDrafts();
+      openPop(txnId);
+    };
+  });
 }
 /* ---------- pin picker: fixed centre pin, map slides under it ----------
    The pin ALWAYS marks the centre. There is no tap-to-drop: only
@@ -5753,8 +5815,8 @@ function mountDetailMap(place,label){
 function openTxnDetail(id){
   var t=txnById(id);if(!t)return;var c=cardById(t.cardId);
   var linked=t.linkedTxnId?txnById(t.linkedTxnId):null;
-  var h='<div class="small">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+(t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+'</div>'+
-   '<div class="popamt" style="margin:6px 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 style="margin-top:2px">'+(isPinnedTop(t)?pinnedTopMarkHtml():"")+esc(headline(t))+'</h2>';
+  var h='<div class="popmeta">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstrShort(t.date)+(t.source==="demo"?' · <span class="pill sample">Sample</span>':"")+(t.source==="test"?' · <span class="pill unlab">Test</span>':"")+'</div>'+
+   '<div class="popamt" style="margin:4px 0 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 class="plain" style="margin:8px 0 4px">'+(isPinnedTop(t)?pinnedTopMarkHtml():"")+esc(headline(t))+'</h2>';
   if(t.items.length)h+=t.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+' <span class="small">('+esc(i.category)+')</span>'+(i.returnBy?'<br><span class="small amber">Return by '+dstr(i.returnBy)+'</span>':"")+(i.warrantyTill?'<br><span class="small">Warranty till '+dstr(i.warrantyTill)+'</span>':"")+'</span><b>'+fmt(i.amountPaise)+'</b></div>'}).join("");
   if(t.place&&(t.place.label||t.place.lat!=null)){
     h+='<div class="kv" style="align-items:center"><span>'+PIN_ICON+' Place</span><span style="display:flex;align-items:center;gap:10px"><b>'+placeValueHtml(t)+'</b>'+
@@ -5771,7 +5833,7 @@ function openTxnDetail(id){
   var pinBtn='<button class="btn ghost" data-pintop="'+esc(t.id)+'" aria-pressed="'+(isPinnedTop(t)?"true":"false")+'" aria-label="'+(isPinnedTop(t)?"Unpin from top":"Pin to top")+'">'+PUSH_PIN_ICON+(isPinnedTop(t)?" Unpin":" Pin to top")+'</button>';
   var delBtn='<button class="btn ghost danger" data-deltxn="'+esc(t.id)+'" aria-label="Delete this transaction" data-confirm-label="Tap again">'+ICONS.trash+'Delete</button>';
   if(t.type!=="refund"&&t.type!=="payment"){
-    h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
+    h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit":"Name it")+'</button>'+
        '<div class="footrow"><button class="btn ghost" data-later="'+esc(t.id)+'" aria-label="Later — send to Inbox">'+ICONS.inbox+'Later</button>'+pinBtn+delBtn+'</div>';
   }else{
     h+='<div class="footrow" style="margin-top:14px">'+pinBtn+delBtn+'</div>';
@@ -5799,18 +5861,44 @@ function capSel(id,val){return UI.capDrafts[id]===val?" selected":""}
 function capVal(id){return esc(UI.capDrafts[id]||"")}
 function openCapture(tab){
   stashCapDraft();
-  UI.capTab=tab||UI.capTab||"paste";
-  var tabs=[["paste","Paste SMS"],["quick","Quick add"],["order","Receipts ✦"],["statement","Statement"],["plan","Planning"]];
-  var h='<h2 style="margin-top:2px">Capture</h2><p class="sub">The SMS pop-up is the main road. These are the quiet fallbacks.</p>';
-  h+='<div class="seg">'+tabs.map(function(x){return '<button data-captab="'+x[0]+'" class="'+(UI.capTab===x[0]?"on":"")+'">'+x[1]+'</button>'}).join("")+'</div><div id="capBody"></div>';
+  /* Quick add is the front door. The fallbacks are one quiet list
+     under "Other ways" — no tab wall, no helper paragraphs. */
+  UI.capTab=tab||"quick";
+  var names={paste:"Paste SMS",order:"Receipt",statement:"Statement",plan:"Plan ahead"};
+  var h;
+  if(UI.capTab==="quick"){
+    h='<div class="caphead"><span class="t">Add</span></div><div id="capBody"></div>'+
+      '<button type="button" class="morelink" id="capOtherBtn" aria-expanded="'+(!!UI.capOther)+'" aria-controls="capOther">Other ways<span class="chev" aria-hidden="true">'+(UI.capOther?"⌄":"›")+'</span></button>'+
+      '<div id="capOther"'+(UI.capOther?"":" hidden")+'>'+
+      [["paste","Paste SMS"],["order","Receipt"],["statement","Statement"],["plan","Plan ahead"]].map(function(x){
+        return '<button type="button" class="wayrow" data-captab="'+x[0]+'">'+x[1]+'<span class="chev" aria-hidden="true">›</span></button>';
+      }).join("")+'</div>';
+  }else{
+    h='<div class="caphead"><button type="button" class="capback" id="capBack" aria-label="Back to Add">'+ICONS.chevronLeft+'</button><span class="t">'+names[UI.capTab]+'</span></div><div id="capBody"></div>';
+  }
   openSheet(h);
   document.querySelectorAll("[data-captab]").forEach(function(b){b.onclick=function(){openCapture(b.dataset.captab)}});
+  var otherBtn=document.getElementById("capOtherBtn");
+  if(otherBtn)otherBtn.onclick=function(){
+    var box=document.getElementById("capOther");
+    UI.capOther=box.hidden;
+    box.hidden=!UI.capOther;
+    this.setAttribute("aria-expanded",UI.capOther?"true":"false");
+    this.querySelector(".chev").textContent=UI.capOther?"⌄":"›";
+  };
+  var backBtn=document.getElementById("capBack");
+  if(backBtn)backBtn.onclick=function(){openCapture("quick")};
   var body=document.getElementById("capBody");
   if(UI.capTab==="paste"){
-    body.innerHTML='<label class="f">Paste a bank SMS (fallback — the automation does this for you)</label>'+
-     '<textarea id="smsText" placeholder="Rs.2,499 spent on HDFC Bank Card 1234 at AMAZON…">'+capVal("smsText")+'</textarea>'+
-     '<button class="btn primary block" id="parseSms" style="margin-top:10px">Read it & pop the question</button>'+
-     '<h3>See a sample format</h3><p class="small">Tapping one only fills the box above — nothing is added until you tap “Read it”.</p><div class="chips">'+SAMPLE_SMS.map(function(s,i){return '<button class="chip" data-sample-sms="'+i+'">'+s[0]+'</button>'}).join("")+'</div>';
+    body.innerHTML='<textarea id="smsText" placeholder="Paste the bank SMS" aria-label="Bank SMS">'+capVal("smsText")+'</textarea>'+
+     '<button class="btn primary block" id="parseSms" style="margin-top:10px">Read it</button>'+
+     '<button type="button" class="tinylink" id="smsSampleBtn" aria-expanded="false">Try a sample</button>'+
+     '<div class="chips" id="smsSamples" hidden>'+SAMPLE_SMS.map(function(s,i){return '<button class="chip" data-sample-sms="'+i+'">'+s[0]+'</button>'}).join("")+'</div>';
+    document.getElementById("smsSampleBtn").onclick=function(){
+      var box=document.getElementById("smsSamples");
+      box.hidden=!box.hidden;
+      this.setAttribute("aria-expanded",box.hidden?"false":"true");
+    };
     function go(text){
       var p=parseSMS(text);
       if(!p){
@@ -5832,11 +5920,13 @@ function openCapture(tab){
     }});
   }
   if(UI.capTab==="quick"){
-    body.innerHTML='<label class="f">Amount (₹)</label><input type="number" id="qAmt" inputmode="decimal" placeholder="2499" value="'+capVal("qAmt")+'">'+
+    body.innerHTML='<label class="f">Amount</label><input type="number" id="qAmt" inputmode="decimal" placeholder="₹2,499" value="'+capVal("qAmt")+'">'+
      '<label class="f">Merchant</label><input type="text" id="qMer" placeholder="Amazon" value="'+capVal("qMer")+'">'+
-     '<label class="f">Card</label>'+(DB.cards.length?'<select id="qCard">'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+capSel("qCard",c.id)+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>':'<div class="grid2"><input type="text" id="qBank" placeholder="Bank (HDFC)" value="'+capVal("qBank")+'"><input type="text" id="qLast4" placeholder="Last 4" maxlength="4" inputmode="numeric" value="'+capVal("qLast4")+'"></div>')+
+     (DB.cards.length>1?'<label class="f">Card</label><select id="qCard">'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+capSel("qCard",c.id)+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'
+       :DB.cards.length?""
+       :'<label class="f">Card</label><div class="grid2"><input type="text" id="qBank" placeholder="Bank" value="'+capVal("qBank")+'"><input type="text" id="qLast4" placeholder="Last 4" maxlength="4" inputmode="numeric" value="'+capVal("qLast4")+'"></div>')+
      '<div id="qCardHint"></div>'+
-     '<button class="btn primary block" id="qGo" style="margin-top:14px">Add & name it</button>';
+     '<button class="btn primary block" id="qGo" style="margin-top:14px">Add</button>';
     /* Which-card memory: as the merchant is typed, preselect the card
        history says is usual for it — until the user picks a card
        themselves, after which their choice wins. */
@@ -5853,8 +5943,8 @@ function openCapture(tab){
       var sel=document.getElementById("qCard");
       var preselected=false;
       if(sel&&!qCardManual&&sel.value!==sug.card.id){sel.value=sug.card.id;preselected=true}
-      box.innerHTML='<div class="hintline"><span aria-hidden="true">◉</span><span>'+cardHintText(sug)+
-        (sel&&sel.value===sug.card.id?(preselected?' — picked for you above.':' — already picked above.'):'')+'</span></div>';
+      box.innerHTML='<p class="quietline">'+cardHintText(sug)+
+        (sel&&sel.value===sug.card.id&&preselected?' — picked above.':'')+'</p>';
     }
     document.getElementById("qMer").addEventListener("input",paintQuickHint);
     paintQuickHint();
@@ -5863,7 +5953,9 @@ function openCapture(tab){
       if(!amt){toast("Enter a valid amount above ₹0");return}
       this.disabled=true;
       var qCardEl=document.getElementById("qCard");
-      var card=qCardEl?cardById(qCardEl.value):ensureCard(document.getElementById("qBank").value||"Card",document.getElementById("qLast4").value||"????");
+      var card=qCardEl?cardById(qCardEl.value)
+        :DB.cards.length?DB.cards[0]
+        :ensureCard(document.getElementById("qBank").value||"Card",document.getElementById("qLast4").value||"????");
       if(!card){toast("Pick a card first");this.disabled=false;return}
       UI.capDrafts.qAmt="";UI.capDrafts.qMer="";
       var txn={id:uid(),cardId:card.id,amountPaise:amt,type:"spend",merchantRaw:mer,merchantClean:cleanMerchant(mer),date:new Date().toISOString(),source:"manual",refNo:"",rawText:"",items:[],tags:[],person:"",note:"",linkedTxnId:"",duplicateFlag:false,autoLabelled:""};
@@ -5871,16 +5963,18 @@ function openCapture(tab){
     };
   }
   if(UI.capTab==="order"){
-    body.innerHTML='<p class="small">Paste an order confirmation / receipt email text — Amazon, Blinkit, Zepto, Instamart, Swiggy, Zomato, Uber, Ola, Rapido, Flipkart, Myntra. Items + total + order ID are read on this phone, matched to the card charge, and the raw text is discarded.</p>'+
-     '<label class="f">Paste receipt / order text</label>'+
-     '<textarea id="ordText" placeholder="Your Amazon.in order #404-…\nSony headphones ₹7,999\nOrder Total: ₹7,999">'+capVal("ordText")+'</textarea>'+
-     '<button class="btn primary block" id="ordGo" style="margin-top:10px">Read it & label the charge</button>'+
-     '<div class="footrow"><button class="btn" id="ordFile">Import invoice PDF / Amazon or Swiggy CSV</button></div>'+
+    body.innerHTML='<textarea id="ordText" placeholder="Paste the receipt" aria-label="Receipt text">'+capVal("ordText")+'</textarea>'+
+     '<button class="btn primary block" id="ordGo" style="margin-top:10px">Read it</button>'+
+     '<button class="btn ghost block" id="ordFile" style="margin-top:8px">Import PDF / CSV</button>'+
      '<input type="file" id="ordFileInput" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" hidden>'+
-     '<p class="small" style="margin-top:8px">Sure match → labelled instantly. Close match → one-tap confirm in Inbox. No charge yet → the receipt waits and labels it when it lands. Then tap the spend → <b>Open order</b> jumps to that exact order.</p>'+
-     '<h3>Try a sample</h3><div class="chips">'+
-     RECEIPT_FIXTURES.slice(0,6).map(function(f,i){return '<button class="chip" data-sample-rcpt="'+i+'">'+esc(platformByKey(f.platform).name)+'</button>'}).join("")+'</div>'+
-     '<p class="small">Tapping one only fills the box — nothing is added until you tap “Read it”.</p>';
+     '<button type="button" class="tinylink" id="rcptSampleBtn" aria-expanded="false">Try a sample</button>'+
+     '<div class="chips" id="rcptSamples" hidden>'+
+     RECEIPT_FIXTURES.slice(0,6).map(function(f,i){return '<button class="chip" data-sample-rcpt="'+i+'">'+esc(platformByKey(f.platform).name)+'</button>'}).join("")+'</div>';
+    document.getElementById("rcptSampleBtn").onclick=function(){
+      var box=document.getElementById("rcptSamples");
+      box.hidden=!box.hidden;
+      this.setAttribute("aria-expanded",box.hidden?"false":"true");
+    };
     document.getElementById("ordGo").onclick=function(){
       var text=document.getElementById("ordText").value;
       if(!text.trim()){toast("Paste the receipt text first");return}
@@ -5911,31 +6005,33 @@ function openCapture(tab){
     }});
   }
   if(UI.capTab==="statement"){
-    body.innerHTML='<label class="f">Paste statement lines or CSV (date, merchant, amount)</label>'+
-     '<textarea id="stmtText" placeholder="12/12/2026, AMAZON, 2499&#10;13/12/2026, SWIGGY, 1299&#10;15/12/2026, NETFLIX, 649">'+capVal("stmtText")+'</textarea>'+
-     '<label class="f">Which card?</label>'+(DB.cards.length?'<select id="stmtCard">'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+capSel("stmtCard",c.id)+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>':'<div class="grid2"><input type="text" id="stmtBank" placeholder="Bank (HDFC)" value="'+capVal("stmtBank")+'"><input type="text" id="stmtLast4" placeholder="Last 4" maxlength="4" inputmode="numeric" value="'+capVal("stmtLast4")+'"></div>')+
-     '<button class="btn primary block" id="stmtGo" style="margin-top:12px">Reconcile against what I named</button>'+
-     '<p class="small" style="margin-top:8px">Lines that match a named spend disappear. Only the unexplained ones land in your Inbox.</p><div id="stmtResult"></div>';
+    body.innerHTML='<textarea id="stmtText" placeholder="12/12/2026, AMAZON, 2499&#10;13/12/2026, SWIGGY, 1299" aria-label="Statement lines">'+capVal("stmtText")+'</textarea>'+
+     (DB.cards.length>1?'<label class="f">Card</label><select id="stmtCard">'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+capSel("stmtCard",c.id)+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'
+       :DB.cards.length?""
+       :'<label class="f">Card</label><div class="grid2"><input type="text" id="stmtBank" placeholder="Bank" value="'+capVal("stmtBank")+'"><input type="text" id="stmtLast4" placeholder="Last 4" maxlength="4" inputmode="numeric" value="'+capVal("stmtLast4")+'"></div>')+
+     '<button class="btn primary block" id="stmtGo" style="margin-top:12px">Reconcile</button>'+
+     '<div id="stmtResult"></div>';
     document.getElementById("stmtGo").onclick=function(){
       var stmtCardEl=document.getElementById("stmtCard");
-      var card=stmtCardEl?cardById(stmtCardEl.value):ensureCard(document.getElementById("stmtBank").value||"Card",document.getElementById("stmtLast4").value||"????");
+      var card=stmtCardEl?cardById(stmtCardEl.value)
+        :DB.cards.length?DB.cards[0]
+        :ensureCard(document.getElementById("stmtBank").value||"Card",document.getElementById("stmtLast4").value||"????");
       if(!card){toast("Pick a card first");return}
       stashCapDraft();
       var res=reconcile(document.getElementById("stmtText").value,card);
-      document.getElementById("stmtResult").innerHTML='<div class="answer"><b>Reconciled.</b><div class="small" style="margin-top:4px">'+res.matched+' matched what you already named · '+res.created+' new unexplained → Inbox · '+res.duplicates+' duplicate lines ignored'+(res.ignored?' · '+res.ignored+' total/payment lines ignored':"")+(res.unparsed?' · '+res.unparsed+' lines unreadable':"")+'</div></div>';
+      document.getElementById("stmtResult").innerHTML='<div class="answer"><b>'+res.matched+' matched · '+res.created+' new → Inbox</b>'+(res.duplicates||res.ignored||res.unparsed?'<div class="small" style="margin-top:4px">'+[res.duplicates?res.duplicates+" duplicates":"",res.ignored?res.ignored+" totals ignored":"",res.unparsed?res.unparsed+" unreadable":""].filter(Boolean).join(" · ")+'</div>':"")+'</div>';
       scrollFieldIntoView(document.getElementById("stmtResult")); /* sheet-body scroll only */
-      this.textContent="Reconcile again";
+      this.textContent="Reconcile";
       SHEET.dirty=false; /* reconciled — closing must not prompt discard */
       render();
     };
   }
   if(UI.capTab==="plan"){
-    body.innerHTML='<p class="small">Tell WhatFor before you buy. When the charge lands, it labels itself — zero typing at spend time.</p>'+
-     '<label class="f">Planning to buy</label><input type="text" id="planName" placeholder="Sony headphones" value="'+capVal("planName")+'">'+
-     '<label class="f">Expected amount (₹)</label><input type="number" id="planAmt" inputmode="decimal" placeholder="7999" value="'+capVal("planAmt")+'">'+
-     '<label class="f">Merchant (optional)</label><input type="text" id="planMer" placeholder="Amazon" value="'+capVal("planMer")+'">'+
+    body.innerHTML='<label class="f">Item</label><input type="text" id="planName" placeholder="Sony headphones" value="'+capVal("planName")+'">'+
+     '<label class="f">Amount</label><input type="number" id="planAmt" inputmode="decimal" placeholder="₹7,999" value="'+capVal("planAmt")+'">'+
+     '<label class="f">Merchant</label><input type="text" id="planMer" placeholder="Amazon (optional)" value="'+capVal("planMer")+'">'+
      '<button class="btn primary block" id="planGo" style="margin-top:14px">Watch for it</button>'+
-     (DB.plans.length?'<h3>Your list</h3>'+DB.plans.map(function(p){return '<div class="kv"><span>'+esc(p.itemName)+' <span class="small">~'+fmt(p.expectedAmountPaise)+(p.merchant?" · "+esc(p.merchant):"")+'</span></span><span class="row"><b>'+(p.status==="matched"?'<span class="green">Matched ✓</span>':"Waiting")+'</b><button class="btn sm ghost" data-delplan-sheet="'+esc(p.id)+'">Remove</button></span></div>'}).join(""):"");
+     (DB.plans.length?DB.plans.map(function(p){return '<div class="kv"><span>'+esc(p.itemName)+' <span class="small">~'+fmt(p.expectedAmountPaise)+(p.merchant?" · "+esc(p.merchant):"")+'</span></span><span class="row"><b>'+(p.status==="matched"?'<span class="green">Matched ✓</span>':"Waiting")+'</b><button class="btn sm ghost" data-delplan-sheet="'+esc(p.id)+'">Remove</button></span></div>'}).join(""):"");
     body.querySelectorAll("[data-delplan-sheet]").forEach(function(b){b.onclick=function(){
       if(actionLocked("delplan"))return;
       DB.plans=DB.plans.filter(function(x){return x.id!==b.dataset.delplanSheet});
@@ -6591,18 +6687,10 @@ function popOrderHtml(t,draft){
   /* Bottom of Edit, collapsed: the receipt usually fills the ID in
      by itself — manual entry is the quiet fallback, never a card
      shouting mid-form. */
-  var inner='<label class="f">'+esc(p.idLabel)+' <span class="small">(optional — saved once, exact jump forever)</span></label>'+
+  return '<label class="f">'+esc(p.name)+' order ID <span class="small">(optional)</span></label>'+
    '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
-   '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Ordered on a different '+esc(p.name)+' account</label>'+
-   '<p class="small">Usually filled in automatically from the receipt. Skip it and Save still works — '+
-   'or <a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">open '+esc(p.name)+
-   ' orders</a> and spot '+fmt(t.amountPaise)+' · '+dstr(t.date)+'.</p>';
-  if(oid)
-    return '<div class="orderline"><a class="btn sm" href="'+esc(orderDeepLink(p.key,oid))+
-     '" target="_blank" rel="noopener">Open in '+esc(p.name)+' '+ICONS.external+'</a>'+
-     '<span class="small osub">'+esc(p.idLabel)+' '+esc(oid)+'</span></div>'+
-     '<details class="ordermore"><summary>Edit order ID</summary>'+inner+'</details>';
-  return '<details class="ordermore"><summary>'+esc(p.name)+' order — add ID (optional)</summary>'+inner+'</details>';
+   '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Different '+esc(p.name)+' account</label>'+
+   '<p class="quietline"><a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+esc(p.name)+' orders ↗</a></p>';
 }
 function detailOrderHtml(t){
   var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
@@ -6613,20 +6701,17 @@ function detailOrderHtml(t){
   var exact=hasExactOrderLink(p.key,t.orderId);
   return '<div class="orderline"><a class="btn sm" href="'+esc(orderDeepLink(p.key,t.orderId))+
    '" target="_blank" rel="noopener">Open in '+esc(p.name)+' '+ICONS.external+'</a>'+
-   '<span class="small osub">'+(t.orderId
-     ?esc(p.idLabel)+" "+esc(t.orderId)+(exact?"":" · opens order history")
-     :"spot "+fmt(t.amountPaise)+" · "+dstr(t.date))+'</span></div>'+
-   (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Ordered on a different '+esc(p.name)+
-     ' account — if '+esc(p.name)+' opens signed into another account, the order won\'t show there.</p>':"");
+   '<span class="small osub">'+(t.orderId?esc(t.orderId):"")+'</span></div>'+
+   (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Different account — the order may not show.</p>':"");
 }
 function bindDetailOrder(t){return}
 var RECEIPT_BASE="https://whatfor-app.github.io/whatfor/#receipt=";
 var HINT_BASE="https://whatfor-app.github.io/whatfor/#hint=";
 function magicSetupHtml(){
-  return '<h3>Magic labelling — receipts name your spends</h3>'+
-   '<p class="small">Amazon / Swiggy / Blinkit / Uber spends label themselves from the receipt: items, total and order ID, matched to the card charge on this phone. Nothing is uploaded, no platform login, ever. Tap a labelled spend → <b>Open order</b> jumps to that order in the platform app.</p>'+
-   '<button class="btn primary block" id="magicPaste">Paste a receipt / import PDF or CSV</button>'+
-   '<details><summary>Zero-tap: receipt email labels it (Apple Mail trigger)</summary>'+
+  return '<h3>Receipts</h3>'+
+   '<p class="small">Receipts name the spend and link the exact order. On this phone only.</p>'+
+   '<button class="btn primary block" id="magicPaste">Paste a receipt</button>'+
+   '<details><summary>Receipt email — zero-tap</summary>'+
    '<ol class="setup-list">'+
    '<li>Add the mailbox your receipts land in to <b>Apple Mail</b> (Gmail works as a silent copy — keep reading in Gmail, turn Mail notifications off). Gmail-in-Mail can lag ~15 min; labelling doesn’t mind.</li>'+
    '<li>Shortcuts → new shortcut → <b>Edit → Automation → Email</b> (iOS 27; older: Automation tab → Email). Subject contains <b>order</b> — duplicate later for <b>receipt</b> / <b>invoice</b>.</li>'+
@@ -6634,17 +6719,16 @@ function magicSetupHtml(){
    '<li><b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b>. WhatFor reads it on-device and discards the raw mail.</li></ol>'+
    '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button>'+
    '<p class="small">One-tap install package: coming — the copy-steps above build it in two minutes today.</p></details>'+
-   '<details><summary>Any app, any account: screenshot → share → labelled</summary>'+
+   '<details><summary>Screenshot → share</summary>'+
    '<ol class="setup-list">'+
    '<li>Shortcuts → new shortcut → <b>Receive Images from Share Sheet</b>.</li>'+
    '<li><b>Extract Text from Image</b> (Apple Vision reads the order page) → <b>URL Encode</b> the text → <b>Text</b> = <b>'+RECEIPT_BASE+'</b> + URL Encoded Text → <b>Open Text</b>.</li>'+
    '<li>Name it <b>Label with WhatFor</b>. Then: screenshot any order (even on someone else’s account) → Share → Label with WhatFor.</li></ol>'+
    '<button class="btn block" data-copy="'+esc(RECEIPT_BASE)+'" data-copylabel="Receipt address copied">Copy receipt address '+ICONS.copy+'</button></details>'+
-   '<details><summary>Notification hints (thin, optional)</summary>'+
+   '<details><summary>Notification hints</summary>'+
    '<p class="small">A notification trigger can only read the notification text itself — “Delivered: Sony headphones” prefills the Pop, it can’t read the order. Build it like the email trigger with <b>Notification</b> instead of Email, Text = <b>'+HINT_BASE+'</b> + URL Encoded Text.</p>'+
    '<button class="btn block" data-copy="'+esc(HINT_BASE)+'" data-copylabel="Hint address copied">Copy hint address '+ICONS.copy+'</button></details>'+
-   '<p class="small">Platforms: '+PLATFORMS.map(function(p){return p.name}).join(" · ")+
-   '. Muse-connected labelling (an agent checking your accounts for you) is a Phase 3 idea — this engine never needs it.</p>';
+   '<p class="small">'+PLATFORMS.map(function(p){return p.name}).join(" · ")+'</p>';
 }
 
 /* ---------- synthetic fixtures, all platforms (.30) ---------- */
@@ -6747,12 +6831,12 @@ function humanCSV(card){
 }
 var COLOUR_NAMES={"#3b2f63":"Violet","#123a4a":"Deep teal","#4a1f2e":"Wine","#1e3a2a":"Forest","#4a3512":"Bronze","#2a2a3d":"Slate","#12303a":"Petrol","#3a1230":"Plum"};
 function openAddCard(){
-  openSheet('<h2 style="margin-top:2px">Add a card</h2><p class="sub">Only bank + last 4 — never the full number.</p>'+
+  openSheet('<div class="caphead"><span class="t">Add a card</span></div>'+
    '<label class="f">Bank</label><input type="text" id="acBank" placeholder="HDFC">'+
-   '<label class="f">Last 4 digits</label><input type="text" id="acLast4" placeholder="1234" maxlength="4" inputmode="numeric">'+
-   '<div class="grid2"><div><label class="f">Statement day (1–31, optional)</label><input type="number" id="acStmt" min="1" max="31" placeholder="e.g. 5"></div>'+
-   '<div><label class="f">Due day (1–31, optional)</label><input type="number" id="acDue" min="1" max="31" placeholder="e.g. 25"></div></div>'+
-   '<p class="small">From your bank statement. Leave both blank if you don’t know — WhatFor won’t guess a pay-by date.</p>'+
+   '<label class="f">Last 4</label><input type="text" id="acLast4" placeholder="1234" maxlength="4" inputmode="numeric">'+
+   '<div class="grid2"><div><label class="f">Statement day</label><input type="number" id="acStmt" min="1" max="31" placeholder="5"></div>'+
+   '<div><label class="f">Due day</label><input type="number" id="acDue" min="1" max="31" placeholder="25"></div></div>'+
+   '<p class="quietline">Days optional — from your statement.</p>'+
    '<button class="btn primary block" id="acSave" style="margin-top:14px">Add card</button>'+
    '<div class="footrow"><button class="btn ghost" id="acCancel">Cancel</button></div>');
   document.getElementById("acCancel").onclick=function(){requestCloseSheet()};
@@ -7179,7 +7263,7 @@ function bind(){
   el=document.getElementById("exportHuman");if(el)el.onclick=function(){var c=cardById(this.dataset.card);shareOrDownload("whatfor-"+(c?c.bank.toLowerCase()+"-"+c.last4:"statement")+".csv",humanCSV(c),"text/csv","WhatFor statement")};
   el=document.getElementById("editCard");if(el)el.onclick=function(){openCardEdit(this.dataset.card)};
 }
-document.getElementById("fab").onclick=function(){openCapture("paste")};
+document.getElementById("fab").onclick=function(){openCapture("quick")};
 document.getElementById("scrim").addEventListener("click",function(e){if(e.target===this)requestCloseSheet()});
 /* Global delegation: buttons inside sheets (TxnDetail Edit/Delete, pop
    triggers, card rows) work regardless of when the sheet was rendered. */
