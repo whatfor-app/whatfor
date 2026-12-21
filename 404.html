@@ -139,6 +139,7 @@ details.trouble summary{color:var(--gold)}
 .dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:6px}
 .empty{text-align:center;padding:34px 18px;color:var(--muted)}
 .empty .big{font-family:var(--serif);font-size:22px;color:var(--text);margin-bottom:6px}
+.empty .tick{width:52px;height:52px;margin:2px auto 14px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--green);background:rgba(95,214,138,.12);border:1px solid rgba(95,214,138,.35)}
 .bar{height:8px;border-radius:99px;background:#262637;overflow:hidden;margin:8px 0}
 .bar>i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--gold2),var(--gold))}
 .barrow{margin:11px 0}
@@ -631,7 +632,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.28"; /* .28: swipe Pin = pin to top (pinnedTop), not the map pin */
+var BUILD = "2026-12-21.29"; /* .29: warm empty states — "All named", not "Zero inbox." */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1346,6 +1347,7 @@ var ICONS={
  crosshair:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
  chevronLeft:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>',
  search:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 20.5 20.5"/></svg>',
+ check:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
  pencil:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8 19l-4.2 1.2L5 16z"/></svg>'};
 var TABS=[["today","Today"],["inbox","Inbox"],["timeline","Timeline"],["cards","Cards"],["insights","Insights"]];
 function unlabelled(){
@@ -2154,7 +2156,7 @@ function viewToday(){
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
     '<p class="sub">Spend on a card → the SMS pops this app → you name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.</p>'+
-    '<div class="card empty"><div class="big">Nothing here yet — good.</div><p class="small">No signup, no card form, no setup wizard. Your first SMS pop-up creates your card automatically.</p>'+
+    '<div class="card empty"><div class="big">Nothing here yet — and that’s fine.</div><p class="small">No signup, no card form, no setup wizard. Your first spend pops up here, and its card creates itself.</p>'+
     '<button class="btn primary block" id="manualAddEmpty">Add a spend manually</button>'+
     '<button class="btn block" id="loadSample" style="margin-top:8px">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
     return h;
@@ -2227,7 +2229,7 @@ function attentionHtml(){
 function viewInbox(){
   var un=unlabelled();
   var h='<h1>Inbox</h1>';
-  if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox.</div></div>'+duplicatesHtml()+attentionHtml();
+  if(!un.length)return h+(DB.txns.length?'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">All named</div><p class="small">Every spend knows what it was for. Nothing is waiting on you.</p></div>':'<div class="card empty"><div class="tick">'+ICONS.check+'</div><div class="big">Nothing waiting</div><p class="small">When a spend lands, it will pop up here so you can name what it was for.</p></div>')+duplicatesHtml()+attentionHtml();
   var split=splitPinned(un);
   var queue=split.rest;
   var total=un.length;
@@ -2482,7 +2484,7 @@ function timelineResultsHtml(){
        '<div class="small" style="margin-top:4px">'+ranked.length+' transaction'+(ranked.length===1?"":"s")+(refunds?" · "+fmt(refunds)+" refunded":"")+(itemCount?"<br>"+esc(itemLabels.join(" · "))+(itemCount>8?" · … and "+(itemCount-8)+" more":""):"")+'</div></div>';
   }
   if(!ranked.length){
-    h+='<div class="card empty"><div class="big">Nothing matches.</div><p class="small">'+(DB.txns.length?"Try fewer words — “amazon” alone works, typos are forgiven.":"Your named spends will live here.")+'</p></div>';
+    h+='<div class="card empty"><div class="big">'+(DB.txns.length?"Nothing by that name.":"Nothing here yet.")+'</div><p class="small">'+(DB.txns.length?"Try fewer words — “amazon” alone works, and typos are forgiven.":"Once you name a spend, it will live here — findable by what it was for.")+'</p></div>';
     return h;
   }
   /* Pinned matches rise to the top, above the month groups; the
@@ -2548,7 +2550,7 @@ function calButton(fixedCardId){
 }
 function viewCards(){
   var h='<div class="headrow"><h1>Cards</h1>'+calButton("")+'</div>';
-  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet.</div><p class="small">Your first spend SMS creates the card by itself, or load the SAMPLE month from Today.</p></div><button class="btn block" id="addCard">+ Add card</button>';
+  if(!DB.cards.length)return h+'<div class="card empty"><div class="big">No cards yet — no forms either.</div><p class="small">Spend once and your first card appears here by itself. Or load the SAMPLE month from Today to look around.</p></div><button class="btn block" id="addCard">+ Add card</button>';
   DB.cards.forEach(function(c){
     var cardTxns=DB.txns.filter(function(t){return t.cardId===c.id});
     if(!hasConfirmedDates(c)){
@@ -2601,7 +2603,7 @@ function viewCardDetail(c){
     var cardSplit=splitPinned(cardTxns);
     h+=pinnedSectionHtml(cardSplit.pinned);
     h+='<h2>Transactions</h2>';
-    h+=cardTxns.length?cardSplit.rest.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
+    h+=cardTxns.length?cardSplit.rest.map(txnRow).join(""):'<div class="card empty"><div class="big">Nothing on this card yet.</div><p class="small">Its first spend will show up here, ready to name.</p></div>';
     h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
     
     return h;
@@ -2631,7 +2633,7 @@ function viewCardDetail(c){
   var cycleSplit=splitPinned(tot.list);
   h+=pinnedSectionHtml(cycleSplit.pinned);
   h+='<h2>This cycle</h2>';
-  h+=tot.list.length?cycleSplit.rest.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured this cycle yet.</p></div>';
+  h+=tot.list.length?cycleSplit.rest.map(txnRow).join(""):'<div class="card empty"><div class="big">A quiet cycle so far.</div><p class="small">No spends on this card yet — the first one will land here.</p></div>';
   h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
   
   return h;
@@ -3594,7 +3596,7 @@ function viewInsights(){
 function buildInsights(){
   var h='<h1>Insights</h1>';
   var spends=DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"||t.type==="fee"});
-  if(!spends.length)return h+'<div class="card empty"><div class="big">Insights need named spends.</div><p class="small">Load the SAMPLE month from Today to see this page alive.</p></div>';
+  if(!spends.length)return h+'<div class="card empty"><div class="big">Insights wake up with your first named spend.</div><p class="small">Name one thing you bought and this page starts telling its story. Or load the SAMPLE month from Today to see it alive.</p></div>';
   var now=new Date();var mk=monthKey(now.toISOString());
   var parts=istParts(now.toISOString());
   var prevMk=monthKey(new Date(Date.UTC(parts.y,parts.m-1,15,6,30)).toISOString());
