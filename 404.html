@@ -249,7 +249,7 @@ nav.tabs button.on{color:var(--gold)}
 .chartsub{font-size:12.5px;color:var(--muted);line-height:1.45;margin:2px 0 10px}
 .donutwrap{display:flex;gap:16px;align-items:center}
 .legend{flex:1;min-width:0}
-.legend button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;padding:7px 2px;min-height:40px;text-align:left;font-size:14px;color:var(--text)}
+.legend button{display:flex;align-items:center;gap:9px;width:100%;background:none;border:none;padding:7px 2px;min-height:44px;text-align:left;font-size:14px;color:var(--text)}
 .legend .sw{flex:0 0 11px;width:11px;height:11px;border-radius:3.5px}
 .legend .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .legend .pc{color:var(--faint);font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -285,14 +285,14 @@ nav.tabs button.on{color:var(--gold)}
 .answer{border-radius:20px;padding:18px}
 .quickchips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
 .quickchips::-webkit-scrollbar{display:none}
-.quickchips .chip{flex:0 0 auto;min-height:40px;font-size:13.5px}
+.quickchips .chip{flex:0 0 auto;min-height:44px;font-size:13.5px}
 .sectlink{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:none;color:var(--gold);font-weight:680;font-size:14.5px;min-height:48px;padding:6px 2px;text-align:left}
 /* ===== Setup wizard: one step per card, never a scroll dump ===== */
 .hero.setupwiz{padding:20px}
 .wtop{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .wstepof{font-size:12.5px;font-weight:750;letter-spacing:1.4px;text-transform:uppercase;color:var(--gold);white-space:nowrap}
 .wdots{display:flex;gap:2px;align-items:center}
-.wdot{width:26px;height:26px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center}
+.wdot{width:44px;height:44px;padding:0;border:none;background:none;display:flex;align-items:center;justify-content:center}
 .wdot i{display:block;width:8px;height:8px;border-radius:99px;background:#3a3752;transition:width .2s ease,background .2s ease}
 .wdot.done i{background:var(--gold2)}
 .wdot.now i{width:22px;background:var(--gold)}
@@ -393,10 +393,10 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 .pinpad.compact .pinkey{width:64px;height:64px;font-size:24px}
 .facebtn{display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:10px 22px;border-radius:999px;border:1px solid rgba(232,196,118,.55);background:rgba(232,196,118,.1);color:var(--gold);font-weight:720;font-size:16px;margin:8px 0 2px}
 .lockforgot{background:none;border:none;color:var(--faint);font-size:13.5px;font-weight:600;min-height:44px;padding:8px 12px;margin-top:10px}
-.switchbtn{flex:0 0 auto;width:62px;height:38px;border-radius:99px;border:1px solid var(--line);background:#262637;position:relative;padding:0}
-.switchbtn i{position:absolute;left:3px;top:3px;width:30px;height:30px;border-radius:50%;background:#8a87a0;transition:left .18s ease,background .18s ease}
+.switchbtn{flex:0 0 auto;width:66px;height:44px;border-radius:99px;border:1px solid var(--line);background:#262637;position:relative;padding:0}
+.switchbtn i{position:absolute;left:6px;top:6px;width:30px;height:30px;border-radius:50%;background:#8a87a0;transition:left .18s ease,background .18s ease}
 .switchbtn[aria-checked="true"]{background:rgba(95,214,138,.25);border-color:rgba(95,214,138,.6)}
-.switchbtn[aria-checked="true"] i{left:27px;background:var(--green)}
+.switchbtn[aria-checked="true"] i{left:28px;background:var(--green)}
 @media(prefers-reduced-motion:reduce){.switchbtn i{transition:none}}
 .lockrow{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:6px 0}
 .lockrow .t{font-weight:700;font-size:16px}
@@ -447,7 +447,7 @@ html[data-hatch-view="widget"] .lockscreen{display:none!important}
 .realmap{position:relative;height:300px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#141422;margin:10px 0 4px}
 .realmap.sm{height:220px}
 .realmap .mapload{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:16px;text-align:center}
-.wfpin{background:var(--gold);color:#241a05;font-weight:800;font-size:12px;line-height:1;padding:7px 9px;border-radius:999px;border:2px solid #241a05;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
+.wfpin{background:var(--gold);color:#241a05;font-weight:800;font-size:12px;line-height:1;padding:12px;min-height:44px;display:flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:999px;border:2px solid #241a05;box-shadow:0 4px 14px rgba(0,0,0,.5);white-space:nowrap;cursor:pointer}
 .wfpin.on{background:#fff2d6;outline:3px solid var(--gold2)}
 .wfpin.pinonly{padding:9px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:default}
 .pickwrap{position:relative;margin:10px 0 4px;overflow:hidden;border-radius:16px}
@@ -512,10 +512,10 @@ body.kbopen .toast{bottom:calc(var(--kb,0px) + 16px)}
 html.sheetopen,body.sheetopen{overflow:hidden;overscroll-behavior:none}
 body.sheetopen{position:fixed;left:0;right:0;width:100%}
 .scrim{overscroll-behavior:contain}
-body.kbopen .scrim,body.fieldfocus .scrim{align-items:flex-start}
-body.kbopen .sheet,body.fieldfocus .sheet{height:100%;max-height:100%!important;border-radius:0}
+body.kbopen .scrim{align-items:flex-start}
+body.kbopen .sheet{height:100%;max-height:100%!important;border-radius:0}
 body.kbopen .sheet{animation:none!important;transition:none!important;transform:none!important}
-body.kbopen .grabzone,body.fieldfocus .grabzone{border-radius:0}
+body.kbopen .grabzone{border-radius:0}
 body.fieldfocus .sheet{animation:none!important;transition:none!important}
 body.kbopen nav.tabs,body.kbopen .fab{visibility:hidden}
 .sheetfoot{position:sticky;bottom:0;z-index:6}
@@ -582,7 +582,7 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.23";
+var BUILD = "2026-12-21.24";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -824,8 +824,8 @@ function normalizeDB(d){
     t.linkedTxnId=idOk(t.linkedTxnId)?t.linkedTxnId:"";t.autoLabelled=cap(t.autoLabelled,300);t.duplicateFlag=!!t.duplicateFlag;
     if(placeOk(t.place)&&t.place){
       t.place={label:cap(t.place.label,120).trim(),
-        lat:t.place.lat==null?null:Math.round(t.place.lat*1e4)/1e4,
-        lng:t.place.lng==null?null:Math.round(t.place.lng*1e4)/1e4,
+        lat:t.place.lat==null?null:Math.round(t.place.lat*1e5)/1e5,
+        lng:t.place.lng==null?null:Math.round(t.place.lng*1e5)/1e5,
         accuracy:t.place.accuracy==null?null:Math.round(t.place.accuracy),
         at:t.place.at||""};
       if(!t.place.label&&t.place.lat==null)t.place=null;
@@ -917,6 +917,8 @@ function findRecoveryBackup(){
   return RECOVERY_CACHE;
 }
 function save(){
+  if(PENDING_REMOTE){DB=mergeRemoteDB(DB,PENDING_REMOTE);PENDING_REMOTE=null;
+    toast("Merged changes from your other WhatFor tab — nothing overwritten")}
   dataChanged(); /* in-memory data changed whether or not the write lands */
   try{localStorage.setItem(LS_KEY,JSON.stringify(DB));SAVE_FAILED=false;return true}
   catch(e){SAVE_FAILED=true;toast("Could NOT save \u2014 storage is full or blocked. Export your data from Settings now; this change may be lost.");return false}
@@ -1023,6 +1025,8 @@ function parseSMS(text){
   var AMT="(?:rs\\.?|re\\.?|inr\\.?|₹)\\s*([\\d,]+(?:\\.\\d{1,2})?)";
   var amountPaise=null;
   var verbPatterns=[
+    new RegExp(AMT+"\\s*cashback\\b","i"),
+    new RegExp("cashback(?: of)?\\s*"+AMT,"i"),
     new RegExp("(?:spent|debited|charged|paid|purchase of|txn of|transaction of|refund(?:ed)?(?: of)?|credited(?: with)?|fee of|emi of|amount of|payment of)\\s*"+AMT,"i"),
     new RegExp(AMT+"\\s*(?:has been |was |is )?(?:spent|debited|charged|credited|refunded|paid)","i"),
     new RegExp("(?:spent|debited|charged|paid|credited|refunded)\\s+(?:rs\\.?|re\\.?|inr\\.?|₹)?\\s*([\\d,]+(?:\\.\\d{1,2})?)","i")
@@ -1061,7 +1065,7 @@ function parseSMS(text){
   var M="([A-Za-zÀ-ÖØ-öø-ÿ0-9&'’.*\\- ]{2,42}?)";
   var patterns=[
     new RegExp("(?:spent|charged|paid|debited)[^.;]*?\\bat\\s+"+M+"(?=\\s+on\\s|\\s+via\\s|[.;]|$)","i"),
-    new RegExp("\\b(?:refund(?:ed)?|credited|reversed)[^.;]*?\\bfrom\\s+"+M+"(?=\\s+on\\s|\\s+via\\s|[.;]|$)","i"),
+    new RegExp("\\b(?:refund(?:ed)?|credited|reversed)[^;]*?\\bfrom\\s+"+M+"(?=\\s+to\\s|\\s+on\\s|\\s+via\\s|[.;]|$)","i"),
     new RegExp("\\bat\\s+"+M+"(?=\\s+on\\s+\\d|\\s+via\\s|[.;]|$)","i"),
     /* "spent using ICICI Bank Card XX2001 on 20-Dec-26 on ADITYA BIRLA FA." */
     new RegExp("\\bon\\s+([A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9&'’.*\\- ]{1,41}?)(?=\\s+on\\s+\\d|\\s+via\\s|[.;]|$)","i"),
@@ -1079,7 +1083,7 @@ function parseSMS(text){
   for(var p=0;p<patterns.length;p++){
     var pm=tm.match(patterns[p]);
     if(!pm||!pm[1])continue;
-    var cand=pm[1].replace(/\s+on$/i,"").trim();
+    var cand=pm[1].replace(/\s+on$/i,"").replace(/\s+to\s+.*(?:card|bank|account).*$/i,"").replace(/\s+(credited|refunded|reversed)$/i,"").trim();
     if(!cand)continue;
     if(/your|card|bank|account|rs\.|inr/i.test(cand)&&cand.indexOf("@")<0)continue;
     if(isPureNumericMerchant(cand)){if(!numericCand)numericCand=cand}
@@ -1133,7 +1137,13 @@ var PARSER_FIXTURES=[
  {sms:"Rs. 120.00 spent from Pluxee Meal Card wallet, card no.xx1357 on 2-1-2027 13:05:10 at CANTEEN CO . Avl bal Rs.2000.00. Not you call 18000000002",
   amountPaise:12000,last4:"1357",merchantClean:"Canteen Co",bank:"Pluxee",type:"spend",dateDay:"2027-01-02"},
  {sms:"INR 30 spent on Kotak Credit Card x2468 on 12-Jan-2027 at UPI-K-123456789012-A B. Avl limit INR 90000 Fraud? https://www.kotak.bank.in/KBANKT/querytxn",
-  amountPaise:3000,last4:"2468",merchantClean:"UPI \u00b7 A B",bank:"Kotak",type:"spend",dateDay:"2027-01-12"}
+  amountPaise:3000,last4:"2468",merchantClean:"UPI \u00b7 A B",bank:"Kotak",type:"spend",dateDay:"2027-01-12"},
+ {sms:"Rs.1,499 refunded from AMAZON to HDFC Bank Card 1234 on 11-Jan-27",
+  amountPaise:149900,last4:"1234",merchantClean:"Amazon",type:"refund"},
+ {sms:"Refund of Rs.1,499 from AMAZON credited to HDFC Bank Card 1234",
+  amountPaise:149900,last4:"1234",merchantClean:"Amazon",type:"refund"},
+ {sms:"Rs.250 cashback credited to HDFC Bank Card 1234",
+  amountPaise:25000,last4:"1234",merchantClean:"Cashback",type:"refund"}
 ];
 function runParserFixtures(){
   PARSER_FIXTURES.forEach(function(f,i){
@@ -1237,6 +1247,26 @@ function queueAttention(rawText,source){
 /* ---------- UI state ---------- */
 var UI={tab:"today",search:"",fCard:"",fMonth:"",fDay:"",tlLimit:60,cardDetail:"",inboxSkip:0,capTab:"paste",capDrafts:{},popDrafts:{},
  calMonth:"",calDay:"",calCard:"",lineRange:30,lineMode:"daily",lineSel:"",placeSel:""};
+/* Drafts survive a Safari tab eviction/reload: typing the user was
+   told is "kept" must actually be kept. On-device only, wiped with
+   everything else. */
+var DRAFTS_KEY="whatfor.drafts.v1";
+function persistDrafts(){try{localStorage.setItem(DRAFTS_KEY,JSON.stringify({pop:UI.popDrafts,cap:UI.capDrafts}))}catch(e){}}
+(function loadDrafts(){try{var d=JSON.parse(localStorage.getItem(DRAFTS_KEY)||"null");
+  if(d&&typeof d==="object"){if(d.pop&&typeof d.pop==="object")UI.popDrafts=d.pop;
+  if(d.cap&&typeof d.cap==="object")UI.capDrafts=d.cap}}catch(e){}})();
+var PENDING_REMOTE=null;
+function mergeRemoteDB(local,remote){
+  function union(a,b){var seen={},out=[];
+    (a||[]).forEach(function(x){seen[x.id]=1;out.push(x)});
+    (b||[]).forEach(function(x){if(!seen[x.id])out.push(x)});return out}
+  local.cards=union(local.cards,remote.cards);
+  local.txns=union(local.txns,remote.txns).sort(function(a,b){return new Date(b.date)-new Date(a.date)});
+  local.plans=union(local.plans,remote.plans);
+  local.orders=union(local.orders,remote.orders);
+  local.attention=union(local.attention,remote.attention);
+  return local;
+}
 var ICONS={
  today:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>',
  inbox:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v9h-4.6l-1.6 2.6h-3.6L8.6 14.5H4z"/><path d="M4 14.5v3A1.5 1.5 0 0 0 5.5 19h13A1.5 1.5 0 0 0 20 17.5v-3"/></svg>',
@@ -1284,11 +1314,18 @@ function deleteTxnWithUndo(id){
   delete UI.popDrafts[id];
   var removed=DB.txns[idx];
   DB.txns.splice(idx,1);
-  DB.plans.forEach(function(pl){if(pl.matchedTxnId===id){pl.status="waiting";pl.matchedTxnId=""}});
-  DB.orders.forEach(function(o){if(o.matchedTxnId===id){o.status="waiting";o.matchedTxnId=""}});
+  var relinkPlans=[],relinkOrders=[];
+  DB.plans.forEach(function(pl){if(pl.matchedTxnId===id){relinkPlans.push(pl.id);pl.status="waiting";pl.matchedTxnId=""}});
+  DB.orders.forEach(function(o){if(o.matchedTxnId===id){relinkOrders.push(o.id);o.status="waiting";o.matchedTxnId=""}});
+  var linkedOther=removed.linkedTxnId?txnById(removed.linkedTxnId):null;
+  if(linkedOther&&linkedOther.linkedTxnId===id)linkedOther.linkedTxnId="";
+  persistDrafts();
   save();closeSheet(true);render();
   toast("Deleted — "+displayMerchant(removed)+" "+fmt(removed.amountPaise),"Undo",function(){
     DB.txns.splice(Math.min(idx,DB.txns.length),0,removed);
+    DB.plans.forEach(function(pl){if(relinkPlans.indexOf(pl.id)>-1){pl.status="matched";pl.matchedTxnId=id}});
+    DB.orders.forEach(function(o){if(relinkOrders.indexOf(o.id)>-1){o.status="matched";o.matchedTxnId=id}});
+    if(linkedOther&&txnById(linkedOther.id))linkedOther.linkedTxnId=id;
     DB.txns.sort(function(a,b){return new Date(b.date)-new Date(a.date)});
     save();render();toast("Restored ✓");
   });
@@ -1338,8 +1375,8 @@ function correctCopyBanner(){
   if(isStandalone())return "";
   var ua=navigator.userAgent||"";
   var iosSafari=/iPhone|iPad|iPod/.test(ua)&&/Safari/.test(ua)&&!/CriOS|FxiOS|EdgiOS/.test(ua);
-  return '<div class="correctcopy"><span class="tick" aria-hidden="true">✓</span><span><b>Correct copy.</b> '+
-   (iosSafari?"This is Safari WhatFor — SMS pops land right here.":"SMS pops land right here.")+'</span></div>';
+  if(!iosSafari)return '<div class="correctcopy"><span><b>Open WhatFor in iPhone Safari</b> — that is where SMS pops land.</span></div>';
+  return '<div class="correctcopy"><span class="tick" aria-hidden="true">✓</span><span><b>Correct copy.</b> This is Safari WhatFor — SMS pops land right here.</span></div>';
 }
 /* Session-only escape hatch: hiding the rescue never persists, so the
    next launch of a wrong copy rescues again instead of going silent. */
@@ -1423,37 +1460,80 @@ function cycleTotals(card,offset){
   cache[ck]=out;
   return out;
 }
+/* Payment allocation (.24 QA fix): every bill payment is allocated
+   ONCE, oldest outstanding cycle first, and only once its date has
+   arrived. The old code counted a payment against both the previous
+   bill and the current cycle (owed understated), never looked past
+   the previous cycle (older unpaid bills vanished), and let
+   future-dated payments clear today's bill. */
+function cycleAlloc(card){
+  var offsets=[];for(var o=-36;o<=0;o++)offsets.push(o);
+  var cycles=offsets.map(function(off){
+    var r=cycleRange(card,null,off);
+    return {offset:off,range:r,list:[],spend:0,lab:0,refunds:0,paid:0};
+  });
+  var payments=[];
+  DB.txns.forEach(function(t){
+    if(t.cardId!==card.id)return;
+    var d=new Date(t.date);
+    for(var i=0;i<cycles.length;i++){
+      var cy=cycles[i];
+      if(d>=cy.range.start&&d<=cy.range.end){
+        cy.list.push(t);
+        if(t.type==="refund")cy.refunds+=t.amountPaise;
+        else if(t.type!=="payment"){cy.spend+=t.amountPaise;cy.lab+=labelledPaise(t)}
+        break;
+      }
+    }
+    if(t.type==="payment")payments.push(t);
+  });
+  cycles.forEach(function(cy){cy.net=cy.spend-cy.refunds});
+  var endToday=new Date();endToday.setHours(23,59,59,999);
+  payments.sort(function(a,b){return new Date(a.date)-new Date(b.date)});
+  payments.forEach(function(p){
+    var pd=new Date(p.date);
+    if(pd>endToday)return; /* future payment clears nothing today */
+    var left=p.amountPaise;
+    for(var i=0;i<cycles.length&&left>0;i++){
+      var cy=cycles[i];
+      /* Eligible: a billed cycle (ended before the payment) or the
+         cycle the payment lands in. Never a later cycle. */
+      if(!(cy.range.end<pd||(pd>=cy.range.start&&pd<=cy.range.end)))continue;
+      var room=Math.max(0,cy.net-cy.paid);
+      var take=Math.min(room,left);
+      cy.paid+=take;left-=take;
+    }
+  });
+  var out={};
+  cycles.forEach(function(cy){
+    out[cy.offset]={list:cy.list,range:cy.range,spend:cy.spend,refunds:cy.refunds,
+      net:cy.net,paid:cy.paid,outstanding:Math.max(0,cy.net-cy.paid),
+      labelled:cy.lab,unexplained:Math.max(0,cy.spend-cy.lab),
+      pct:cy.spend?Math.round(cy.lab/cy.spend*100):100,offset:cy.offset};
+  });
+  return out;
+}
 function cycleTotalsInner(card,offset){
   var r=cycleRange(card,null,offset||0);
-  if(!r)return null; /* no user-provided dates -> no cycle totals, ever */
-  var list=txnsInRange(card,r);
-  var spend=0,lab=0,refunds=0,paidInCycle=0;
-  list.forEach(function(t){
-    if(t.type==="refund")refunds+=t.amountPaise;
-    else if(t.type==="payment")paidInCycle+=t.amountPaise;
-    else{spend+=t.amountPaise;lab+=labelledPaise(t)}
-  });
-  var net=spend-refunds;
-  /* Bill payments land after the statement, i.e. in the next cycle, but
-     they pay THIS cycle's bill. Count payments after cycle end (for a
-     billed cycle) plus any inside it, capped at the bill. */
-  var paid=paidInCycle;
-  if((offset||0)<0){
-    DB.txns.forEach(function(t){if(t.cardId===card.id&&t.type==="payment"&&new Date(t.date)>r.end)paid+=t.amountPaise});
-  }
-  paid=Math.min(paid,Math.max(0,net));
-  return {list:list,range:r,spend:spend,refunds:refunds,net:net,paid:paid,
-    outstanding:Math.max(0,net-paid),labelled:lab,
-    unexplained:Math.max(0,spend-lab),pct:spend?Math.round(lab/spend*100):100};
+  if(!r)return null;
+  return cycleAlloc(card)[offset||0]||null;
+}
+function owedOf(card){
+  if(!hasConfirmedDates(card))return 0;
+  var alloc=cycleAlloc(card),sum=0;
+  Object.keys(alloc).forEach(function(k){sum+=alloc[k].outstanding});
+  return sum;
 }
 function billDue(card){
   if(!hasConfirmedDates(card))return null;
-  /* The bill actually coming due: previous cycle if anything is still
-     outstanding on it (it must not vanish after statement day). */
-  var prev=cycleTotals(card,-1);
-  if(prev.outstanding>0)return {c:card,r:prev.range,tot:prev,billed:true};
-  var cur=cycleTotals(card,0);
-  if(cur.outstanding>0)return {c:card,r:cur.range,tot:cur,billed:false};
+  var alloc=cycleAlloc(card);
+  /* Oldest billed cycle still outstanding — however old, it is due. */
+  for(var o=-36;o<=-1;o++){
+    if(alloc[o]&&alloc[o].outstanding>0)
+      return {c:card,r:alloc[o].range,tot:alloc[o],billed:true};
+  }
+  var cur=alloc[0];
+  if(cur&&cur.outstanding>0)return {c:card,r:cur.range,tot:cur,billed:false};
   return null;
 }
 function headline(t){
@@ -1466,7 +1546,7 @@ var PIN_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke
 function placeLabel(t){
   if(!t||!t.place)return "";
   if(t.place.label)return t.place.label;
-  if(t.place.lat!=null)return "Pinned place";
+  if(t.place.lat!=null)return "Unnamed place";
   return "";
 }
 /* Cards / transaction detail: an unnamed pin is just the pin icon,
@@ -1499,8 +1579,8 @@ function backgroundCapturePlace(txnId,label){
     var txn=txnById(txnId);
     if(!txn||(txn.place&&txn.place.lat!=null))return;
     txn.place={label:(txn.place&&txn.place.label)||label||"",
-      lat:Math.round(pos.coords.latitude*1e4)/1e4,
-      lng:Math.round(pos.coords.longitude*1e4)/1e4,
+      lat:Math.round(pos.coords.latitude*1e5)/1e5,
+      lng:Math.round(pos.coords.longitude*1e5)/1e5,
       accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
       at:new Date(pos.timestamp||Date.now()).toISOString()};
     save();render();
@@ -1513,7 +1593,7 @@ function backgroundCapturePlace(txnId,label){
       LOC_FAIL_NOTED=true;
       toast("Spend saved — location couldn't be pinned this time (signal). It'll try again on the next Save.");
     }
-  },{enableHighAccuracy:false,timeout:5000,maximumAge:60000});
+  },{enableHighAccuracy:false,timeout:5000,maximumAge:10000});
 }
 /* Real-map plumbing: the Meta map control loads deferred so it never
    blocks the SMS pop. Mounts poll briefly for it, then fall back. */
@@ -1650,8 +1730,7 @@ function setupStepBody(base){
        webAppTrapMock()+
        setupSee("delete this icon, re-add with the switch <b>grey / OFF</b> as shown, finish setup there.");
     }
-    return correctCopyBanner()+
-     '<div class="waction"><ol>'+
+    return '<div class="waction"><ol>'+
      '<li>Safari <b>Share</b> → <b>Add to Home Screen</b></li>'+
      '<li>Switch <b>Open as Web App OFF</b>:</li></ol></div>'+
      webAppTrapMock()+
@@ -1752,8 +1831,8 @@ function setupCard(){
        'Install → <b>Get Shortcut / Add</b>. That is it — the WhatFor address is already inside, nothing to edit.</li>'+
      '<li><b>Flip the switches:</b> open it in Shortcuts → <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
      '<li><b>Test:</b> next card SMS (or a test “spent” text) should pop <b>WhatFor in Safari</b> with the amount.</li></ol>'+
-     '<p class="installnote">Covers SMS saying “<b>spent</b>”. For <b>debited / charged / credited</b>, duplicate the trigger for those words via <b>Manage</b> once it’s on.</p>'+
-     '<p class="installnote"><b>Already using WhatFor at the old address?</b> WhatFor moved to <b>whatfor-app.github.io/whatfor</b> — your spends stay at the old address until you move them: there, <b>Settings → Export JSON</b>; here, <b>Settings → Import JSON backup</b>. Then update your trigger’s Text to <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, and re-add the Home Screen icon from this address.</p>'+
+     '<p class="installnote">Covers SMS saying “<b>spent</b>” — duplicate it via <b>Manage</b> for debited / charged / credited. No trigger yet? You can still add spends by hand with the <b>+</b> button.</p>'+
+     '<details><summary>Already using WhatFor at the old address?</summary><p class="installnote"> WhatFor moved to <b>whatfor-app.github.io/whatfor</b> — your spends stay at the old address until you move them: there, <b>Settings → Export JSON</b>; here, <b>Settings → Import JSON backup</b>. Then update your trigger’s Text to <b>https://whatfor-app.github.io/whatfor/#sms=</b> + URL Encoded Text, and re-add the Home Screen icon from this address.</p></details>'+
      '<button type="button" class="btn block setupdonebtn" id="setupDoneBtn">I’ve done this ✓ — hide this box</button>'+
      '<button type="button" class="wlink manuallink" id="setupContinue">Prefer manual / no iOS 27? Build the trigger yourself'+(SETUP.step>1?' — step '+SETUP.step+' of 6':'')+'</button></section>';
   }
@@ -1776,7 +1855,8 @@ function viewToday(){
   var monthTxns=DB.txns.filter(function(t){return monthKey(t.date)===mk});
   var expl=explainedOf(monthTxns);
   var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy});
-  var totalDue=dues.reduce(function(a,x){return a+x.tot.outstanding},0);
+  var billedDues=dues.filter(function(x){return x.billed});
+  var totalDue=billedDues.reduce(function(a,x){return a+x.tot.outstanding},0);
   /* Cards with spends but no user-provided statement/due days: no
      total-due, no pay-by — just the prompt to provide the real days. */
   var noDateCards=DB.cards.filter(function(c){return !hasConfirmedDates(c)&&DB.txns.some(function(t){return t.cardId===c.id})});
@@ -1796,16 +1876,17 @@ function viewToday(){
   if(!DB.txns.length){
     h+='<h1>Your statement,<br>translated into things.</h1>'+
     '<p class="sub">Spend on a card → the SMS pops this app → you name the thing. A month later, “Amazon” reads as headphones, groceries and gifts — per card, no statement needed.</p>'+
-    '<div class="card empty"><div class="big">Nothing here yet — good.</div><p class="small">No signup, no card form, no setup wizard. Your first SMS pop-up creates your card automatically.<br><br>Want to see the Amazon problem solved first?</p>'+
-    '<button class="btn primary" id="loadSample">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
+    '<div class="card empty"><div class="big">Nothing here yet — good.</div><p class="small">No signup, no card form, no setup wizard. Your first SMS pop-up creates your card automatically.</p>'+
+    '<button class="btn primary block" id="manualAddEmpty">Add a spend manually</button>'+
+    '<button class="btn block" id="loadSample" style="margin-top:8px">Load labelled SAMPLE month</button><p class="small" style="margin-top:10px">Sample data is marked SAMPLE everywhere and clears in one tap from Settings.</p></div>';
     return h;
   }
   /* Mission control: what needs you, in order. Total-due/pay-by only
      ever come from user-provided statement/due days; without them the
      headline is this month's net spend, never an invented due date. */
-  if(dues.length){
-    var nx=dues[0];
-    h+='<section class="mission"><div class="k">Total due across '+dues.length+' card'+(dues.length>1?'s':'')+'</div>'+
+  if(billedDues.length){
+    var nx=billedDues[0];
+    h+='<section class="mission"><div class="k">Bill due now across '+billedDues.length+' card'+(billedDues.length>1?'s':'')+'</div>'+
        '<div class="big">'+fmt(totalDue)+'</div>'+
        '<div class="rowline"><span>Next pay-by — '+esc(cardLabel(nx.c))+'</span><b>'+dstrShort(nx.r.payBy.toISOString())+' · '+fmt(nx.tot.outstanding)+'</b></div>'+
        '<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>';
@@ -1813,12 +1894,15 @@ function viewToday(){
     h+='<section class="mission"><div class="k">'+monthName(new Date().toISOString())+' net spend</div>'+
        '<div class="big">'+fmt(monthSpend)+'</div>';
   }else{
-    h+='<section class="mission"><div class="k">Nothing due</div>'+
-       '<div class="big">'+fmt(totalDue)+'</div>'+
-       '<div class="rowline"><span>'+monthName(new Date().toISOString())+' net spend</span><b>'+fmt(monthSpend)+'</b></div>';
+    h+='<section class="mission"><div class="k">'+monthName(new Date().toISOString())+' net spend</div>'+
+       '<div class="big">'+fmt(monthSpend)+'</div>'+
+       '<div class="rowline"><span>Nothing due</span><b>'+fmt(0)+'</b></div>';
   }
-  h+='<div class="rowline"><span>Explained this month</span><b>'+expl.pct+'%'+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
-  noDateCards.forEach(function(c){h+=datesPrompt(c)});
+  if(dues.length&&!billedDues.length)
+    h+='<div class="rowline"><span>Current cycle, not billed yet</span><b>'+fmt(dues.reduce(function(a,x){return a+x.tot.outstanding},0))+'</b></div>';
+  h+='<div class="rowline"><span>Explained this month</span><b>'+(expl.gross?expl.pct+'%':'—')+(expl.unexplained?' · '+fmt(expl.unexplained)+' unnamed':"")+'</b></div>';
+  if(noDateCards.length===1)h+=datesPrompt(noDateCards[0]);
+  else if(noDateCards.length>1)h+='<button class="sectlink" data-goto="cards">Set statement &amp; due dates for '+noDateCards.length+' cards to see pay-by <span aria-hidden="true">›</span></button>';
   if(un.length)h+='<button class="btn primary block" data-goto="inbox" style="margin-top:14px">Name '+un.length+' waiting spend'+(un.length>1?"s":"")+' — 3 seconds each</button>';
   
   h+='</section>';
@@ -2040,13 +2124,16 @@ function searchEntries(q){
         if(s>best[ei]){if(!best[ei])touched.push(ei);best[ei]=s}
       }
     }
-    /* Amount search: "2499" exact, "249" prefix, "2.5k" = 2500. */
+    /* Amount search: "2499" exact, "249" prefix, "2.5k" ≈ 2500
+       (within ₹100, so a ₹2,499 charge is found by "2.5k"). */
     var m=/^(\d+(?:\.\d+)?)(k?)$/.exec(tok);
     if(m){
       var rupees=m[2]?Math.round(parseFloat(m[1])*1000):Math.round(parseFloat(m[1]));
       var rs=String(rupees);
       for(var k=0;k<n;k++){
+        var amtR=parseInt(entries[k].amountStr,10);
         var as=entries[k].amountStr===rs?100
+          :(m[2]&&Math.abs(amtR-rupees)<=100)?85
           :(!m[2]&&tok.length>=2&&entries[k].amountStr.indexOf(rs)===0)?70:0;
         if(as>best[k]){if(!best[k])touched.push(k);best[k]=as}
       }
@@ -2182,13 +2269,13 @@ function viewCards(){
         '</button>'+datesPrompt(c);
       return;
     }
-    var tot=cycleTotals(c);var prev=cycleTotals(c,-1);
-    var owed=prev.outstanding+tot.outstanding;
+    var tot=cycleTotals(c);
+    var owed=owedOf(c);
     var due=billDue(c);
     var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
     h+='<button class="bankcard" data-card="'+esc(c.id)+'" style="background:linear-gradient(140deg,'+esc(c.colour)+',#101018)" aria-label="'+esc(cardLabel(c))+', '+esc(fmt(owed))+' outstanding">'+
       bankCardFace(c)+
-      '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Outstanding</span><b class="money" style="font-size:20px">'+fmt(owed)+'</b></div>'+
+      '<div class="row between" style="margin-top:14px"><span class="small" style="color:#cfc9dd">Outstanding incl. current cycle</span><b class="money" style="font-size:20px">'+fmt(owed)+'</b></div>'+
       (util!=null?'<div class="bar" style="background:rgba(255,255,255,.18)" role="img" aria-label="'+util+' percent of limit used"><i style="width:'+util+'%"></i></div><div class="small" style="color:#cfc9dd">'+util+'% of '+fmt(c.limitPaise)+' limit</div>':"")+
       '<span class="duechip">'+(due?"Pay by "+dstrShort(due.r.payBy.toISOString())+" · "+fmt(due.tot.outstanding):"Nothing due")+'</span>'+
       '<span class="duechip" style="margin-left:6px">'+tot.pct+'% explained this cycle</span>'+
@@ -2217,7 +2304,7 @@ function viewCardDetail(c){
        (c.limitPaise?'<div class="kv"><span>Credit limit</span><b>'+fmt(c.limitPaise)+'</b></div>':"")+
        '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
     if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(expl.unexplained)+'</button>';
-    h+='<h2>Spends</h2>';
+    h+='<h2>Transactions</h2>';
     h+=cardTxns.length?cardTxns.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
     h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
     
@@ -2225,8 +2312,8 @@ function viewCardDetail(c){
   }
   var r=cycleRange(c);var tot=cycleTotals(c);
   var prev=cycleTotals(c,-1);var pr=prev.range;
-  var owed=prev.outstanding+tot.outstanding;
-  var util=c.limitPaise?Math.round(owed/c.limitPaise*100):null;
+  var owed=owedOf(c);
+  var util=c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
   h+='<h2 style="margin-top:6px">Statement Killer</h2><p class="sub">'+dstr(r.start.toISOString())+' → '+dstr(r.end.toISOString())+'</p>';
   if(prev.list.length||prev.outstanding>0){
     h+='<div class="card" style="border-color:#6b551f"><b>Previous bill</b> <span class="small">'+dstr(pr.start.toISOString())+' → '+dstr(pr.end.toISOString())+' · generated '+dstrShort(pr.statement.toISOString())+'</span>'+
@@ -2238,7 +2325,7 @@ function viewCardDetail(c){
   h+='<section class="chartcard"><div class="ringwrap">'+ringSVG(tot.pct,84,tot.pct>=90?"#5fd68a":tot.pct>=50?"#ffb35c":"#ff7a7a","Explained "+tot.pct+" percent this cycle")+
      '<div class="grow"><div style="font-size:24px;font-weight:750" class="money">'+fmt(tot.net)+'</div><div class="small">Net this cycle'+(tot.refunds?" · after "+fmt(tot.refunds)+" refunds":"")+'<br>'+
      (tot.unexplained?'<span class="amber">'+fmt(tot.unexplained)+' still unexplained</span>':'<span class="green">Fully explained — statement unnecessary</span>')+'</div></div></div></section>';
-  h+='<div class="card flat"><div class="kv"><span>Pay by (2 days before due)</span><b class="gold">'+dstr(r.payBy.toISOString())+'</b></div>'+
+  h+='<div class="card flat"><div class="kv"><span>Pay by'+(Math.round((r.due-r.payBy)/86400000)===2?' (2 days before due)':'')+'</span><b class="gold">'+dstr(r.payBy.toISOString())+'</b></div>'+
      '<div class="kv"><span>Due date</span><b>'+dstr(r.due.toISOString())+'</b></div>'+
      '<div class="kv"><span>Total this cycle</span><b>'+fmt(tot.spend)+'</b></div>'+
      (tot.refunds?'<div class="kv"><span>Refunds</span><b class="green">−'+fmt(tot.refunds)+'</b></div>':"")+
@@ -2264,7 +2351,7 @@ function monthNet(mk){
 function explainedOf(list){
   var gross=0,expl=0;
   list.forEach(function(t){if(t.type==="spend"||t.type==="emi"||t.type==="fee"){gross+=t.amountPaise;expl+=labelledPaise(t)}});
-  return {gross:gross,explained:expl,unexplained:Math.max(0,gross-expl),pct:gross?Math.round(expl/gross*100):100};
+  return {gross:gross,explained:expl,unexplained:Math.max(0,gross-expl),pct:gross?Math.round(expl/gross*100):0};
 }
 var CAT_COLOURS=["#e8c476","#9a8cff","#5fd4c4","#ff9ecb","#7ab8ff","#5fd68a","#ffb35c","#ff7a7a","#c4b5fd","#67e8f9"];
 function catColour(i){return CAT_COLOURS[i%CAT_COLOURS.length]}
@@ -2361,6 +2448,7 @@ function calendarSection(fixedCardId){
   /* Default: today if it has activity, else the most recent spend day
      in view — the inline panel opens on something real. */
   var selDay=UI.calDay;
+  if(selDay&&selDay.slice(0,7)!==mk)selDay="";
   if(!selDay){
     if(data.days[todayKey])selDay=todayKey;
     else{
@@ -2394,7 +2482,7 @@ function calendarSection(fixedCardId){
     var key=dayKeyOf(y,m,d);
     var slot=data.days[key];
     var dot="";
-    if(slot){
+    if(slot&&(slot.net!==0||slot.unlab)){
       var inten=slot.net>0?Math.max(.15,Math.min(1,slot.net/(2*median))):.2;
       var size=(5+inten*5.5).toFixed(1);
       dot=slot.unlab
@@ -2431,6 +2519,7 @@ function rerenderKeepScroll(){
 /* Activity review: calendar lives behind the header button, not on
    the Cards face. Dots + selected day's spends, in a sheet. */
 function openCalendarSheet(fixedCardId){
+  UI.calDay="";UI.calMonth=""; /* never carry a stale selected day in */
   openSheet('<h2 class="plain" style="margin:2px 0 4px">Review activity</h2>'+
     '<p class="sub" style="margin:0 0 6px">Dots mark days with spends — bigger dot, bigger day; amber ring, still unnamed. Tap a date for that day.</p>'+
     '<div id="calSheetBody">'+calendarSection(fixedCardId||"")+'</div>');
@@ -2461,7 +2550,7 @@ function bindCalendar(root,fixedCardId,rerender){
     UI.calDay=b.dataset.calDay;UI.calMonth=b.dataset.calDay.slice(0,7);rerender();
   }});
   root.querySelectorAll("[data-cal-card]").forEach(function(b){b.onclick=function(){
-    UI.calCard=b.dataset.calCard;rerender();
+    UI.calCard=b.dataset.calCard;UI.calDay="";rerender();
   }});
   root.querySelectorAll("[data-txn]").forEach(function(b){b.onclick=function(){openTxnDetail(b.dataset.txn)}});
 }
@@ -2679,7 +2768,7 @@ function placeEntriesFromDB(){
   DB.txns.forEach(function(t){
     if(!t.place||(!t.place.label&&t.place.lat==null))return;
     if(t.type==="payment")return;
-    var label=t.place.label||"Pinned place";
+    var label=t.place.label||"Unnamed place";
     var key=t.place.label?label.toLowerCase():"pin:"+t.place.lat.toFixed(3)+","+t.place.lng.toFixed(3);
     var slot=byPlace[key]||(byPlace[key]={key:key,label:label,total:0,count:0,place:t.place});
     slot.total+=t.type==="refund"?-t.amountPaise:t.amountPaise;
@@ -2785,7 +2874,7 @@ function placesMapHtml(entries){
   var sel=placesSelCluster(clusters);
   return '<div class="realmap" id="placesMap" role="img" aria-label="Map of '+clusters.length+' spend place'+(clusters.length>1?"s":"")+'"><div class="mapload">Loading map…</div></div>'+
     '<div id="placesFallback" hidden><div class="placemap" id="placesSchematic">'+placesSchematicHtml(clusters,sel)+'</div></div>'+
-    '<p class="mapstatus" id="placesMapStatus">Tap a pin for its spends · label = total there</p>'+
+    '<p class="mapstatus" id="placesMapStatus"></p>'+
     '<div id="placesSelPanel">'+placeSelPanelHtml(clusters,sel)+'</div>';
 }
 function bindPlacesPanel(){
@@ -3039,7 +3128,7 @@ function medianNum(list){
 }
 function detectSubscriptions(){
   var groups={};
-  DB.txns.filter(function(t){return t.type==="spend"||t.type==="emi"}).forEach(function(t){
+  DB.txns.filter(function(t){return (t.type==="spend"||t.type==="emi")&&t.source!=="demo"}).forEach(function(t){
     var name=(t.merchantClean||"").trim();
     if(!name||/^unknown merchant$/i.test(name)||isUpiMerchant(name))return;
     var k=name.toLowerCase();
@@ -3048,7 +3137,7 @@ function detectSubscriptions(){
   var subs=[];
   Object.keys(groups).forEach(function(k){
     var g=groups[k].slice().sort(function(a,b){return new Date(a.date)-new Date(b.date)});
-    if(g.length<2)return;
+    if(g.length<3)return; /* 2 charges = 1 interval, not a subscription */
     var intervals=[];
     for(var i=1;i<g.length;i++)intervals.push((new Date(g[i].date)-new Date(g[i-1].date))/86400000);
     var weekly=intervals.filter(function(d){return d>=5&&d<=9}).length;
@@ -3059,7 +3148,12 @@ function detectSubscriptions(){
     else return;
     var amts=g.map(function(t){return t.amountPaise});
     var minAmt=Math.min.apply(null,amts),maxAmt=Math.max.apply(null,amts);
-    if(maxAmt>minAmt*1.4)return; /* similar amount, allowing a real price hike */
+    /* Similar amounts — but a >40% jump on the LATEST charge is the
+       price hike this radar exists to flag, not a reason to vanish.
+       Varying amounts throughout (Amazon) still excluded. */
+    var prior=g.slice(0,-1).map(function(t){return t.amountPaise});
+    if(Math.max.apply(null,prior)>Math.min.apply(null,prior)*1.4)return;
+    if(maxAmt>minAmt*1.4&&g[g.length-1].amountPaise!==maxAmt)return;
     var last=g[g.length-1],prev=g[g.length-2];
     var hike=null;
     if(last.amountPaise>prev.amountPaise*1.03&&last.amountPaise-prev.amountPaise>=1000){
@@ -3083,7 +3177,7 @@ function detectSubscriptions(){
 function subscriptionRadarHtml(){
   var subs=detectSubscriptions();
   var h='<section class="chartcard"><div class="charthead"><span class="t">Subscription radar</span>'+
-    (subs.length?'<span class="v">'+fmt(subs.reduce(function(a,s){return a+s.latestAmt},0))+'<span class="small"> / cycle</span></span>':"")+'</div>'+
+    (subs.length?'<span class="v">≈'+fmt(Math.round(subs.reduce(function(a,s){return a+(s.cadence==="Weekly"?s.latestAmt*52/12:s.latestAmt)},0)))+'<span class="small"> / month</span></span>':"")+'</div>'+
     '';
   if(!subs.length)return h+'<p class="small">Nothing recurring yet.</p></section>';
   h+=subs.map(function(s){
@@ -3223,24 +3317,34 @@ function buildInsights(){
       if(t.type==="refund"){var o=t.linkedTxnId?txnById(t.linkedTxnId):null;var cat=o&&o.items[0]?o.items[0].category:"Refunds";map[cat]=(map[cat]||0)-t.amountPaise;return}
       if(t.type!=="spend"&&t.type!=="emi"&&t.type!=="fee")return;
       var itemSum=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
-      (t.items||[]).forEach(function(i){map[i.category]=(map[i.category]||0)+i.amountPaise});
+      /* Over-labelled items scale down to the charge — category
+         totals must reconcile with net spend, never exceed it. */
+      var scale=itemSum>t.amountPaise?t.amountPaise/itemSum:1;
+      (t.items||[]).forEach(function(i){map[i.category]=(map[i.category]||0)+Math.round(i.amountPaise*scale)});
       if(itemSum<t.amountPaise)map["Unnamed"]=(map["Unnamed"]||0)+(t.amountPaise-itemSum);
     });
-    Object.keys(map).forEach(function(k){if(map[k]<=0)delete map[k]});
+    /* Negative categories (refund > spend) stay visible so the
+       category total equals month net instead of overstating it. */
+    Object.keys(map).forEach(function(k){if(map[k]===0)delete map[k]});
     return map;
   }
   var cats=catMap(monthTxns);var catScope="this month";
   if(!Object.keys(cats).length){cats=catMap(DB.txns);catScope="all time"}
   var catEntries=Object.keys(cats).map(function(k){return [k,cats[k]]}).sort(function(a,b){return b[1]-a[1]});
   var catTotal=catEntries.reduce(function(a,e){return a+e[1]},0);
-  var topCats=catEntries.slice(0,6);
-  if(catEntries.length>6){var rest=catEntries.slice(6).reduce(function(a,e){return a+e[1]},0);topCats.push(["Other",rest])}
+  var posCats=catEntries.filter(function(e){return e[1]>0});
+  var negCats=catEntries.filter(function(e){return e[1]<0});
+  var posTotal=posCats.reduce(function(a,e){return a+e[1]},0);
+  var topCats=posCats.slice(0,6);
+  if(posCats.length>6){var rest=posCats.slice(6).reduce(function(a,e){return a+e[1]},0);topCats.push(["Other",rest])}
   h+='<section class="chartcard"><div class="charthead"><span class="t">By category</span><span class="v">'+fmt(catTotal)+'</span></div>'+
      '<div class="chartsub">'+esc(catScope)+'</div>'+
-     '<div class="donutwrap">'+donutSVG(topCats,catTotal)+'<div class="legend">'+
+     '<div class="donutwrap">'+donutSVG(topCats,posTotal)+'<div class="legend">'+
      topCats.map(function(e,i){
        var drill=e[0]==="Unnamed"?"unlabelled":e[0]==="Other"?"":e[0].toLowerCase();
-       return '<button '+(drill?'data-drill-search="'+esc(drill)+'"':"disabled")+'><span class="sw" style="background:'+catColour(i)+'"></span><span class="nm">'+esc(e[0])+'</span><span class="pc">'+(catTotal?Math.round(e[1]/catTotal*100):0)+'%</span><span class="am">'+fmtShort(e[1])+'</span></button>';
+       return '<button '+(drill?'data-drill-search="'+esc(drill)+'"':"disabled")+'><span class="sw" style="background:'+catColour(i)+'"></span><span class="nm">'+esc(e[0])+'</span><span class="pc">'+(posTotal?Math.round(e[1]/posTotal*100):0)+'%</span><span class="am">'+fmtShort(e[1])+'</span></button>';
+     }).join("")+negCats.map(function(e){
+       return '<button disabled><span class="sw" style="background:#3a3752"></span><span class="nm">'+esc(e[0])+' (refunded more)</span><span class="pc"></span><span class="am green">'+fmt(e[1])+'</span></button>';
      }).join("")+'</div></div></section>';
 
   /* --- Spend trend line: daily / cumulative, 30d / 90d / 6m --- */
@@ -3352,7 +3456,7 @@ function buildInsights(){
       var cardNet=netOf(cardTxns);
       var confirmed=hasConfirmedDates(c);
       var tot=confirmed?cycleTotals(c):null;
-      var owed=confirmed?cycleTotals(c,-1).outstanding+tot.outstanding:null;
+      var owed=confirmed?owedOf(c):null;
       var util=confirmed&&c.limitPaise?Math.min(100,Math.round(owed/c.limitPaise*100)):null;
       var pct=confirmed?tot.pct:explainedOf(cardTxns).pct;
       h+='<button class="rankrow" data-drill-card="'+esc(c.id)+'"><span class="dot" style="background:'+esc(c.colour)+';margin-top:0"></span>'+
@@ -3405,12 +3509,17 @@ function bytesFromB64Url(v){
   return bytesFromB64(b64);
 }
 function loadLockRecord(){
+  var raw=null;
+  try{raw=localStorage.getItem(LOCK_KEY)}catch(e){}
+  if(!raw)return null; /* no lock was ever set */
   try{
-    var r=JSON.parse(localStorage.getItem(LOCK_KEY)||"null");
+    var r=JSON.parse(raw);
     if(r&&r.v===1&&isStr(r.salt)&&isStr(r.hash)&&isNum(r.iter)&&r.iter>=10000&&
        isNum(r.pinLen)&&r.pinLen>=4&&r.pinLen<=6)return r;
   }catch(e){}
-  return null;
+  /* A lock record EXISTS but is unreadable/weak: fail CLOSED.
+     Silently treating it as "no lock" unlocked the app. */
+  return {v:1,corrupt:true,salt:"",hash:"corrupt",iter:10000,pinLen:4,credId:null,fails:0,lockUntil:0};
 }
 function saveLockRecord(){
   try{
@@ -3447,7 +3556,7 @@ function pinDelayMs(fails){
    dodged by switching screens. Fails persist across reloads. */
 function checkPinAttempt(pin){
   var r=LOCK.record;
-  if(!r)return Promise.resolve({ok:false,waitMs:0});
+  if(!r||r.corrupt)return Promise.resolve({ok:false,waitMs:0,corrupt:!!(r&&r.corrupt)});
   var now=Date.now();
   if(r.lockUntil&&r.lockUntil>now)return Promise.resolve({ok:false,waitMs:r.lockUntil-now,limited:true});
   if(!lockCryptoOk())return Promise.resolve({ok:false,waitMs:0,noCrypto:true});
@@ -3594,6 +3703,12 @@ function updateLockCountdown(){
 }
 function renderLockScreen(){
   var r=LOCK.record;if(!r)return;
+  if(r.corrupt){
+    var ov=document.getElementById("lockScreen");
+    ov.innerHTML='<div class="lockin"><div class="lockmark">'+LOCK_ICON+'</div>'+
+     '<h1>Lock data is damaged</h1><p class="locksub">WhatFor found a lock record it cannot read, so it stays locked rather than opening silently. There is no PIN recovery: clearing this site\u2019s data in Safari removes the lock and your spends with it. An exported backup is the way back.</p></div>';
+    return;
+  }
   var overlay=document.getElementById("lockScreen");
   overlay.innerHTML='<div class="lockin">'+
     '<div class="lockmark">'+(r.credId?FACE_ICON.replace('width="22" height="22"','width="32" height="32"'):LOCK_ICON)+'</div>'+
@@ -3730,15 +3845,9 @@ function bindLockSettings(){
   var now=document.getElementById("lockNow");
   if(now)now.onclick=function(){closeSheet(true);engageLock("manual")};
   var add=document.getElementById("lockFaceAdd");
-  if(add)add.onclick=function(){
-    add.disabled=true;add.textContent="Waiting for Face ID…";
-    enrollFaceId().then(function(){openSettings();toast("Face ID on ✓ — PIN still works too")},
-      function(err){add.disabled=false;add.textContent="Add Face ID";toast(err.message||"Face ID setup didn't finish")});
-  };
+  if(add)add.onclick=function(){openPinFlow("faceAdd")};
   var rem=document.getElementById("lockFaceRemove");
-  if(rem)rem.onclick=function(){
-    LOCK.record.credId=null;saveLockRecord();openSettings();toast("Face ID removed — PIN unlock stays on");
-  };
+  if(rem)rem.onclick=function(){openPinFlow("faceRemove")};
 }
 function openPinFlow(mode){
   function finish(msg){
@@ -3778,7 +3887,15 @@ function openPinFlow(mode){
         if(b)b.disabled=entry.length<4;
       }
     });
-    document.getElementById("pinContinue").onclick=function(){stepConfirm(pad.value())};
+    var weakArmed=false;
+    document.getElementById("pinContinue").onclick=function(){
+      var pin=pad.value();
+      var weak=/^(\d)\1+$/.test(pin)||"0123456789".indexOf(pin)>-1||"9876543210".indexOf(pin)>-1;
+      if(weak&&!weakArmed){weakArmed=true;
+        setStatus("That PIN is easy to guess — tap Continue again to use it anyway, or pick a less obvious one.");
+        this.textContent="Use it anyway";return}
+      stepConfirm(pin)};
+    pad._weakReset=function(){weakArmed=false};
     document.getElementById("pinCancel").onclick=function(){openSettings()};
   }
   function stepConfirm(firstPin){
@@ -3823,7 +3940,23 @@ function openPinFlow(mode){
         });
     };
   }
-  if(mode==="create")stepCreate("");
+  if(mode==="faceAdd")stepVerify(function(){
+    openSheet('<h2 style="margin-top:2px">Add Face ID</h2><p class="sub">PIN verified. Now enrol Face ID for this copy of WhatFor.</p>'+
+      '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+
+      '<button type="button" class="btn primary block" id="pinFaceEnable">'+FACE_ICON+' Enable Face ID</button>'+
+      '<button type="button" class="btn ghost block" id="pinFaceSkip">Cancel</button>');
+    document.getElementById("pinFaceSkip").onclick=function(){openSettings()};
+    document.getElementById("pinFaceEnable").onclick=function(){
+      this.disabled=true;this.textContent="Waiting for Face ID…";
+      enrollFaceId().then(function(){finish("Face ID on ✓ — PIN still works too")},
+        function(err){openSettings();toast(err.message||"Face ID setup didn't finish")});
+    };
+  },"Current PIN","Enter your current PIN to add Face ID.");
+  else if(mode==="faceRemove")stepVerify(function(){
+    LOCK.record.credId=null;saveLockRecord();renderWidget();
+    finish("Face ID removed — PIN unlock stays on");
+  },"Current PIN","Enter your current PIN to remove Face ID.");
+  else if(mode==="create")stepCreate("");
   else if(mode==="change")stepVerify(function(){stepCreate("")},"Current PIN","Enter your current PIN to change it.");
   else if(mode==="disable")stepVerify(function(){
     LOCK.record=null;saveLockRecord();renderWidget();
@@ -3872,7 +4005,7 @@ function applyViewport(){
   if(!vv||!scrim||!sheet)return;
   var top=Math.round(vv.offsetTop),h=Math.round(vv.height);
   var kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
-  var kbOpen=kb>80;
+  var kbOpen=kb>40;
   if(top===VP.lastTop&&h===VP.lastH&&kbOpen===VP.kbOpen)return;
   VP.lastTop=top;VP.lastH=h;
   var wasKb=VP.kbOpen;VP.kbOpen=kbOpen;
@@ -3919,10 +4052,10 @@ function scheduleFieldScroll(el){
    keyboard. Only for sheets with fields — read-only sheets keep
    their layout untouched. Safe to call again after dynamic fills
    (Capture tabs render into the body after openSheet). */
-function pinSheetActions(){
+function pinSheetActions(force){
   var body=sheetBodyEl(),foot=document.getElementById("sheetFoot");
   if(!body||!foot||foot.children.length)return;
-  if(!body.querySelector("input,textarea,select"))return;
+  if(!force&&!body.querySelector("input,textarea,select"))return;
   var primaries=body.querySelectorAll(".btn.primary.block");
   if(!primaries.length)return;
   var primary=primaries[primaries.length-1],move=[primary],sib=primary.nextElementSibling;
@@ -4064,11 +4197,19 @@ function initSheetDrag(sheet){
     },true);
   }
 }
-function closeSheet(force){
+function closeSheet(force,discard){
   var scrim=document.getElementById("scrim");
   if(!scrim.classList.contains("open"))return;
-  if(typeof stashCapDraft==="function")stashCapDraft();
-  if(typeof POP!=="undefined"&&POP&&!POP.saved&&POP.saveDraft&&document.getElementById("popSave"))POP.saveDraft();
+  if(discard){
+    /* Discard means discard: typing must not resurrect next open. */
+    if(typeof POP!=="undefined"&&POP)delete UI.popDrafts[POP.txnId];
+    var sh=document.getElementById("sheet");
+    if(sh)sh.querySelectorAll("textarea,input,select").forEach(function(el){if(el.id)delete UI.capDrafts[el.id]});
+    persistDrafts();
+  }else{
+    if(typeof stashCapDraft==="function")stashCapDraft();
+    if(typeof POP!=="undefined"&&POP&&!POP.saved&&POP.saveDraft&&document.getElementById("popSave"))POP.saveDraft();
+  }
   if(typeof POP!=="undefined")POP=null;
   destroyMap("detail");destroyMap("picker");
   scrim.classList.remove("open");
@@ -4089,7 +4230,7 @@ function requestCloseSheet(fromDrag){
       var sbody=sheetBodyEl();
       if(sbody)sbody.insertBefore(bar,sbody.firstChild);else sheet.insertBefore(bar,sheet.children[1]||null);
       document.getElementById("keepEditing").onclick=function(){bar.remove()};
-      document.getElementById("discardYes").onclick=function(){SHEET.dirty=false;closeSheet(true)};
+      document.getElementById("discardYes").onclick=function(){SHEET.dirty=false;closeSheet(true,true)};
       if(sbody)sbody.scrollTop=0; /* in-sheet scroll only; page is locked */
     }
     return;
@@ -4155,7 +4296,7 @@ function openPop(txnId){
        off). Editing an old spend defaults OFF unless it already has a
        place — today's sofa is not where last month's spend happened. */
     saveLoc:(draft&&typeof draft.saveLoc==="boolean")?draft.saveLoc:
-      (!!t.place||(DB.flags.locationByDefault!==false&&Date.now()-new Date(t.date).getTime()<2*3600000)),
+      ((t.place&&t.place.lat!=null)||(DB.flags.locationByDefault!==false&&Date.now()-new Date(t.date).getTime()<2*3600000)),
     placeStatus:"",
     cat:(draft&&draft.cat)||(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,"")};
   var c=cardById(t.cardId);
@@ -4182,7 +4323,7 @@ function openPop(txnId){
   if(upi)h+=personField;
   h+='<details><summary>More — '+(upi?"return-by, tags":"person, return-by, tags")+'</summary>'+
      (upi?"":personField)+
-     '<label class="f">Return by / warranty till</label><div class="grid2"><input type="date" id="popReturn" value="'+esc(t.items[0]?t.items[0].returnBy||"":"")+'"><input type="date" id="popWarranty" value="'+esc(t.items[0]?t.items[0].warrantyTill||"":"")+'"></div>'+
+     '<label class="f">Return by / warranty till</label><div class="grid2"><input type="date" id="popReturn" value="'+esc(draft&&draft.returnBy!=null?draft.returnBy:(t.items[0]?t.items[0].returnBy||"":""))+'"><input type="date" id="popWarranty" value="'+esc(draft&&draft.warrantyTill!=null?draft.warrantyTill:(t.items[0]?t.items[0].warrantyTill||"":""))+'"></div>'+
      '<label class="f">Tags (comma separated)</label><input type="text" id="popTags" placeholder="birthday, work, trip" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
      (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+'</details>';
   h+='<button class="btn primary block" id="popSave" style="margin-top:16px">Save — that’s what it was for</button>'+
@@ -4229,9 +4370,16 @@ function openPop(txnId){
   }
   else{splitRow("","");splitRow("","")}
   refreshSplit();
-  document.getElementById("addSplit").onclick=function(){splitRow("","");refreshSplit()};
+  document.getElementById("addSplit").onclick=function(){
+    splitRow("","");refreshSplit();SHEET.dirty=true;
+    var rowsEls=rows.querySelectorAll(".splitrow");
+    var last=rowsEls[rowsEls.length-1];
+    if(last){var inp=last.querySelector(".sp-name");
+      inp.focus({preventScroll:true});
+      setTimeout(function(){scrollFieldIntoView(inp)},VP.kbOpen?60:260)}
+  };
   document.getElementById("toggleSplit").onclick=function(){
-    POP.split=!POP.split;
+    POP.split=!POP.split;SHEET.dirty=true;
     document.getElementById("popSingle").style.display=POP.split?"none":"block";
     document.getElementById("popSplit").style.display=POP.split?"block":"none";
     this.textContent=POP.split?"← One thing instead":"It was a few things — split it";
@@ -4251,7 +4399,7 @@ function openPop(txnId){
     }
     refreshSplit();
   };
-  document.querySelectorAll("[data-chip]").forEach(function(b){b.onclick=function(){
+  document.querySelectorAll("[data-chip]").forEach(function(b){b.onclick=function(){SHEET.dirty=true;
     if(POP.split){var empty=[].slice.call(rows.querySelectorAll(".sp-name")).find(function(i){return !i.value});if(empty)empty.value=b.dataset.chip}
     else document.getElementById("popName").value=b.dataset.chip;
     if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,b.dataset.chip);paintCats()}
@@ -4264,7 +4412,7 @@ function openPop(txnId){
       (sug.card.id===t.cardId?' — this one is on your usual card ✓':' — this charge landed on '+esc(cardLabel(c))+' instead.')+'</span></div>';
   }
   function paintCats(){document.querySelectorAll("[data-cat]").forEach(function(b){b.classList.toggle("on",b.dataset.cat===POP.cat)});paintCardHint()}
-  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){POP.cat=b.dataset.cat;POP.catManual=true;paintCats()}});
+  document.querySelectorAll("[data-cat]").forEach(function(b){b.onclick=function(){POP.cat=b.dataset.cat;POP.catManual=true;SHEET.dirty=true;paintCats()}});
   document.querySelectorAll("[data-tagpick]").forEach(function(b){b.onclick=function(){
     var el=document.getElementById("popTags");
     var cur=el.value.split(",").map(function(x){return x.trim()}).filter(Boolean);
@@ -4335,8 +4483,8 @@ function openPop(txnId){
     paintPlace(false);
     navigator.geolocation.getCurrentPosition(function(pos){
       POP.place={label:currentPlaceLabel(),
-        lat:Math.round(pos.coords.latitude*1e4)/1e4,
-        lng:Math.round(pos.coords.longitude*1e4)/1e4,
+        lat:Math.round(pos.coords.latitude*1e5)/1e5,
+        lng:Math.round(pos.coords.longitude*1e5)/1e5,
         accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
         at:new Date(pos.timestamp||Date.now()).toISOString()};
       POP.placeStatus="Pinned ✓"+(POP.place.accuracy!=null?" (±"+POP.place.accuracy+" m)":"")+" — name the place if you like, then Save.";
@@ -4353,13 +4501,20 @@ function openPop(txnId){
   paintCardHint();
   var nameInput=document.getElementById("popName");
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
-  setTimeout(function(){if(!POP.split)nameInput.focus({preventScroll:true})},350);
+  /* No programmatic autofocus: iOS won't open the keyboard without
+     a tap anyway, and the focus jump was half the keyboard glitch. */
+  nameInput.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){e.preventDefault();
+      var sb=document.getElementById("popSave");if(sb&&!sb.disabled)sb.click()}
+  });
   POP.saveDraft=function(){
     UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
       place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
       saveLoc:POP.saveLoc,
       name:document.getElementById("popName").value,
       person:document.getElementById("popPerson").value,tags:document.getElementById("popTags").value,
+      returnBy:document.getElementById("popReturn").value||"",
+      warrantyTill:document.getElementById("popWarranty").value||"",
       rows:[].slice.call(rows.querySelectorAll(".splitrow")).map(function(r){
         return {name:r.querySelector(".sp-name").value,amtPaise:parseAmt(r.querySelector(".sp-amt").value)||0,
           category:r.dataset.cat||"",returnBy:r.dataset.returnBy||"",warrantyTill:r.dataset.warrantyTill||"",
@@ -4371,7 +4526,7 @@ function openPop(txnId){
     SHEET.dirty=false;closeSheet(true);toast("In your Inbox — your typing is kept");render();
   };
   document.getElementById("popSave").onclick=function(){
-    if(this.disabled)return;
+    if(this.disabled||POP.saving)return;
     var items=[];
     if(POP.split){
       rows.querySelectorAll(".splitrow").forEach(function(r){
@@ -4379,14 +4534,16 @@ function openPop(txnId){
         if(n&&a>0)items.push({name:n,amountPaise:a,qty:+r.dataset.qty||1,category:r.dataset.cat||guessCategory(t.merchantClean,n),tags:(r.dataset.tags||"").split(",").filter(Boolean),returnBy:r.dataset.returnBy||"",warrantyTill:r.dataset.warrantyTill||""});
       });
       if(items.reduce(function(s,i){return s+i.amountPaise},0)!==t.amountPaise){toast("Items must add up to "+fmt(t.amountPaise));return}
+      POP.saving=true;this.disabled=true;
     }else{
       var n=nameInput.value.trim();
       if(!n){toast("Give it a name — even “groceries” beats “Amazon”");nameInput.focus({preventScroll:true});return}
+      POP.saving=true;this.disabled=true;
       var prev=t.items.length===1?t.items[0]:null;
       items=[{name:n,amountPaise:t.amountPaise,qty:prev?prev.qty||1:1,category:POP.cat,tags:prev?(prev.tags||[]).slice():[],returnBy:document.getElementById("popReturn").value||"",warrantyTill:document.getElementById("popWarranty").value||""}];
     }
     var retV=document.getElementById("popReturn").value||"",warV=document.getElementById("popWarranty").value||"";
-    if(!validDateStr(retV)||!validDateStr(warV)){toast("That return/warranty date isn’t a real date");return}
+    if(!validDateStr(retV)||!validDateStr(warV)){POP.saving=false;this.disabled=false;toast("That return/warranty date isn’t a real date");return}
     if(POP.split&&items.length&&!items[0].returnBy){items[0].returnBy=retV;items[0].warrantyTill=warV}
     var personText=document.getElementById("popPerson").value.trim();
     var tagsText=document.getElementById("popTags").value.split(",").map(function(s){return s.trim()}).filter(Boolean);
@@ -4399,7 +4556,7 @@ function openPop(txnId){
       if(!wantLoc)t.place=null;
       else if(hasCoords)t.place={label:placeLabelText,lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at};
       else t.place=placeLabelText?{label:placeLabelText,lat:null,lng:null,accuracy:null,at:""}:null;
-      delete UI.popDrafts[t.id];
+      delete UI.popDrafts[t.id];persistDrafts();
       POP.saved=true;
       SHEET.dirty=false;
       if(save())toast("✓ "+items.map(function(i){return i.name}).join(" · ")+" — remembered");
@@ -4432,6 +4589,7 @@ function openPop(txnId){
         POP.saveLoc=false;
         finishSave(false);
       };
+      pinSheetActions(true);
       document.getElementById("primerBack").onclick=function(){openPop(t.id)};
       return;
     }
@@ -4481,11 +4639,15 @@ function openPlacePicker(txnId){
   var baseZoom=hasPin?16:lastKnown?14:5;
   var offset={x:0,y:0},scale=1;      /* visual transform of front layer */
   var intended=null;                 /* {geo,zoom} a swap is heading to */
-  var gen=0,userMoved=false;
+  var gen=0,userMoved=false,gpsPending=false,gpsAccuracy=null;
+  function setConfirmState(){
+    var b=document.getElementById("pickConfirm");
+    if(b)b.disabled=!!(gpsPending||intended);
+  }
   var label=(startPlace&&startPlace.label)||"";
   var autoLabel="",labelManual=!!label;
   openSheet('<h2 class="plain" style="margin:2px 0 4px">Where exactly?</h2>'+
-    '<p class="sub" style="margin:0">Drag or pinch the map under the pin — the pin always stays in the centre and marks the exact spot, the shop, not just the street.</p>'+
+    '<p class="sub" style="margin:0">Drag or pinch the map under the pin — the pin always stays in the centre and marks that spot.</p>'+
     '<label class="f" for="pickLabel">Place name</label>'+
     '<input type="text" id="pickLabel" list="pickKnown" placeholder="e.g. Pantaloons Koramangala" value="'+esc(label)+'" autocomplete="off">'+
     (known.length?'<datalist id="pickKnown">'+known.map(function(p){return '<option value="'+esc(p.label)+'">'}).join("")+'</datalist>':"")+
@@ -4518,6 +4680,7 @@ function openPlacePicker(txnId){
     l.handle=null;
   }
   MAP_HANDLES.picker={destroy:function(){gen++;layers.forEach(destroyLayer)}};
+    persistDrafts();
   function centreGeo(){
     if(intended)return intended.geo;
     return pxToGeo(baseCenter,baseZoom,-offset.x/scale,-offset.y/scale);
@@ -4550,7 +4713,7 @@ function openPlacePicker(txnId){
     var geo=centreGeo();
     paintCoords(geo);
     var near=nearestKnown(geo);
-    if(near&&near.dist<=200){
+    if(near&&near.dist<=50){
       if(!labelManual||labelEl.value.trim()===autoLabel){
         labelEl.value=near.place.label;autoLabel=near.place.label;labelManual=false;
       }
@@ -4596,9 +4759,9 @@ function openPlacePicker(txnId){
   }
   /* Mount the new centre/zoom in the hidden layer, swap when ready.
      The visible map never blanks or reloads in front of the user. */
-  function swapTo(geo,zoom,revertOnFail){
+  function swapTo(geo,zoom,revertOnFail,msg){
     var myGen=++gen;
-    intended={geo:geo,zoom:zoom};
+    intended={geo:geo,zoom:zoom};setConfirmState();
     mountLayer(back,geo,zoom,function(){
       if(myGen!==gen||!document.body.contains(wrap))return;
       back.el.classList.remove("picklayer-back");
@@ -4610,15 +4773,16 @@ function openPlacePicker(txnId){
       var old=front;front=back;back=old;
       baseCenter=geo;baseZoom=zoom;offset={x:0,y:0};scale=1;intended=null;
       destroyLayer(old);old.el.innerHTML="";
-      settle();
+      setConfirmState();settle(msg);
     },function(){
       if(myGen!==gen||!document.body.contains(wrap))return;
       if(!front.el.querySelector("canvas")){
-        front.el.innerHTML=FALLBACK;intended=null;
+        front.el.innerHTML=FALLBACK;intended=null;setConfirmState();
       }else if(revertOnFail){
-        intended=null; /* confirm must match the geography on screen */
+        intended=null;setConfirmState(); /* confirm must match the geography on screen */
         settle("Map tiles couldn’t load for that spot — the pin is still where the map shows it. Move the map or confirm as-is.");
       }else{
+        intended=null;setConfirmState();
         settle("Map tiles couldn’t load just now — pin coordinates below are still exact. Confirm, or move the map to retry.");
       }
     });
@@ -4638,14 +4802,19 @@ function openPlacePicker(txnId){
       else settle("Move the map under the pin to the exact spot.");
       return;
     }
+    gpsPending=true;setConfirmState();
     if(!auto){statusEl.textContent="Asking iOS for your location…";userMoved=true}
     DB.flags.locationPrimerDone=true; /* explicit picker: prompt is in context */
     navigator.geolocation.getCurrentPosition(function(pos){
+      gpsPending=false;setConfirmState();
       if(!document.body.contains(wrap))return;
       if(auto&&userMoved)return; /* user already placed it — don't yank */
-      swapTo({lat:pos.coords.latitude,lng:pos.coords.longitude},16,true);
-      settle("Centred on your current location — move the map if the spend happened elsewhere.");
+      gpsAccuracy=pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy);
+      userMoved=false;
+      swapTo({lat:pos.coords.latitude,lng:pos.coords.longitude},16,true,
+        "Centred on your current location — move the map if the spend happened elsewhere.");
     },function(err){
+      gpsPending=false;setConfirmState();
       if(!document.body.contains(wrap))return;
       if(auto&&userMoved)return;
       settle(err&&err.code===1
@@ -4660,6 +4829,7 @@ function openPlacePicker(txnId){
     statusEl.textContent="Centring on your current location…";
     centreOnGps(true);
   }
+  setConfirmState();
   function stepZoom(dir){
     var effZoom=intended?intended.zoom:baseZoom+Math.log2(scale);
     var target=Math.max(3,Math.min(18,Math.round(effZoom)+dir));
@@ -4685,7 +4855,7 @@ function openPlacePicker(txnId){
       pinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1,
         midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,
         scale0:scale,ox:offset.x,oy:offset.y};
-      drag=null;gen++;intended=null; /* grabbing the map cancels a pending swap */
+      drag=null;gen++;intended=null;gpsAccuracy=null;setConfirmState(); /* grabbing the map cancels a pending swap */
       liftPin();wrap.classList.add("dragging");
     }else if(pts.length===1){
       drag={startX:e.clientX,startY:e.clientY,ox:offset.x,oy:offset.y,moved:false};
@@ -4707,7 +4877,7 @@ function openPlacePicker(txnId){
       var dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
       if(!drag.moved&&Math.hypot(dx,dy)>5){
         drag.moved=true;userMoved=true;
-        gen++;intended=null; /* grabbing the map cancels a pending swap */
+        gen++;intended=null;gpsAccuracy=null;setConfirmState(); /* grabbing the map cancels a pending swap */
         liftPin();wrap.classList.add("dragging");
       }
       if(drag.moved){
@@ -4776,8 +4946,8 @@ function openPlacePicker(txnId){
     var geo=centreGeo(); /* centre coords, always */
     var d=UI.popDrafts[txnId]||{};
     d.place={label:labelEl.value.trim(),
-      lat:Math.round(geo.lat*1e4)/1e4,lng:Math.round(geo.lng*1e4)/1e4,
-      accuracy:null,at:new Date().toISOString()};
+      lat:Math.round(geo.lat*1e5)/1e5,lng:Math.round(geo.lng*1e5)/1e5,
+      accuracy:(!userMoved&&gpsAccuracy!=null)?gpsAccuracy:null,at:new Date().toISOString()};
     d.saveLoc=true;
     UI.popDrafts[txnId]=d;
     backToPop();
@@ -4787,7 +4957,8 @@ function openPlacePicker(txnId){
     var d=UI.popDrafts[txnId]||{};
     var lab=labelEl.value.trim();
     d.place=lab?{label:lab,lat:null,lng:null,accuracy:null,at:""}:null;
-    UI.popDrafts[txnId]=d;
+    d.saveLoc=false; /* removed means removed — Save must not re-capture */
+    UI.popDrafts[txnId]=d;persistDrafts();
     backToPop();
   };
   document.getElementById("pickCancel").onclick=backToPop;
@@ -4833,7 +5004,8 @@ function openTxnDetail(id){
   if(linked)h+='<div class="kv"><span>'+(t.type==="refund"?"Refunds":"Refunded by")+'</span><b>'+esc(headline(linked))+' · '+fmt(linked.amountPaise)+'</b></div>';
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
   if(t.rawText)h+='<details><summary>Original SMS</summary><p class="small" style="white-space:pre-wrap">'+esc(t.rawText)+'</p></details>';
-  h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
+  if(t.type!=="refund"&&t.type!=="payment")
+    h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>';
      '<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'">Delete this transaction</button>';
   openSheet(h);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
@@ -4851,6 +5023,7 @@ function stashCapDraft(){
   var sheet=document.getElementById("sheet");
   if(!sheet||!document.getElementById("capBody")||!SHEET.dirty)return;
   sheet.querySelectorAll("textarea,input,select").forEach(function(el){if(el.id)UI.capDrafts[el.id]=el.value});
+  persistDrafts();
 }
 function capSel(id,val){return UI.capDrafts[id]===val?" selected":""}
 function capVal(id){return esc(UI.capDrafts[id]||"")}
@@ -4873,6 +5046,7 @@ function openCapture(tab){
       if(!p){
         if(text&&text.trim()&&smsLooksTransactional(text)){queueAttention(text.trim(),"paste");SHEET.dirty=false;closeSheet(true);UI.tab="inbox";render();toast("Couldn’t read that SMS — saved in Inbox → Needs attention, not thrown away")}
         else toast("That doesn’t look like a transaction SMS (OTP / offer / declined?) — nothing recorded");
+        var pb=document.getElementById("parseSms");if(pb)pb.disabled=false; /* fix the text and retry */
         return;
       }
       var txn=captureParsed(p,"sms");
@@ -4957,6 +5131,7 @@ function openCapture(tab){
       document.getElementById("stmtResult").innerHTML='<div class="answer"><b>Reconciled.</b><div class="small" style="margin-top:4px">'+res.matched+' matched what you already named · '+res.created+' new unexplained → Inbox · '+res.duplicates+' duplicate lines ignored'+(res.ignored?' · '+res.ignored+' total/payment lines ignored':"")+(res.unparsed?' · '+res.unparsed+' lines unreadable':"")+'</div></div>';
       scrollFieldIntoView(document.getElementById("stmtResult")); /* sheet-body scroll only */
       this.textContent="Reconcile again";
+      SHEET.dirty=false; /* reconciled — closing must not prompt discard */
       render();
     };
   }
@@ -5083,8 +5258,11 @@ function csvCell(v){
   return '"'+str.replace(/"/g,'""')+'"';
 }
 function humanCSV(card){
-  var list=card?(hasConfirmedDates(card)?DB.txns.filter(function(t){var pr=cycleRange(card,null,-1);var cr=cycleRange(card,null,0);
-    return t.cardId===card.id&&new Date(t.date)>=pr.start&&new Date(t.date)<=cr.end})
+  var list=card?(hasConfirmedDates(card)?DB.txns.filter(function(t){
+    var due=billDue(card);
+    var from=(due&&due.billed&&due.r.start<cycleRange(card,null,-1).start)?due.r.start:cycleRange(card,null,-1).start;
+    var cr=cycleRange(card,null,0);
+    return t.cardId===card.id&&new Date(t.date)>=from&&new Date(t.date)<=cr.end})
     :DB.txns.filter(function(t){return t.cardId===card.id})):DB.txns;
   var rows=[["Date","What it was for","Merchant","Card","Category","Amount (INR)","Type","Person"].join(",")];
   list.slice().sort(function(a,b){return new Date(a.date)-new Date(b.date)}).forEach(function(t){
@@ -5119,9 +5297,11 @@ function openAddCard(){
     var sd=+sdRaw,dd=+ddRaw;
     if((!sdRaw)!==(!ddRaw)){toast("Enter both statement and due days, or leave both blank");return}
     if(sdRaw&&(!(sd>=1&&sd<=31&&sd%1===0)||!(dd>=1&&dd<=31&&dd%1===0))){toast("Statement and due days must be whole numbers 1–31");return}
+    var existed=DB.cards.some(function(x){return !x.sampleCard&&canonBank(x.bank).toLowerCase()===canonBank(bank).toLowerCase()&&x.last4===last4});
     var c=ensureCard(bank,last4);
     if(sdRaw){c.statementDay=sd;c.dueDay=dd;c.datesConfirmed=true;c.cycleAssumed=false}
-    save();SHEET.dirty=false;closeSheet(true);UI.tab="cards";UI.cardDetail=c.id;render();toast("Card added ✓");
+    save();SHEET.dirty=false;closeSheet(true);UI.tab="cards";UI.cardDetail=c.id;render();
+    toast(existed?(sdRaw?"Card already existed — dates updated ✓":hasConfirmedDates(c)?"Card already exists — its saved dates were kept":"Card already exists ✓"):"Card added ✓");
   };
 }
 function openCardEdit(id){
@@ -5156,15 +5336,19 @@ function openCardEdit(id){
     if(!bank||!(/^\d{4}$/.test(last4)||last4==="????")){toast("Bank + 4-digit last-4, please");return}
     var clash=DB.cards.find(function(x){return x.id!==c.id&&canonBank(x.bank).toLowerCase()===canonBank(bank).toLowerCase()&&x.last4===last4});
     if(clash){toast("That card already exists — use Merge below instead");return}
-    c.bank=canonBank(bank);c.last4=last4;
-    c.nickname=document.getElementById("ceNick").value.trim()||cardLabel(c);
+    /* Validate EVERYTHING into locals first — a failed Save must
+       leave the card byte-identical, not half-mutated in memory. */
+    var newBank=canonBank(bank),newNick=document.getElementById("ceNick").value.trim();
     var lim=document.getElementById("ceLimit").value;
-    c.limitPaise=lim?parseAmt(lim):null;
-    if(lim&&!c.limitPaise){toast("Limit must be a valid amount");return}
+    var newLimit=lim?parseAmt(lim):null;
+    if(lim&&!newLimit){toast("Limit must be a valid amount");return}
     var sdRaw2=document.getElementById("ceStmt").value.trim(),ddRaw2=document.getElementById("ceDue").value.trim();
     var sd2=+sdRaw2,dd2=+ddRaw2;
     if((!sdRaw2)!==(!ddRaw2)){toast("Enter both statement and due days, or leave both blank");return}
     if(sdRaw2&&(!(sd2>=1&&sd2<=31&&sd2%1===0)||!(dd2>=1&&dd2<=31&&dd2%1===0))){toast("Statement and due days must be whole numbers 1–31");return}
+    c.bank=newBank;c.last4=last4;
+    c.nickname=newNick||cardLabel(c);
+    c.limitPaise=newLimit;
     if(sdRaw2){c.statementDay=sd2;c.dueDay=dd2;c.datesConfirmed=true;c.cycleAssumed=false}
     else{c.statementDay=null;c.dueDay=null;c.datesConfirmed=false;c.cycleAssumed=true}
     c.colour=colour;save();SHEET.dirty=false;closeSheet(true);render();toast("Card saved ✓");
@@ -5187,6 +5371,12 @@ function openCardEdit(id){
     if(UI.fCard===c.id)UI.fCard="";
     save();SHEET.dirty=false;closeSheet(true);UI.cardDetail="";render();toast("Card deleted");
   };
+}
+function quarantineKeys(){
+  var out=[];
+  try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+    if(k&&k.indexOf(LS_KEY+".backup.")===0)out.push(k)}}catch(e){}
+  return out.sort();
 }
 function openSettings(){
   var h='<h2 class="plain" style="margin-top:2px">Settings</h2>'+
@@ -5215,7 +5405,9 @@ function openSettings(){
       ?'Last backup: <b>'+dstr(bk.lastAt)+'</b>'+(bk.daysSince!=null?' ('+bk.daysSince+' day'+(bk.daysSince===1?"":"s")+' ago)':"")+(bk.newSince?' · '+bk.newSince+' new spend'+(bk.newSince>1?"s":"")+' since':" · up to date")+'. WhatFor nudges you on Today after 14 days or 50 new spends.'
       :'No backup exported yet. WhatFor nudges you on Today once spends pile up — export JSON and keep it in Files.')+'</p>'+
      '<div class="grid2"><button class="btn" id="expJSON">'+ICONS.share+'Export JSON</button><button class="btn" id="expCSV">'+ICONS.share+'Export CSV</button></div>'+
-     '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
+     '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>'+
+     '<p class="small" style="margin-top:8px">Exports include place pins and coordinates — keep the file somewhere private.</p>'+
+     (quarantineKeys().length?'<button class="btn block" id="expQuarantine" style="margin-top:8px">Export quarantined data ('+quarantineKeys().length+')</button>':"");
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
     ?'<button class="btn block" id="clearSample2">Clear SAMPLE data</button>'
     :'<button class="btn block" id="loadSample2">Load labelled SAMPLE month</button>');
@@ -5248,12 +5440,26 @@ function openSettings(){
   document.getElementById("expJSON").onclick=doExportJSON;
   document.getElementById("expCSV").onclick=function(){shareOrDownload("whatfor-statement.csv",humanCSV(null),"text/csv","WhatFor statement")};
   document.getElementById("impJSON").onclick=doImportJSON;
+  var eq=document.getElementById("expQuarantine");
+  if(eq)eq.onclick=function(){
+    var keys=quarantineKeys();if(!keys.length)return;
+    shareOrDownload("whatfor-quarantined.json",localStorage.getItem(keys[keys.length-1])||"","application/json","WhatFor quarantined data");
+  };
   var ls=document.getElementById("loadSample2");if(ls)ls.onclick=function(){if(loadSample()){closeSheet(true);render()}};
   var cs=document.getElementById("clearSample2");if(cs)cs.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE data")){clearSample();closeSheet(true);render()}};
   document.getElementById("wipeAll").onclick=function(){
     if(armConfirm(this,"Tap again to delete everything — no undo")){
-      DB=blank();RECOVERY_CACHE=undefined;SETUP={step:1,sub:1,open:false,autoAdvanced:false};saveSetup();save();
-      LOCK.record=null;saveLockRecord();renderWidget();
+      /* EVERY whatfor.* key goes — including quarantined backups,
+         drafts, lock and diagnostics. A wipe that leaves full copies
+         of spends behind is not a wipe. */
+      try{var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);
+        if(k&&k.indexOf("whatfor.")===0)keys.push(k)}
+        keys.forEach(function(k){localStorage.removeItem(k)});
+        sessionStorage.removeItem(SMS_RELOAD_KEY);}catch(e){}
+      DB=blank();RECOVERY_CACHE=undefined;PENDING_REMOTE=null;
+      UI.popDrafts={};UI.capDrafts={};
+      SETUP={step:1,sub:1,open:false,autoAdvanced:false};saveSetup();save();
+      LOCK.record=null;renderWidget();
       SHEET.dirty=false;closeSheet(true);
       UI.tab="today";UI.cardDetail="";UI.fCard="";UI.fMonth="";UI.search="";render();toast("Everything deleted. Fresh start.");
     }
@@ -5261,6 +5467,7 @@ function openSettings(){
 }
 document.getElementById("importFile").addEventListener("change",function(){
   var f=this.files[0];this.value="";if(!f)return;
+  if(f.size>10*1024*1024){toast("That file is over 10 MB — not a WhatFor backup. Nothing changed.");return}
   f.text().then(function(txt){
     var d;
     try{d=JSON.parse(txt)}catch(e){toast("That file isn’t a WhatFor backup (not JSON)");return}
@@ -5368,7 +5575,7 @@ function renderWidget(){
   var now=new Date();
   var mk=monthKey(now.toISOString());
   var month=monthNet(mk);
-  var dues=DB.cards.map(billDue).filter(Boolean).sort(function(a,b){return a.r.payBy-b.r.payBy})[0];
+  var dues=DB.cards.map(billDue).filter(function(x){return x&&x.billed}).sort(function(a,b){return a.r.payBy-b.r.payBy})[0];
   document.getElementById("widget").innerHTML='<div class="wt">WhatFor</div>'+
     '<div class="wv">'+(un?un+" to name":fmt(month))+'</div>'+
     '<div class="wl">'+(un?"spends waiting for a name · "+fmt(month)+" this month":"spent this month, all named ✓")+
@@ -5394,7 +5601,7 @@ function render(){
      button hides: one job at a time, and it can never cover the
      Install button on a phone screen. */
   var fab=document.getElementById("fab");
-  if(fab)fab.style.display=(UI.tab==="today"&&(!hasAutomationCapture()||(isStandalone()&&!RESCUE_HIDDEN)))?"none":"";
+  if(fab)fab.style.display=(UI.tab==="today"&&(SETUP.open||(isStandalone()&&!RESCUE_HIDDEN)))?"none":"";
   bind();renderWidget();
 }
 function bind(){
@@ -5447,6 +5654,7 @@ function bind(){
   document.querySelectorAll("[data-sub-history]").forEach(function(b){b.onclick=function(){openSubHistory(b.dataset.subHistory)}});
   el=document.getElementById("rescueHide");if(el)el.onclick=function(){RESCUE_HIDDEN=true;render();window.scrollTo(0,0)};
   el=document.getElementById("loadSample");if(el)el.onclick=function(){if(loadSample())render()};
+  el=document.getElementById("manualAddEmpty");if(el)el.onclick=function(){openCapture("quick")};
   el=document.getElementById("clearSample");if(el)el.onclick=function(){if(armConfirm(this,"Tap again to clear SAMPLE")){clearSample();render()}};
   el=document.getElementById("openSettings");if(el)el.onclick=openSettings;
   el=document.getElementById("planQuickAdd");if(el)el.onclick=function(){openCapture("plan")};
@@ -5717,11 +5925,23 @@ window.addEventListener("storage",function(e){
     renderWidget();
     return;
   }
-  if(e.key!==LS_KEY||!e.newValue)return;
+  if(e.key!==LS_KEY)return;
+  if(!e.newValue){ /* other tab wiped/cleared */
+    if(SHEET.dirty){toast("WhatFor was cleared in another tab — your open edit is kept here");return}
+    DB=blank();RECOVERY_CACHE=undefined;dataChanged();render();
+    toast("WhatFor was cleared in another tab");
+    return;
+  }
   var d;
   try{d=JSON.parse(e.newValue)}catch(err){return}
   if(validateDB(d))return;
-  if(SHEET.dirty){toast("WhatFor changed in another tab — finish here, then reopen to sync");return}
+  if(SHEET.dirty){
+    /* Never last-writer-wipe: hold the remote copy and merge it in
+       on this tab's next save (union by id). */
+    PENDING_REMOTE=normalizeDB(d);
+    toast("WhatFor changed in another tab — it will merge when you save here");
+    return;
+  }
   DB=normalizeDB(d);RECOVERY_CACHE=undefined;dataChanged();syncSetupDone();
   if(UI.fCard&&!cardById(UI.fCard))UI.fCard="";
   if(UI.cardDetail&&!cardById(UI.cardDetail))UI.cardDetail="";
@@ -5753,7 +5973,7 @@ setTimeout(function(){if(peekSMSParam())handleSMSParam("load-delayed")},2500);
   function check(reg){if(reg&&reg.update)reg.update().catch(function(){})}
   if(navigator.serviceWorker.getRegistration)navigator.serviceWorker.getRegistration().then(check).catch(function(){});
   if(/\.github\.io$/.test(location.hostname)){
-    navigator.serviceWorker.register("sw.js").then(check).catch(function(){});
+    navigator.serviceWorker.register("/whatfor/sw.js").then(check).catch(function(){});
   }
 })();
 </script>
