@@ -554,6 +554,17 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 .searchwrap .sic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--faint);display:flex;pointer-events:none}
 .searchwrap input{padding-left:42px}
 .btn svg{flex:0 0 auto}
+
+/* ===== .23: Places selection syncs both ways =====
+   UI.placeSel is the single source of truth: tapping a pin rings it
+   gold + scales it AND highlights/scrolls its row; tapping a row
+   highlights it AND rings/scales its pin (centring the map if the
+   pin was off-view). The ring must be unmistakable at a glance. */
+.wfpin{transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease}
+.wfpin.on{background:#fff2d6;transform:scale(1.16);outline:3px solid var(--gold2);
+  box-shadow:0 0 0 6px rgba(232,196,118,.45),0 6px 18px rgba(0,0,0,.55)}
+.placeitem{transition:background-color .18s ease,border-color .18s ease}
+@media(prefers-reduced-motion:reduce){.wfpin,.placeitem{transition:none}}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -571,7 +582,7 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.22";
+var BUILD = "2026-12-21.23";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -2716,7 +2727,12 @@ function placesClusters(entries){
   return clusters;
 }
 function placesSelCluster(clusters){
-  return clusters.filter(function(c){return c.key===UI.placeSel})[0]||clusters[0];
+  /* Match any member of a cluster, not just its leader key — tapping
+     a row for a clustered place must select that cluster's pin, not
+     silently fall back to the first cluster. */
+  return clusters.filter(function(c){
+    return c.key===UI.placeSel||c.members.some(function(m){return m.key===UI.placeSel});
+  })[0]||clusters[0];
 }
 /* Schematic pin plot: offline fallback when the real map can't load
    (no network, blocked worker, tile failure). Relative positions. */
@@ -2784,18 +2800,86 @@ function bindPlacesPanel(){
   });
 }
 var PLACES_SYNCING=false;
+/* Cluster keys in the order the live map was mounted with, so a
+   selection always addresses the right pin even if recomputing
+   clusters later would order them differently. */
+var PLACES_MAP_KEYS=[];
+var PLACES_REASSERT=[];
+/* Paint the gold ring on the selected pin right now, by key. The map
+   library also re-renders markers from its own selection state; this
+   direct paint is the immediate feedback on a tap, and
+   syncPlacesPin() below keeps the library's state in agreement so
+   its next re-render doesn't wipe the ring. */
+function paintPlacesPin(key){
+  document.querySelectorAll("#placesMap .wfpin").forEach(function(pin){
+    pin.classList.toggle("on",pin.dataset.placeKey===key);
+  });
+}
+function syncPlacesPin(sel,clusters){
+  paintPlacesPin(sel.key);
+  if(!MAP_HANDLES.places||!MAP_HANDLES.places.selectPlace||PLACES_SYNCING)return;
+  var idx=PLACES_MAP_KEYS.indexOf(sel.key);
+  if(idx<0&&clusters)idx=clusters.indexOf(sel);
+  if(idx<0)return;
+  /* selectPlace() only sets the library's selection (it never calls
+     back into onSelectPlace), so this can't loop; the guard stays
+     as belt-and-braces. */
+  try{PLACES_SYNCING=true;MAP_HANDLES.places.selectPlace(idx)}catch(e){}
+  PLACES_SYNCING=false;
+  paintPlacesPin(sel.key);
+}
+/* Why re-assert: on a direct pin tap the map can ALSO fire its
+   empty-map click afterwards and clear its internal selection
+   (onSelectPlace(null)) — that was the bug where the row below
+   highlighted but the pin itself lost its gold ring, while tapping
+   the row (no map click involved) ringed the pin fine. UI.placeSel
+   is the single source of truth and an empty-map tap never clears
+   the panel/row, so after the tap settles we re-assert the same
+   selection on the map. Idempotent; a newer selection supersedes. */
+function schedulePlacesPinReassert(key){
+  PLACES_REASSERT.forEach(clearTimeout);
+  PLACES_REASSERT=[0,90,260].map(function(ms){
+    return setTimeout(function(){
+      if(UI.placeSel!==key)return;
+      var clusters=placesClusters(placeEntriesFromDB());
+      if(!clusters.length)return;
+      syncPlacesPin(placesSelCluster(clusters),clusters);
+    },ms);
+  });
+}
+/* Row -> map centring. The map handle exposes no pan API, so if the
+   selected pin is off-view (or hard against an edge) the map is
+   remounted centred on it; a pin already comfortably in view is
+   left exactly where the user put the map — no reload flicker. */
+function centrePlacesMapOn(sel){
+  var el=document.getElementById("placesMap");
+  if(!el||el.hidden||!MAP_HANDLES.places)return;
+  var pin=null;
+  el.querySelectorAll(".wfpin").forEach(function(p){
+    if(p.dataset.placeKey===sel.key)pin=p;
+  });
+  if(!pin)return; /* map still loading — selection is stored, pin rings on mount */
+  var mr=el.getBoundingClientRect(),pr=pin.getBoundingClientRect();
+  var cx=pr.left+pr.width/2,cy=pr.top+pr.height/2,margin=40;
+  if(cx>mr.left+margin&&cx<mr.right-margin&&cy>mr.top+margin&&cy<mr.bottom-margin)return;
+  destroyMap("places");
+  el.innerHTML='<div class="mapload">Loading map…</div>';
+  mountPlacesMap({center:{lat:sel.lat,lng:sel.lng},zoom:13});
+}
 function updatePlacesSelection(key,opts){
   opts=opts||{};
   UI.placeSel=key;
   var clusters=placesClusters(placeEntriesFromDB());
   if(!clusters.length)return;
   var sel=placesSelCluster(clusters);
+  UI.placeSel=sel.key; /* normalise: one selected place, cluster-leader key */
   var panel=document.getElementById("placesSelPanel");
   if(panel)panel.innerHTML=placeSelPanelHtml(clusters,sel);
   var sch=document.getElementById("placesSchematic");
   if(sch)sch.innerHTML=placesSchematicHtml(clusters,sel);
   /* Highlight the selected place in the list (every member of the
-     cluster), matching the highlighted pin on the map. */
+     cluster), matching the highlighted pin on the map. Clear the
+     previous selection first — exactly one place is ever "on". */
   var memberKeys={};
   sel.members.forEach(function(m){memberKeys[m.key]=1});
   document.querySelectorAll("[data-place-row]").forEach(function(row){
@@ -2804,17 +2888,17 @@ function updatePlacesSelection(key,opts){
     if(on)row.setAttribute("aria-current","true");else row.removeAttribute("aria-current");
   });
   bindPlacesPanel();
+  /* Both directions ring the pin: pin tap and row tap alike. */
+  syncPlacesPin(sel,clusters);
+  schedulePlacesPinReassert(sel.key);
   if(opts.fromMap){
     var row=document.querySelector("[data-place-row].on");
     if(row&&row.scrollIntoView){
       var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       row.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"});
     }
-  }else if(MAP_HANDLES.places&&MAP_HANDLES.places.selectPlace&&!PLACES_SYNCING){
-    /* List -> map: light the same pin. Guarded so a selectPlace that
-       echoes through onSelectPlace can't loop. */
-    try{PLACES_SYNCING=true;MAP_HANDLES.places.selectPlace(clusters.indexOf(sel))}catch(e){}
-    PLACES_SYNCING=false;
+  }else{
+    centrePlacesMapOn(sel);
   }
 }
 function showPlacesFallback(msg){
@@ -2824,13 +2908,14 @@ function showPlacesFallback(msg){
   if(st&&msg)st.textContent=msg;
   destroyMap("places");
 }
-function mountPlacesMap(){
+function mountPlacesMap(view){
   var el=document.getElementById("placesMap");
   if(!el)return;
   var clusters=placesClusters(placeEntriesFromDB());
   if(!clusters.length)return;
   bindPlacesPanel();
-  var places=clusters.map(function(c){return {lat:c.lat,lng:c.lng,label:c.label,total:c.total}});
+  PLACES_MAP_KEYS=clusters.map(function(c){return c.key});
+  var places=clusters.map(function(c){return {lat:c.lat,lng:c.lng,label:c.label,total:c.total,key:c.key}});
   var lats=clusters.map(function(c){return c.lat}),lngs=clusters.map(function(c){return c.lng});
   var center={lat:(Math.min.apply(null,lats)+Math.max.apply(null,lats))/2,
               lng:(Math.min.apply(null,lngs)+Math.max.apply(null,lngs))/2};
@@ -2842,6 +2927,7 @@ function mountPlacesMap(){
     var zLat=spanLat>0?Math.log2(170*0.75/Math.max(spanLat,0.0001))-1:16;
     zoom=Math.max(4,Math.min(16,Math.floor(Math.min(zLng,zLat))));
   }
+  if(view&&view.center){center=view.center;if(view.zoom)zoom=view.zoom}
   var fallbackMsg="Map couldn't load — pin plot instead. Tap a pin for its spends.";
   waitForMaps(function(ok){
     if(!document.body.contains(el)||el.hidden)return;
@@ -2850,15 +2936,34 @@ function mountPlacesMap(){
       MAP_HANDLES.places=MapHelpers.mountMap(el,{
         places:places,baseStyle:"dark",center:center,zoom:zoom,
         marker:function(place,index,selected){
-          return '<div class="wfpin'+(selected?" on":"")+'">'+esc(fmtShort(place.total))+'</div>';
+          /* Ring from the library's selection OR our single source
+             of truth, so the selected pin is gold from first paint
+             and after every re-render, whichever tap selected it. */
+          var on=selected||place.key===UI.placeSel;
+          return '<div class="wfpin'+(on?" on":"")+'" data-place-key="'+esc(place.key)+'">'+esc(fmtShort(place.total))+'</div>';
         },
         onSelectPlace:function(index){
-          if(index==null||!clusters[index]||PLACES_SYNCING)return;
+          if(PLACES_SYNCING)return;
+          if(index==null){
+            /* Empty-map tap (or the map's click echoing a pin tap):
+               selection stays — re-assert it so pin, row and panel
+               keep agreeing instead of the ring silently vanishing. */
+            var cur=placesSelCluster(clusters);
+            if(cur)schedulePlacesPinReassert(cur.key);
+            return;
+          }
+          if(!clusters[index])return;
           updatePlacesSelection(clusters[index].key,{fromMap:true});
         }
       },function(){showPlacesFallback(fallbackMsg)});
     }catch(e){showPlacesFallback(fallbackMsg);return}
     if(!MAP_HANDLES.places){showPlacesFallback(fallbackMsg);return}
+    /* The initially selected place (panel + row already show it)
+       gets its gold ring on the map too, from the start. */
+    var sel0=placesSelCluster(clusters);
+    UI.placeSel=sel0.key;
+    syncPlacesPin(sel0,clusters);
+    schedulePlacesPinReassert(sel0.key);
     /* Watchdog: if no canvas renders (tiles/worker stalled), fall
        back instead of leaving a blank box on the user's face. */
     setTimeout(function(){
