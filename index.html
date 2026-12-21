@@ -532,6 +532,27 @@ input,textarea,select{scroll-margin-bottom:96px}
 .pickpin{filter:none;will-change:transform}
 .pickshadow{filter:none;will-change:transform;
   background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
+
+/* ===== .21: Places icon buttons + selected-place sync, icon QA =====
+   One folded-map icon per place row (opens that place in Maps) instead
+   of duplicate "Open in Maps"/"Maps" text buttons. Selected place is
+   highlighted in the list and on the map together. Extra bottom
+   padding + scroll-margin so the last place row (and its icon) can
+   always scroll clear of the floating + button. */
+body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 104px)}
+.mapiconbtn{flex:0 0 44px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--gold);display:flex;align-items:center;justify-content:center;text-decoration:none}
+.mapiconbtn:active{transform:scale(.96);border-color:var(--gold2)}
+.placeitem{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 10px;margin:2px -6px;border:1px solid transparent;border-radius:16px;scroll-margin-bottom:124px;scroll-margin-top:16px}
+.placeitem.on{background:rgba(232,196,118,.09);border-color:rgba(232,196,118,.55)}
+.placeitem .placemain{flex:1;min-width:0;background:none;border:none;text-align:left;color:var(--text);padding:6px 0;min-height:44px}
+.placeitem .nm{display:block;font-weight:650;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.placeitem .mt{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.placeitem .am{font-weight:720;font-variant-numeric:tabular-nums;white-space:nowrap}
+.wfpin.on{background:#fff2d6;outline:3px solid var(--gold2);box-shadow:0 0 0 5px rgba(232,196,118,.35),0 4px 14px rgba(0,0,0,.5)}
+.searchwrap{position:relative}
+.searchwrap .sic{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--faint);display:flex;pointer-events:none}
+.searchwrap input{padding-left:42px}
+.btn svg{flex:0 0 auto}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -549,7 +570,7 @@ input,textarea,select{scroll-margin-bottom:96px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.20";
+var BUILD = "2026-12-21.21";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -1211,7 +1232,15 @@ var ICONS={
  cards:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M6.5 15h4"/></svg>',
  insights:'<svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4.5 20V10M10 20V4.5M15.5 20v-8M21 20H3"/></svg>',
  calendar:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="16" rx="2.6"/><path d="M3.5 10h17M8 3v4M16 3v4"/><circle cx="8.2" cy="14" r="1.15" fill="currentColor" stroke="none"/><circle cx="12" cy="14" r="1.15" fill="currentColor" stroke="none"/><circle cx="15.8" cy="14" r="1.15" fill="currentColor" stroke="none"/></svg>',
- gear:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.68.8 1.2 1.5 1.51.62.27 1.33.13 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.05c.31.7.83 1.26 1.51 1.5H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>'};
+ gear:'<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.1"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.68.8 1.2 1.5 1.51.62.27 1.33.13 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.05c.31.7.83 1.26 1.51 1.5H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>',
+ map:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3.5 6v14L9 18l6 2 5.5-2V4L15 6 9 4z"/><path d="M9 4v14M15 6v14"/></svg>',
+ external:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9"/><path d="M19 13.5V19a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 4 19V7A1.5 1.5 0 0 1 5.5 5.5H11"/></svg>',
+ copy:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.4"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>',
+ share:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.5M7.5 7.5 12 3l4.5 4.5"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></svg>',
+ crosshair:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg>',
+ chevronLeft:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>',
+ search:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 20.5 20.5"/></svg>',
+ pencil:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8 19l-4.2 1.2L5 16z"/></svg>'};
 var TABS=[["today","Today"],["inbox","Inbox"],["timeline","Timeline"],["cards","Cards"],["insights","Insights"]];
 function unlabelled(){
   var d=derived();
@@ -1311,7 +1340,7 @@ function standaloneWarning(){
    '<p>Apple added this icon as a web app, so SMS pops can’t reach this copy. Easy fix:</p>'+
    (hasData
      ?'<p><b>'+DB.txns.length+' spend'+(DB.txns.length===1?"":"s")+' saved here.</b> Export first, import in the right copy after.</p>'+
-      '<button class="btn primary block" id="rescueExport">Export my spends first</button>'
+      '<button class="btn primary block" id="rescueExport">'+ICONS.share+'Export my spends first</button>'
      :"")+
    '<ol class="installsteps" style="margin-top:16px">'+
    '<li><b>Delete this icon</b> — long-press it → Remove App → Delete from Home Screen</li>'+
@@ -1329,7 +1358,7 @@ function copyText(txt,label){
     if(ok)done();else toast("Copy didn’t work here — long-press the value to copy it manually")}
 }
 function copyRow(value,label){
-  return '<div class="copyrow"><div class="copyval">'+esc(value)+'</div><button class="btn sm" data-copy="'+esc(value)+'" data-copylabel="'+esc(label||"Copied")+'">Copy</button></div>';
+  return '<div class="copyrow"><div class="copyval">'+esc(value)+'</div><button class="btn sm" data-copy="'+esc(value)+'" data-copylabel="'+esc(label||"Copied")+'" aria-label="Copy">'+ICONS.copy+'Copy</button></div>';
 }
 function clampedDate(y,m,day){
   var last=new Date(y,m+1,0).getDate();
@@ -1622,7 +1651,7 @@ function setupStepBody(base){
      '<li>Open <b>Shortcuts</b> below</li>'+
      '<li><b>Library → Automation → +</b></li>'+
      '<li><b>Edit → Automation → Message</b> trigger</li></ol></div>'+
-     '<a class="btn primary block" href="shortcuts://automations">Open Shortcuts</a>'+
+     '<a class="btn primary block" href="shortcuts://automations">Open Shortcuts '+ICONS.external+'</a>'+
      setupSee("dashed box: <i>“Sender is Sender”</i>. Warning is normal.");
   }
   if(s===3){
@@ -1707,7 +1736,7 @@ function setupCard(){
         :'<b>Add the icon:</b> Safari <b>Share → Add to Home Screen</b>, switch this OFF, tap <b>Add</b>:'+webAppTrapMock()+
          '<span style="display:block;margin-top:10px">That icon opens this same Safari copy, so pops and icon share your spends.</span>')+'</li>'+
      '<li><b>Install the trigger:</b>'+
-       '<a class="btn primary block installbtn" style="margin:10px 0" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a>'+
+       '<a class="btn primary block installbtn" style="margin:10px 0" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a>'+
        'Install → <b>Get Shortcut / Add</b>. That is it — the WhatFor address is already inside, nothing to edit.</li>'+
      '<li><b>Flip the switches:</b> open it in Shortcuts → <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b></li>'+
      '<li><b>Test:</b> next card SMS (or a test “spent” text) should pop <b>WhatFor in Safari</b> with the amount.</li></ol>'+
@@ -1722,7 +1751,7 @@ function setupCard(){
    '<h1 id="setupHeading" tabindex="-1">'+esc(SETUP_TITLES[SETUP.step-1])+"</h1>"+
    setupStepBody(base)+
    '<div class="wnav">'+
-   '<button class="btn" id="setupBack"'+(first?" disabled":"")+'>← Back</button>'+
+   '<button class="btn" id="setupBack" aria-label="Back"'+(first?" disabled":"")+'>'+ICONS.chevronLeft+'</button>'+
    (last
      ?'<button class="btn primary" id="setupFinish">I’ve done this ✓</button>'
      :'<button class="btn primary" id="setupNext">Next →</button>')+
@@ -2108,7 +2137,7 @@ function viewTimeline(){
   if(UI.fCard&&!cardById(UI.fCard))UI.fCard="";
   if(UI.fMonth&&months.indexOf(UI.fMonth)<0)UI.fMonth="";
   var h='<h1>Timeline</h1>';
-  h+='<div style="margin:14px 0 4px"><input type="search" id="searchBox" placeholder="Search" value="'+esc(UI.search)+'" autocomplete="off" enterkeyhint="search"></div>';
+  h+='<div class="searchwrap" style="margin:14px 0 4px"><span class="sic" aria-hidden="true">'+ICONS.search+'</span><input type="search" id="searchBox" placeholder="Search" aria-label="Search spends" value="'+esc(UI.search)+'" autocomplete="off" enterkeyhint="search"></div>';
   h+='<div class="quickchips" id="quickChips">'+[["Unnamed","unlabelled"],["Amazon","amazon"],["Refunds","refund"],["Duplicates","duplicate"]].map(function(q){return '<button class="chip'+(UI.search===q[1]?" on":"")+'" data-quick="'+q[1]+'">'+q[0]+'</button>'}).join("")+
      (UI.fDay?'<button class="chip on" id="clearDay">'+esc(UI.fDay)+' ×</button>':"")+'</div>';
   h+='<div class="grid2"><select id="fCard" aria-label="Filter by card"><option value="">All cards</option>'+DB.cards.map(function(c){return '<option value="'+esc(c.id)+'"'+(UI.fCard===c.id?" selected":"")+'>'+esc(cardLabel(c)+(c.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'+
@@ -2178,7 +2207,7 @@ function viewCardDetail(c){
     if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(expl.unexplained)+'</button>';
     h+='<h2>Spends</h2>';
     h+=cardTxns.length?cardTxns.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
-    h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card</button></div>';
+    h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
     
     return h;
   }
@@ -2206,7 +2235,7 @@ function viewCardDetail(c){
   if(tot.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(tot.unexplained)+'</button>';
   h+='<h2>This cycle</h2>';
   h+=tot.list.length?tot.list.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured this cycle yet.</p></div>';
-  h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">Edit card</button></div>';
+  h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
   
   return h;
 }
@@ -2723,9 +2752,8 @@ function placeSelPanelHtml(clusters,sel){
   sel.members.forEach(function(m){memberKeys[m.key]=1});
   var selTxns=DB.txns.filter(function(t){return memberKeys[placeGroupKey(t)]&&t.type!=="payment"});
   var selLabel=sel.members.length>1?sel.label+" +"+(sel.members.length-1)+" nearby":sel.label;
-  return '<div class="row between" style="gap:10px"><div class="grow"><b>'+PIN_ICON+" "+esc(selLabel)+'</b>'+
-    '<div class="small">'+sel.count+' spend'+(sel.count>1?"s":"")+" · "+fmt(sel.total)+' net</div></div>'+
-    '<a class="btn sm" href="'+esc(placeMapsUrl(sel.place))+'" target="_blank" rel="noopener">Open in Maps</a></div>'+
+  return '<div class="row" style="gap:10px;margin-top:12px"><div class="grow"><b>'+PIN_ICON+" "+esc(selLabel)+'</b>'+
+    '<div class="small">'+sel.count+' spend'+(sel.count>1?"s":"")+" · "+fmt(sel.total)+' net</div></div></div>'+
     selTxns.slice(0,10).map(txnRow).join("")+
     (selTxns.length>10?'<p class="small">+ '+(selTxns.length-10)+' more — search Timeline by place name.</p>':"");
 }
@@ -2736,22 +2764,27 @@ function placeSelPanelHtml(clusters,sel){
 function placesMapHtml(entries){
   var clusters=placesClusters(entries);
   if(!clusters.length)
-    return '<p class="small">Pins appear here once a spend has captured coordinates — place names alone are listed below. Add coordinates from any spend: Edit → Adjust pin on map.</p>';
+    return '<p class="small">Pins appear once a spend has coordinates — Edit a spend → Adjust pin on map.</p>';
   var sel=placesSelCluster(clusters);
   return '<div class="realmap" id="placesMap" role="img" aria-label="Map of '+clusters.length+' spend place'+(clusters.length>1?"s":"")+'"><div class="mapload">Loading map…</div></div>'+
     '<div id="placesFallback" hidden><div class="placemap" id="placesSchematic">'+placesSchematicHtml(clusters,sel)+'</div></div>'+
-    '<p class="mapstatus" id="placesMapStatus">Your places on a real map, right here — tap a pin for its spends. Pin label = total spent there.</p>'+
+    '<p class="mapstatus" id="placesMapStatus">Tap a pin for its spends · label = total there</p>'+
     '<div id="placesSelPanel">'+placeSelPanelHtml(clusters,sel)+'</div>';
 }
 function bindPlacesPanel(){
   var panel=document.getElementById("placesSelPanel");
   if(panel)panel.querySelectorAll("[data-txn]").forEach(function(b){b.onclick=function(){openTxnDetail(b.dataset.txn)}});
   document.querySelectorAll("[data-place-pin]").forEach(function(b){
-    b.onclick=function(){updatePlacesSelection(b.dataset.placePin)};
-    b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();updatePlacesSelection(b.dataset.placePin)}};
+    b.onclick=function(){updatePlacesSelection(b.dataset.placePin,{fromMap:true})};
+    b.onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();updatePlacesSelection(b.dataset.placePin,{fromMap:true})}};
+  });
+  document.querySelectorAll("[data-place-select]").forEach(function(b){
+    b.onclick=function(){updatePlacesSelection(b.dataset.placeSelect)};
   });
 }
-function updatePlacesSelection(key){
+var PLACES_SYNCING=false;
+function updatePlacesSelection(key,opts){
+  opts=opts||{};
   UI.placeSel=key;
   var clusters=placesClusters(placeEntriesFromDB());
   if(!clusters.length)return;
@@ -2760,7 +2793,28 @@ function updatePlacesSelection(key){
   if(panel)panel.innerHTML=placeSelPanelHtml(clusters,sel);
   var sch=document.getElementById("placesSchematic");
   if(sch)sch.innerHTML=placesSchematicHtml(clusters,sel);
+  /* Highlight the selected place in the list (every member of the
+     cluster), matching the highlighted pin on the map. */
+  var memberKeys={};
+  sel.members.forEach(function(m){memberKeys[m.key]=1});
+  document.querySelectorAll("[data-place-row]").forEach(function(row){
+    var on=!!memberKeys[row.dataset.placeRow];
+    row.classList.toggle("on",on);
+    if(on)row.setAttribute("aria-current","true");else row.removeAttribute("aria-current");
+  });
   bindPlacesPanel();
+  if(opts.fromMap){
+    var row=document.querySelector("[data-place-row].on");
+    if(row&&row.scrollIntoView){
+      var reduced=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      row.scrollIntoView({block:"nearest",behavior:reduced?"auto":"smooth"});
+    }
+  }else if(MAP_HANDLES.places&&MAP_HANDLES.places.selectPlace&&!PLACES_SYNCING){
+    /* List -> map: light the same pin. Guarded so a selectPlace that
+       echoes through onSelectPlace can't loop. */
+    try{PLACES_SYNCING=true;MAP_HANDLES.places.selectPlace(clusters.indexOf(sel))}catch(e){}
+    PLACES_SYNCING=false;
+  }
 }
 function showPlacesFallback(msg){
   var el=document.getElementById("placesMap"),fb=document.getElementById("placesFallback"),st=document.getElementById("placesMapStatus");
@@ -2787,7 +2841,7 @@ function mountPlacesMap(){
     var zLat=spanLat>0?Math.log2(170*0.75/Math.max(spanLat,0.0001))-1:16;
     zoom=Math.max(4,Math.min(16,Math.floor(Math.min(zLng,zLat))));
   }
-  var fallbackMsg="Map couldn't load here (offline or blocked) — showing the pin plot instead. Tap a pin for its spends; Open in Maps still works.";
+  var fallbackMsg="Map couldn't load — pin plot instead. Tap a pin for its spends.";
   waitForMaps(function(ok){
     if(!document.body.contains(el)||el.hidden)return;
     if(!ok){showPlacesFallback(fallbackMsg);return}
@@ -2798,8 +2852,8 @@ function mountPlacesMap(){
           return '<div class="wfpin'+(selected?" on":"")+'">'+esc(fmtShort(place.total))+'</div>';
         },
         onSelectPlace:function(index){
-          if(index==null||!clusters[index])return;
-          updatePlacesSelection(clusters[index].key);
+          if(index==null||!clusters[index]||PLACES_SYNCING)return;
+          updatePlacesSelection(clusters[index].key,{fromMap:true});
         }
       },function(){showPlacesFallback(fallbackMsg)});
     }catch(e){showPlacesFallback(fallbackMsg);return}
@@ -2808,7 +2862,7 @@ function mountPlacesMap(){
        back instead of leaving a blank box on the user's face. */
     setTimeout(function(){
       if(document.body.contains(el)&&!el.hidden&&!el.querySelector("canvas"))
-        showPlacesFallback("Map is taking too long to load — showing the pin plot instead. Open in Maps still works.");
+        showPlacesFallback("Map is taking too long — pin plot instead. Tap a pin for its spends.");
     },9000);
   });
 }
@@ -2859,7 +2913,7 @@ function backupNudgeHtml(){
   if(!b.due)return "";
   return '<section class="nudge" role="note"><div class="t">Back up your spends?</div>'+
     '<p>'+esc(b.reason)+' One tap exports a JSON file you can keep in Files — it is the only copy if this phone or browser storage goes.</p>'+
-    '<div class="grid2"><button class="btn primary" id="backupExportNow">Export backup</button>'+
+    '<div class="grid2"><button class="btn primary" id="backupExportNow">'+ICONS.share+'Export backup</button>'+
     '<button class="btn ghost" id="backupSnooze">Remind in 7 days</button></div></section>';
 }
 function exportBackupJSON(after){
@@ -3153,20 +3207,34 @@ function buildInsights(){
   /* --- Places: grouped by the label you gave the pin --- */
   var placeEntries=placeEntriesFromDB();
   if(placeEntries.length){
+    var pClusters=placesClusters(placeEntries);
+    var pSel=pClusters.length?placesSelCluster(pClusters):null;
+    var pSelKeys={};
+    if(pSel)pSel.members.forEach(function(m){pSelKeys[m.key]=1});
+    var shownPlaces=placeEntries.slice(0,8);
+    /* The selected place always has a row, even past the top 8, so its
+       highlight and its map icon are never missing. */
+    if(pSel&&!shownPlaces.some(function(p){return p.key===pSel.key})){
+      var selEntry=placeEntries.filter(function(p){return p.key===pSel.key})[0];
+      if(selEntry)shownPlaces.push(selEntry);
+    }
     h+='<section class="chartcard"><div class="charthead"><span class="t">Places</span><span class="v">'+
        fmt(placeEntries.reduce(function(a,p){return a+p.total},0))+'</span></div>'+
-       '<div class="chartsub">Pins stay on this phone; the map loads tiles around them.</div>'+
        placesMapHtml(placeEntries)+
-       ''+
-       placeEntries.slice(0,8).map(function(p){
-         return '<div class="rankrow"><span style="color:var(--gold)">'+PIN_ICON+'</span>'+
-           '<button type="button" class="grow" style="background:none;border:none;text-align:left;color:var(--text);padding:0;min-height:44px" data-drill-search="'+esc(p.label.toLowerCase())+'">'+
-           '<span class="nm" style="display:block;font-weight:650;font-size:15px">'+esc(p.label)+'</span>'+
-           '<span class="mt" style="display:block">'+p.count+' spend'+(p.count>1?"s":"")+'</span></button>'+
+       shownPlaces.map(function(p){
+         var on=!!pSelKeys[p.key];
+         var hasPin=p.place&&p.place.lat!=null;
+         return '<div class="placeitem'+(on?" on":"")+'" data-place-row="'+esc(p.key)+'"'+(on?' aria-current="true"':"")+'>'+
+           '<span style="color:var(--gold);display:flex" aria-hidden="true">'+PIN_ICON+'</span>'+
+           (hasPin
+             ?'<button type="button" class="placemain" data-place-select="'+esc(p.key)+'" aria-label="Show spends at '+esc(p.label)+'">'
+             :'<button type="button" class="placemain" data-drill-search="'+esc(p.label.toLowerCase())+'">')+
+           '<span class="nm">'+esc(p.label)+'</span>'+
+           '<span class="mt">'+p.count+' spend'+(p.count>1?"s":"")+'</span></button>'+
            '<span class="am">'+fmt(p.total)+'</span>'+
-           '<a class="btn sm" href="'+esc(placeMapsUrl(p.place))+'" target="_blank" rel="noopener" aria-label="Open '+esc(p.label)+' in Maps">Maps</a></div>';
+           '<a class="mapiconbtn" href="'+esc(placeMapsUrl(p.place))+'" target="_blank" rel="noopener" aria-label="Open this place in Maps" title="Open in Maps">'+ICONS.map+'</a></div>';
        }).join("")+
-       (placeEntries.length>8?'<p class="small">+ '+(placeEntries.length-8)+' more places — search Timeline by place name.</p>':"")+
+       (placeEntries.length>shownPlaces.length?'<p class="small">+ '+(placeEntries.length-shownPlaces.length)+' more — search Timeline by place name.</p>':"")+
        '</section>';
   }
 
@@ -4323,9 +4391,9 @@ function openPlacePicker(txnId){
     '<div class="pickzoom"><button type="button" id="pickZoomIn" aria-label="Zoom in">+</button><button type="button" id="pickZoomOut" aria-label="Zoom out">−</button></div></div>'+
     '<p class="mapstatus" id="pickCoords" role="status" aria-live="polite"></p>'+
     '<p class="small" id="pickStatus" role="status" aria-live="polite" style="margin:0 0 8px"></p>'+
-    '<button type="button" class="btn block" id="pickGps">Use my current location</button>'+
+    '<button type="button" class="btn block" id="pickGps">'+ICONS.crosshair+'Use my current location</button>'+
     '<button type="button" class="btn primary block" id="pickConfirm" style="margin-top:10px">Confirm pin here</button>'+
-    '<div class="grid2" style="margin-top:8px"><button type="button" class="btn ghost" id="pickCancel">← Back</button>'+
+    '<div class="grid2" style="margin-top:8px"><button type="button" class="btn ghost" id="pickCancel" aria-label="Back">'+ICONS.chevronLeft+'</button>'+
     '<button type="button" class="btn ghost danger" id="pickRemove">Remove pin</button></div>'+
     '<p class="small" style="margin-top:10px">The pin is saved on this phone with the spend. Showing the map loads map tiles for the area you are looking at.</p>');
   var wrap=document.getElementById("pickWrap");
@@ -4649,14 +4717,14 @@ function openTxnDetail(id){
    '<div class="popamt" style="margin:6px 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 style="margin-top:2px">'+esc(headline(t))+'</h2>';
   if(t.items.length)h+=t.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+' <span class="small">('+esc(i.category)+')</span>'+(i.returnBy?'<br><span class="small amber">Return by '+dstr(i.returnBy)+'</span>':"")+(i.warrantyTill?'<br><span class="small">Warranty till '+dstr(i.warrantyTill)+'</span>':"")+'</span><b>'+fmt(i.amountPaise)+'</b></div>'}).join("");
   if(t.place&&(t.place.label||t.place.lat!=null)){
-    h+='<div class="kv"><span>'+PIN_ICON+' Place</span><b>'+placeValueHtml(t)+'</b></div>';
+    h+='<div class="kv" style="align-items:center"><span>'+PIN_ICON+' Place</span><span style="display:flex;align-items:center;gap:10px"><b>'+placeValueHtml(t)+'</b>'+
+       '<a class="mapiconbtn" href="'+esc(placeMapsUrl(t.place))+'" target="_blank" rel="noopener" aria-label="Open this place in Maps" title="Open in Maps">'+ICONS.map+'</a></span></div>';
     if(t.place.lat!=null)
       h+='<div class="kv"><span>Coordinates</span><b class="small">'+t.place.lat.toFixed(4)+", "+t.place.lng.toFixed(4)+
          (t.place.accuracy!=null?" · ±"+Math.round(t.place.accuracy)+" m":"")+'</b></div>';
     if(t.place.lat!=null)
       h+='<div class="realmap sm" id="detailMap" role="img" aria-label="Map showing '+(t.place.label?esc(t.place.label):"pinned location")+'"><div class="mapload">Loading map…</div></div>';
-    h+='<a class="btn block" style="margin:10px 0" href="'+esc(placeMapsUrl(t.place))+'" target="_blank" rel="noopener">Open in Maps</a>'+
-       '<p class="small">Pin saved on this phone. The map above loads tiles for this area; Open in Maps hands the pin to Apple Maps. Wrong spot? Edit → Adjust pin on map.</p>';
+    if(t.place.lat!=null)h+='<p class="small">Wrong spot? Edit → Adjust pin on map.</p>';
   }
   if(t.person)h+='<div class="kv"><span>For</span><b>'+esc(t.person)+'</b></div>';
   if(t.tags&&t.tags.length)h+='<div class="kv"><span>Tags</span><b>'+esc(t.tags.join(", "))+'</b></div>';
@@ -5022,8 +5090,8 @@ function openSettings(){
   var h='<h2 class="plain" style="margin-top:2px">Settings</h2>'+
    '<p class="small" id="buildStamp">Build <b>'+BUILD+'</b></p>';
   h+='<h3>SMS pop-ups</h3>'+(hasAutomationCapture()
-    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
-    :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
+    ?'<p class="small green">✓ SMS pop-ups on.</p><button class="btn block" id="redoSetup">Manage setup</button><a class="btn ghost block" style="margin-top:8px" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Reinstall shortcut '+ICONS.external+'</a><p class="small" style="margin-top:8px">Reinstalled or deleted your trigger? After installing, just flip <b>Automation ON</b> · <b>Confirm Before Run OFF</b> · <b>Allow Running When Locked ON</b> — the address is already inside.</p>'
+    :'<p class="small">1. Icon: Safari <b>Share → Add to Home Screen → Open as Web App OFF</b>. 2. Install the trigger below — nothing to edit. 3. <b>Automation ON</b> (arrives off) · <b>Confirm Before Run OFF</b> · <b>ⓘ → Privacy → Allow Running When Locked ON</b>. 4. Test with a card SMS. Covers “spent”; duplicate via Manage for debited / charged / credited.</p><a class="btn primary block" href="'+SHORTCUT_URL+'" target="_blank" rel="noopener">Install SMS pop-ups '+ICONS.external+'</a><button class="btn block" id="settingsSetupDone" style="margin-top:8px;border-color:rgba(95,214,138,.55);color:var(--green);background:rgba(95,214,138,.08)">I’ve done this ✓</button><button class="btn ghost block" id="redoSetup">Prefer manual / no iOS 27? Build the trigger yourself — step '+SETUP.step+' of 6</button>');
   h+=lockSettingsHtml();
   h+='<h3>Location</h3><div class="lockrow"><div class="grow"><div class="t">Save location with spends</div>'+
      '<div class="s">On by default — Save pins where you are. Pins stay on this phone; maps load tiles around a pin.</div></div>'+
@@ -5044,7 +5112,7 @@ function openSettings(){
   h+='<h3>Your data</h3><p class="small">'+(bk.lastAt
       ?'Last backup: <b>'+dstr(bk.lastAt)+'</b>'+(bk.daysSince!=null?' ('+bk.daysSince+' day'+(bk.daysSince===1?"":"s")+' ago)':"")+(bk.newSince?' · '+bk.newSince+' new spend'+(bk.newSince>1?"s":"")+' since':" · up to date")+'. WhatFor nudges you on Today after 14 days or 50 new spends.'
       :'No backup exported yet. WhatFor nudges you on Today once spends pile up — export JSON and keep it in Files.')+'</p>'+
-     '<div class="grid2"><button class="btn" id="expJSON">Export JSON</button><button class="btn" id="expCSV">Export CSV</button></div>'+
+     '<div class="grid2"><button class="btn" id="expJSON">'+ICONS.share+'Export JSON</button><button class="btn" id="expCSV">'+ICONS.share+'Export CSV</button></div>'+
      '<button class="btn block" id="impJSON" style="margin-top:8px">Import JSON backup</button>';
   h+='<h3>Sample data</h3>'+(DB.flags.sampleLoaded
     ?'<button class="btn block" id="clearSample2">Clear SAMPLE data</button>'
@@ -5237,6 +5305,7 @@ function bind(){
   document.querySelectorAll("[data-drill-card]").forEach(function(b){b.onclick=function(){drillTo({card:b.dataset.drillCard})}});
   document.querySelectorAll("[data-open-calendar]").forEach(function(b){b.onclick=function(){openCalendarSheet(b.dataset.openCalendar||"")}});
   bindLineChart();
+  bindPlacesPanel();
   mountPlacesMap();
   document.querySelectorAll("[data-txn]").forEach(function(b){
     if(b.closest&&b.closest("#tlResults"))return; /* bound by bindTimelineResults */
