@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="whatfor-build" content="2026-12-21.37">
+<meta name="whatfor-build" content="2026-12-21.38">
 <script id="hatch-space-target">
 (() => {
   const params = new URLSearchParams(location.hash.slice(1));
@@ -758,7 +758,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.37"; /* .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.38"; /* .38: platform redirect audit — zomato.com/orders is a username (@orders profile), not order history: Zomato/Ola/Rapido now try the app scheme with a timed web fallback + in-app hint; Amazon moved to your-orders; Instamart opens via its universal link with a Past Orders hint; the rest verified as-is. .37: freshness — no per-view cached HTML (Insights rebuilds every render), every tab switch re-renders from the running code, and a build-stamp check on load/focus/tab-switch fetches index no-store; a newer stamp shows one slim Update pill whose tap reloads once (cache-busting, session-guarded). No refreshing page by page. .36: dedupe audit — every fact once per screen: dates are day group headers (Today/Yesterday/15 Dec), never repeated per row; rows are label + merchant·place + amount; card detail shows one total, no minimum-due wall, compact explained ring; txn detail shows split rows only when they add information, category pill once. .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -6277,15 +6277,22 @@ function reconcile(text,card){
    is parsed and matched on this phone; raw receipt text is discarded
    after parsing (only a hash is kept for dedupe). No platform login,
    no scraping, no server — Muse-connected labelling is Phase 3.
-   MAGIC-BEGIN (pure parser/matcher — fixture-tested) */
+   MAGIC-BEGIN (pure parser/matcher — fixture-tested)
+   Redirect audit (.38): only confident order-history URLs ship as
+   web links. Zomato has NO web order history — zomato.com/orders is
+   the @orders user profile — so Zomato/Ola/Rapido carry appUrl (app
+   scheme attempt) + ordersUrl as the timed web fallback + hint for
+   where history lives in-app. Instamart's /instamart/ is a universal
+   link into the app, so it stays a plain link with a hint. */
 var PLATFORMS=[
  {key:"amazon",name:"Amazon",cat:"Shopping",desc:[/amazon|amzn/i],kw:[/amazon\.in|amazon order|auto-confirm@amazon|order #\d{3}-\d{7}-\d{7}/i],
   idRe:/\b(\d{3}-\d{7}-\d{7})\b/,idLabel:"Order ID",idHint:"404-1234567-1234567",
-  orderUrl:"https://www.amazon.in/gp/your-account/order-details?orderID={id}",
-  ordersUrl:"https://www.amazon.in/gp/css/order-history"},
+  orderUrl:"https://www.amazon.in/your-orders/order-details?orderID={id}",
+  ordersUrl:"https://www.amazon.in/your-orders/orders"},
  {key:"instamart",name:"Instamart",cat:"Groceries",desc:[/instamart/i],kw:[/instamart/i],
   idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Instamart order page",
-  orderUrl:"https://www.swiggy.com/my-account/orders",ordersUrl:"https://www.swiggy.com/instamart"},
+  orderUrl:"https://www.swiggy.com/instamart/",ordersUrl:"https://www.swiggy.com/instamart/",
+  hint:"Account → Past Orders"},
  {key:"blinkit",name:"Blinkit",cat:"Groceries",desc:[/blinkit|grofers/i],kw:[/blinkit|grofers/i],
   idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Blinkit order page",
   orderUrl:"https://blinkit.com/account/orders",ordersUrl:"https://blinkit.com/account/orders"},
@@ -6297,16 +6304,19 @@ var PLATFORMS=[
   orderUrl:"https://www.swiggy.com/my-account/orders",ordersUrl:"https://www.swiggy.com/my-account/orders"},
  {key:"zomato",name:"Zomato",cat:"Food & dining",desc:[/zomato|eternal/i],kw:[/zomato|eternal limited/i],
   idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Order ID",idHint:"from the Zomato order page",
-  orderUrl:"https://www.zomato.com/orders",ordersUrl:"https://www.zomato.com/orders"},
+  orderUrl:"https://www.zomato.com/",ordersUrl:"https://www.zomato.com/",
+  appUrl:"zomato://",hint:"Profile → Your Orders"},
  {key:"uber",name:"Uber",cat:"Travel",desc:[/\buber\b/i],kw:[/uber trip|uber receipt|thanks for riding|riders\.uber/i],
   idRe:/(?:trip\s*(?:id|no\.?|#)?)[:\s#]*(?=[A-Z0-9-]*\d)([a-f0-9]{8}-[a-f0-9-]{27,36}|[A-Z0-9][A-Z0-9-]{7,35})/i,idLabel:"Trip ID",idHint:"from the Uber trip receipt",
   orderUrl:"https://riders.uber.com/trips/{id}",ordersUrl:"https://riders.uber.com/trips"},
  {key:"ola",name:"Ola",cat:"Travel",desc:[/\bola\b|olacabs/i],kw:[/ola cabs|olacabs|your ola ride/i],
   idRe:/(?:booking|ride|trip|crn)\s*(?:id|no\.?|#)?[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Booking / CRN ID",idHint:"from the Ola ride receipt",
-  orderUrl:"https://www.olacabs.com/",ordersUrl:"https://www.olacabs.com/"},
+  orderUrl:"https://www.olacabs.com/",ordersUrl:"https://www.olacabs.com/",
+  appUrl:"olacabs://app/launch",hint:"Menu → Your Rides"},
  {key:"rapido",name:"Rapido",cat:"Travel",desc:[/rapido/i],kw:[/rapido/i],
   idRe:/(?:booking|ride|trip|order)\s*(?:id|no\.?|#)?[:\s#]*(?=[A-Z0-9-]*\d)([A-Z0-9][A-Z0-9-]{5,24})/i,idLabel:"Ride ID",idHint:"from the Rapido receipt",
-  orderUrl:"https://rapido.bike/",ordersUrl:"https://rapido.bike/"},
+  orderUrl:"https://rapido.bike/",ordersUrl:"https://rapido.bike/",
+  appUrl:"rapido://",hint:"Profile → My Rides"},
  {key:"flipkart",name:"Flipkart",cat:"Shopping",desc:[/flipkart/i],kw:[/flipkart/i],
   idRe:/(?:order\s*(?:id|no\.?|number|#)?)[:\s#]*(?=[A-Z0-9-]*\d)((?:OD|FMPC|FMPP)[A-Z0-9]{8,24}|[A-Z0-9][A-Z0-9-]{7,24})/i,idLabel:"Order ID",idHint:"OD123456789012345678",
   orderUrl:"https://www.flipkart.com/order_details?order_id={id}",ordersUrl:"https://www.flipkart.com/account/orders"},
@@ -6847,19 +6857,53 @@ function popOrderHtml(t,draft){
   return '<label class="f">'+esc(p.name)+' order ID <span class="small">(optional)</span></label>'+
    '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
    '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Different '+esc(p.name)+' account</label>'+
-   '<p class="quietline"><a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+esc(p.name)+' orders ↗</a></p>';
+   '<p class="quietline">'+(p.appUrl
+     ?'<a href="#" data-open-platform="'+esc(p.key)+'">Open '+esc(p.name)+' ↗</a>'
+     :'<a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+esc(p.name)+(p.hint?"":" orders")+' ↗</a>')+
+   (p.hint?' · '+esc(p.hint):"")+'</p>';
 }
 function detailOrderHtml(t){
   var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
   if(!p)return "";
   /* Always one line: Open in <Platform> jumps to the exact order
      when the ID is known, else to the platform's order history.
+     Platforms with no web history (Zomato/Ola/Rapido) say "Open
+     <Platform>", try the app, and show where history lives in-app.
      No card, no manual ID field here — that's Edit, collapsed. */
   var exact=hasExactOrderLink(p.key,t.orderId);
-  return '<div class="orderline"><a class="btn sm" href="'+esc(orderDeepLink(p.key,t.orderId))+
-   '" target="_blank" rel="noopener">Open in '+esc(p.name)+' '+ICONS.external+'</a>'+
+  var label=(p.appUrl||p.hint)?"Open "+p.name:"Open in "+p.name;
+  var btn=p.appUrl
+    ?'<button type="button" class="btn sm" data-open-platform="'+esc(p.key)+'">'+esc(label)+' '+ICONS.external+'</button>'
+    :'<a class="btn sm" href="'+esc(orderDeepLink(p.key,t.orderId))+
+     '" target="_blank" rel="noopener">'+esc(label)+' '+ICONS.external+'</a>';
+  return '<div class="orderline">'+btn+
    '<span class="small osub">'+(t.orderId?esc(t.orderId):"")+'</span></div>'+
+   (p.hint?'<p class="quietline" style="margin:2px 0 0">In '+esc(p.name)+': '+esc(p.hint)+'</p>':"")+
    (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Different account — the order may not show.</p>':"");
+}
+/* App-first redirect for platforms with no web order history: try
+   the app scheme; if the page is still in front after 1.6s the app
+   isn't there, so fall back to the platform's website. If the app
+   opened, the page hides and the fallback is cancelled — returning
+   to WhatFor never bounces you to the website. A timer that slept
+   far past its slot means the app had opened; skip the fallback. */
+function openPlatformApp(key){
+  var p=platformByKey(key);if(!p)return;
+  if(!p.appUrl){window.open(orderDeepLink(p.key,""),"_blank","noopener");return}
+  var started=Date.now(),done=false;
+  function off(){document.removeEventListener("visibilitychange",onVis);
+    window.removeEventListener("pagehide",cancel)}
+  function cancel(){done=true;off()}
+  function onVis(){if(document.hidden)cancel()}
+  document.addEventListener("visibilitychange",onVis);
+  window.addEventListener("pagehide",cancel);
+  setTimeout(function(){
+    off();
+    if(done||document.hidden)return;
+    if(Date.now()-started>2600)return;
+    window.location.href=p.ordersUrl;
+  },1600);
+  window.location.href=p.appUrl;
 }
 function bindDetailOrder(t){return}
 var RECEIPT_BASE="https://whatfor-app.github.io/whatfor/#receipt=";
@@ -6931,6 +6975,10 @@ function runMagicFixtures(){
     console.warn("WhatFor CSV fixture failed:",csv);
   if(orderDeepLink("amazon","404-1234567-1234567").indexOf("orderID=404-")<0&&window.console)
     console.warn("WhatFor deep-link fixture failed");
+  /* .38: zomato.com/orders is a user profile, never a redirect. */
+  if((orderDeepLink("zomato","ZOM998877").indexOf("zomato.com/orders")>-1||
+      !platformByKey("zomato").appUrl)&&window.console)
+    console.warn("WhatFor zomato redirect fixture failed");
 }
 
 function download(name,content,type){
@@ -7425,6 +7473,8 @@ document.getElementById("scrim").addEventListener("click",function(e){if(e.targe
 /* Global delegation: buttons inside sheets (TxnDetail Edit/Delete, pop
    triggers, card rows) work regardless of when the sheet was rendered. */
 document.addEventListener("click",function(e){
+  var op=e.target.closest?e.target.closest("[data-open-platform]"):null;
+  if(op){e.preventDefault();openPlatformApp(op.dataset.openPlatform);return}
   var pop=e.target.closest?e.target.closest("[data-pop]"):null;
   if(pop&&document.getElementById("sheet").contains(pop)){e.preventDefault();openPop(pop.dataset.pop);return}
   var pintop=e.target.closest?e.target.closest("[data-pintop]"):null;
