@@ -620,6 +620,28 @@ input,select,textarea{font-size:16px}
 .magiccard{border-color:rgba(232,197,106,.35)}
 .checkrow{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:14.5px;min-height:44px}
 .checkrow input{width:22px;height:22px;accent-color:var(--gold)}
+
+/* ===== .31: compact sheet footers =====
+   The pinned footer was three stacked 50px buttons (~192px + safe
+   area) blocking the sheet and forcing scroll. Now the primary
+   stays full-width at 48px and every secondary (Later / Delete /
+   Cancel / Back / Pin) shares ONE 42px row of icon + short label:
+   Pop footer ~192px -> ~112px. Full wording lives in aria-labels;
+   ids and handlers are untouched. */
+.sheetfoot{padding:8px 16px calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 8px)}
+body.kbopen .sheetfoot{padding-bottom:8px}
+.sheet .btn.primary.block{min-height:48px;padding:6px 16px;font-size:15.5px}
+.footrow{display:flex;gap:8px;margin-top:8px}
+.sheetfoot .footrow{margin-top:6px}
+.footrow .btn{flex:1 1 0;min-width:0;min-height:42px;margin-top:0!important;padding:4px 8px;
+  font-size:13.5px;font-weight:650;border-radius:12px;gap:6px;white-space:nowrap;overflow:hidden}
+.footrow .btn svg{width:16px;height:16px;flex:0 0 auto}
+.footrow .btn.danger{border-color:rgba(255,122,122,.38)}
+.footrow .btn[data-arm]{background:rgba(168,50,43,.3);color:#ffb3ab;border-color:rgba(255,122,122,.65)}
+/* A pinned footer already clears the bottom: the body needs no big
+   bottom pad on top of it (less scrolling to the last field). */
+.sheet:has(.sheetfoot:not(:empty)) .sheetbody{padding-bottom:16px}
+body.kbopen .sheetbody{padding-bottom:14px}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -637,7 +659,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.30"; /* .30: magic labelling — platform registry, receipt parser/matcher, order deep links, #receipt=/#order=/#hint= ingress. Muse layer stays Phase 3. */
+var BUILD = "2026-12-21.31"; /* .31: compact sheet footers — primary 48px, secondaries one 42px icon+label row (Pop/Edit/Quick add/detail/pin picker/cards/PIN/import). .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1388,7 +1410,8 @@ var ICONS={
  chevronLeft:'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5 7.5 12l7 7"/></svg>',
  search:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.3 15.3 20.5 20.5"/></svg>',
  check:'<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7"/></svg>',
- pencil:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8 19l-4.2 1.2L5 16z"/></svg>'};
+ pencil:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 4.2a2.1 2.1 0 0 1 3 3L8 19l-4.2 1.2L5 16z"/></svg>',
+ trash:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16M9.5 6V4.5A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5V6M6.5 6.5l.8 12A2 2 0 0 0 9.3 20.5h5.4a2 2 0 0 0 2-2l.8-12M10 10.5v6M14 10.5v6"/></svg>'};
 var TABS=[["today","Today"],["inbox","Inbox"],["timeline","Timeline"],["cards","Cards"],["insights","Insights"]];
 function unlabelled(){
   var d=derived();
@@ -1468,12 +1491,15 @@ function sendToInbox(id){
    satisfy it) + Undo toast, from every entry point. An armed button
    disarms itself after 4s so a stale "Sure?" never deletes later. */
 function armDeleteTxn(btn,id){
-  if(btn&&!btn.dataset.arm){btn._origHtml=btn.innerHTML;btn._origText=btn.textContent}
+  if(btn&&!btn.dataset.arm){btn._origHtml=btn.innerHTML;btn._origText=btn.textContent;btn._origAria=btn.getAttribute("aria-label")}
   if(btn&&!armConfirm(btn,(btn.dataset&&btn.dataset.confirmLabel)||"Tap again to delete")){
+    if(btn)btn.setAttribute("aria-label","Tap again to delete this transaction");
     if(btn&&!btn._armTimer)btn._armTimer=setTimeout(function(){
       btn._armTimer=null;delete btn.dataset.arm;
       if(btn._origHtml!=null)btn.innerHTML=btn._origHtml;
       else if(btn._origText!=null)btn.textContent=btn._origText;
+      if(btn._origAria!=null)btn.setAttribute("aria-label",btn._origAria);
+      else btn.removeAttribute("aria-label");
     },4000);
     return false;
   }
@@ -1533,7 +1559,8 @@ function syncPinUi(id){
   });
   document.querySelectorAll('[data-pintop="'+id+'"]').forEach(function(b){
     b.setAttribute("aria-pressed",pinned?"true":"false");
-    b.innerHTML=PUSH_PIN_ICON+(pinned?" Unpin from top":" Pin to top");
+    b.setAttribute("aria-label",pinned?"Unpin from top":"Pin to top");
+    b.innerHTML=PUSH_PIN_ICON+(pinned?" Unpin":" Pin to top");
   });
 }
 function togglePinTop(id){
@@ -4328,7 +4355,7 @@ function openPinFlow(mode){
       '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite">'+esc(errMsg||"")+'</div>'+
       pinPadHTML(true)+
       '<button type="button" class="btn primary block" id="pinContinue" disabled>Continue</button>'+
-      '<button type="button" class="btn ghost block" id="pinCancel">Cancel</button>');
+      '<div class="footrow"><button type="button" class="btn ghost" id="pinCancel">Cancel</button></div>');
     var pad=mountPinPad(document.querySelector("#sheet .pinpad"),{
       maxLen:6,
       onChange:function(entry){
@@ -4350,7 +4377,7 @@ function openPinFlow(mode){
   function stepConfirm(firstPin){
     openSheet('<h2 style="margin-top:2px">Enter it again</h2><p class="sub">Same PIN once more, so a typo can’t lock you out.</p>'+
       '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+pinPadHTML(true)+
-      '<button type="button" class="btn ghost block" id="pinCancel">Cancel</button>');
+      '<div class="footrow"><button type="button" class="btn ghost" id="pinCancel">Cancel</button></div>');
     document.getElementById("pinCancel").onclick=function(){openSettings()};
     mountPinPad(document.querySelector("#sheet .pinpad"),{
       exactLen:firstPin.length,
@@ -4377,7 +4404,7 @@ function openPinFlow(mode){
       '<p class="sub">Face ID becomes the fast way in; your PIN always works as fallback. It’s tied to this copy of WhatFor on this phone.</p>'+
       '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+
       '<button type="button" class="btn primary block" id="pinFaceEnable">'+FACE_ICON+' Enable Face ID</button>'+
-      '<button type="button" class="btn ghost block" id="pinFaceSkip">Not now — PIN only</button>');
+      '<div class="footrow"><button type="button" class="btn ghost" id="pinFaceSkip">Not now — PIN only</button></div>');
     document.getElementById("pinFaceSkip").onclick=function(){finish("Lock on ✓ — PIN set")};
     document.getElementById("pinFaceEnable").onclick=function(){
       this.disabled=true;this.textContent="Waiting for Face ID…";
@@ -4393,7 +4420,7 @@ function openPinFlow(mode){
     openSheet('<h2 style="margin-top:2px">Add Face ID</h2><p class="sub">PIN verified. Now enrol Face ID for this copy of WhatFor.</p>'+
       '<div class="lockstatus" id="pinFlowStatus" role="status" aria-live="polite"></div>'+
       '<button type="button" class="btn primary block" id="pinFaceEnable">'+FACE_ICON+' Enable Face ID</button>'+
-      '<button type="button" class="btn ghost block" id="pinFaceSkip">Cancel</button>');
+      '<div class="footrow"><button type="button" class="btn ghost" id="pinFaceSkip">Cancel</button></div>');
     document.getElementById("pinFaceSkip").onclick=function(){openSettings()};
     document.getElementById("pinFaceEnable").onclick=function(){
       this.disabled=true;this.textContent="Waiting for Face ID…";
@@ -4503,20 +4530,34 @@ function scheduleFieldScroll(el){
 /* Move the sheet's primary action (plus the buttons right after it)
    into the pinned footer, so Save is always visible above the
    keyboard. Only for sheets with fields — read-only sheets keep
-   their layout untouched. Safe to call again after dynamic fills
-   (Capture tabs render into the body after openSheet). */
+   their layout untouched (detail forces it). Safe to call again
+   after dynamic fills (Capture tabs render into the body after
+   openSheet). .31: secondaries share ONE compact .footrow (icon +
+   short label) under the 48px primary — never a stack of three
+   full-width buttons blocking the sheet. */
 function pinSheetActions(force){
   var body=sheetBodyEl(),foot=document.getElementById("sheetFoot");
   if(!body||!foot||foot.children.length)return;
   if(!force&&!body.querySelector("input,textarea,select"))return;
   var primaries=body.querySelectorAll(".btn.primary.block");
   if(!primaries.length)return;
-  var primary=primaries[primaries.length-1],move=[primary],sib=primary.nextElementSibling;
-  while(sib&&move.length<3&&sib.matches&&
-        (sib.matches(".btn.block")||(sib.matches(".grid2")&&sib.querySelector("button")))){
-    move.push(sib);sib=sib.nextElementSibling;
+  var primary=primaries[primaries.length-1],secs=[],sib=primary.nextElementSibling;
+  while(sib&&secs.length<3&&sib.matches&&
+        (sib.matches(".btn.block")||sib.matches(".footrow")||
+         (sib.matches(".grid2")&&sib.querySelector("button")&&!sib.querySelector("input,select,textarea")))){
+    secs.push(sib);sib=sib.nextElementSibling;
   }
-  move.forEach(function(el){foot.appendChild(el)});
+  foot.appendChild(primary);
+  if(!secs.length)return;
+  if(secs.length===1&&secs[0].matches(".footrow")){foot.appendChild(secs[0]);return}
+  var row=document.createElement("div");row.className="footrow";
+  secs.forEach(function(el){
+    if(el.matches(".grid2")||el.matches(".footrow")){
+      while(el.firstElementChild)row.appendChild(el.firstElementChild);
+      el.remove();
+    }else row.appendChild(el);
+  });
+  foot.appendChild(row);
 }
 function openSheet(html,opts){
   if(LOCK&&LOCK.locked)return; /* no panel may open behind / over the lock */
@@ -4782,8 +4823,8 @@ function openPop(txnId){
      '<label class="f">Tags (comma separated)</label><input type="text" id="popTags" placeholder="birthday, work, trip" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
      (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+'</details>';
   h+='<button class="btn primary block" id="popSave" style="margin-top:16px">Save — that’s what it was for</button>'+
-     '<button class="btn ghost block" id="popLater">Later — send to Inbox</button>'+
-     '<button class="btn ghost block danger" id="popDelete">Delete this transaction</button>';
+     '<div class="footrow"><button class="btn ghost" id="popLater" aria-label="Later — send to Inbox">'+ICONS.inbox+'Later</button>'+
+     '<button class="btn ghost danger" id="popDelete" aria-label="Delete this transaction" data-confirm-label="Tap again">'+ICONS.trash+'Delete</button></div>';
   openSheet(h);
   var rows=document.getElementById("splitRows");
   function splitRow(name,amt,item){
@@ -5054,8 +5095,8 @@ function openPop(txnId){
         '<div class="kv" style="border:none"><span>Background tracking</span><b>Never</b></div></div>'+
         '<p class="small" style="text-align:center">iOS will ask permission next. You can switch location off per spend, or for good in Settings → Location.</p>'+
         '<button type="button" class="btn primary block" id="primerYes" style="margin-top:14px">Save with location</button>'+
-        '<button type="button" class="btn ghost block" id="primerNo">Save without location</button>'+
-        '<button type="button" class="btn ghost block" id="primerBack">← Back to the spend</button>');
+        '<div class="footrow"><button type="button" class="btn ghost" id="primerNo" aria-label="Save without location">Without location</button>'+
+        '<button type="button" class="btn ghost" id="primerBack" aria-label="Back to the spend">'+ICONS.chevronLeft+'Back</button></div>');
       document.getElementById("primerYes").onclick=function(){
         DB.flags.locationPrimerDone=true;save();
         finishSave(true);
@@ -5134,10 +5175,10 @@ function openPlacePicker(txnId){
     '<div class="pickzoom"><button type="button" id="pickZoomIn" aria-label="Zoom in">+</button><button type="button" id="pickZoomOut" aria-label="Zoom out">−</button></div></div>'+
     '<p class="mapstatus" id="pickCoords" role="status" aria-live="polite"></p>'+
     '<p class="small" id="pickStatus" role="status" aria-live="polite" style="margin:0 0 8px"></p>'+
-    '<button type="button" class="btn block" id="pickGps">'+ICONS.crosshair+'Use my current location</button>'+
     '<button type="button" class="btn primary block" id="pickConfirm" style="margin-top:10px">Confirm pin here</button>'+
-    '<div class="grid2" style="margin-top:8px"><button type="button" class="btn ghost" id="pickCancel" aria-label="Back">'+ICONS.chevronLeft+'</button>'+
-    '<button type="button" class="btn ghost danger" id="pickRemove">Remove pin</button></div>'+
+    '<div class="footrow"><button type="button" class="btn ghost" id="pickCancel" aria-label="Back to the spend">'+ICONS.chevronLeft+'Back</button>'+
+    '<button type="button" class="btn ghost" id="pickGps" aria-label="Use my current location">'+ICONS.crosshair+'My location</button>'+
+    '<button type="button" class="btn ghost danger" id="pickRemove" aria-label="Remove pin">'+ICONS.trash+'Remove pin</button></div>'+
     '<p class="small" style="margin-top:10px">The pin is saved on this phone with the spend. Showing the map loads map tiles for the area you are looking at.</p>');
   var wrap=document.getElementById("pickWrap");
   var overlay=document.getElementById("pickOverlay");
@@ -5480,13 +5521,16 @@ function openTxnDetail(id){
   if(t.autoLabelled)h+='<p class="small green">'+esc(t.autoLabelled)+'</p>';
   h+=detailOrderHtml(t);
   if(t.rawText)h+='<details><summary>Original SMS</summary><p class="small" style="white-space:pre-wrap">'+esc(t.rawText)+'</p></details>';
+  var pinBtn='<button class="btn ghost" data-pintop="'+esc(t.id)+'" aria-pressed="'+(isPinnedTop(t)?"true":"false")+'" aria-label="'+(isPinnedTop(t)?"Unpin from top":"Pin to top")+'">'+PUSH_PIN_ICON+(isPinnedTop(t)?" Unpin":" Pin to top")+'</button>';
+  var delBtn='<button class="btn ghost danger" data-deltxn="'+esc(t.id)+'" aria-label="Delete this transaction" data-confirm-label="Tap again">'+ICONS.trash+'Delete</button>';
   if(t.type!=="refund"&&t.type!=="payment"){
     h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
-       '<button class="btn ghost block" data-later="'+esc(t.id)+'">Later — send to Inbox</button>';
+       '<div class="footrow"><button class="btn ghost" data-later="'+esc(t.id)+'" aria-label="Later — send to Inbox">'+ICONS.inbox+'Later</button>'+pinBtn+delBtn+'</div>';
+  }else{
+    h+='<div class="footrow" style="margin-top:14px">'+pinBtn+delBtn+'</div>';
   }
-  h+='<button class="btn ghost block" data-pintop="'+esc(t.id)+'" aria-pressed="'+(isPinnedTop(t)?"true":"false")+'" style="margin-top:8px">'+PUSH_PIN_ICON+(isPinnedTop(t)?" Unpin from top":" Pin to top")+'</button>'+
-     '<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'" style="margin-top:8px">Delete this transaction</button>';
   openSheet(h);
+  pinSheetActions(true); /* .31: actions stay pinned + compact even with no order-ID field */
   bindDetailOrder(t);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
 }
@@ -5585,7 +5629,7 @@ function openCapture(tab){
      '<label class="f">Paste receipt / order text</label>'+
      '<textarea id="ordText" placeholder="Your Amazon.in order #404-…\nSony headphones ₹7,999\nOrder Total: ₹7,999">'+capVal("ordText")+'</textarea>'+
      '<button class="btn primary block" id="ordGo" style="margin-top:10px">Read it & label the charge</button>'+
-     '<button class="btn block" id="ordFile" style="margin-top:8px">Import invoice PDF / Amazon or Swiggy CSV</button>'+
+     '<div class="footrow"><button class="btn" id="ordFile">Import invoice PDF / Amazon or Swiggy CSV</button></div>'+
      '<input type="file" id="ordFileInput" accept=".pdf,.csv,.txt,application/pdf,text/csv,text/plain" hidden>'+
      '<p class="small" style="margin-top:8px">Sure match → labelled instantly. Close match → one-tap confirm in Inbox. No charge yet → the receipt waits and labels it when it lands. Then tap the spend → <b>Open order</b> jumps to that exact order.</p>'+
      '<h3>Try a sample</h3><div class="chips">'+
@@ -6480,7 +6524,7 @@ function openAddCard(){
    '<div><label class="f">Due day (1–31, optional)</label><input type="number" id="acDue" min="1" max="31" placeholder="e.g. 25"></div></div>'+
    '<p class="small">From your bank statement. Leave both blank if you don’t know — WhatFor won’t guess a pay-by date.</p>'+
    '<button class="btn primary block" id="acSave" style="margin-top:14px">Add card</button>'+
-   '<button class="btn ghost block" id="acCancel">Cancel</button>');
+   '<div class="footrow"><button class="btn ghost" id="acCancel">Cancel</button></div>');
   document.getElementById("acCancel").onclick=function(){requestCloseSheet()};
   document.getElementById("acSave").onclick=function(){
     var bank=document.getElementById("acBank").value.trim();
@@ -6511,7 +6555,7 @@ function openCardEdit(id){
    '<label class="f">Colour</label><div class="chips">'+CARD_COLOURS.map(function(col){
      return '<button type="button" class="chip swatch" data-colour="'+col+'" aria-pressed="'+(col===c.colour)+'" aria-label="Card colour '+(COLOUR_NAMES[col]||col)+'" title="'+(COLOUR_NAMES[col]||col)+'" style="background:'+col+';width:44px;height:44px;padding:0;border-radius:50%"></button>'}).join("")+'</div>'+
    '<button class="btn primary block" id="ceSave" style="margin-top:12px">Save card</button>'+
-   '<button class="btn ghost block" id="ceCancel">Cancel</button>'+
+   '<div class="footrow"><button class="btn ghost" id="ceCancel">Cancel</button></div>'+
    (others.length?'<hr class="sep"><h3>Merge into another card</h3><p class="small">Same physical card captured twice? Move all its transactions into:</p>'+
      '<select id="ceMergeTo">'+others.map(function(o){return '<option value="'+esc(o.id)+'">'+esc(cardLabel(o)+(o.sampleCard?" (SAMPLE)":""))+'</option>'}).join("")+'</select>'+
      '<button class="btn block" id="ceMerge" style="margin-top:8px">Merge this card away</button>':"")+
@@ -6686,7 +6730,7 @@ document.getElementById("importFile").addEventListener("change",function(){
       '<div class="kv" style="border:none"><span>Plans / waiting orders</span><b>'+(d.plans||[]).length+' / '+(d.orders||[]).length+'</b></div></div>'+
       '<p class="small amber">Import replaces what is in this copy. Export the current data first if you might need it.</p>'+
       '<button class="btn primary block" id="importConfirm">Yes — replace with this backup</button>'+
-      '<button class="btn ghost block" id="importCancel">Cancel — keep my current data</button>');
+      '<div class="footrow"><button class="btn ghost" id="importCancel">Cancel — keep my current data</button></div>');
     document.getElementById("importCancel").onclick=function(){closeSheet(true);toast("Import cancelled — nothing changed")};
     document.getElementById("importConfirm").onclick=function(){
       DB=d;RECOVERY_CACHE=undefined;UI.fCard="";UI.fMonth="";UI.cardDetail="";syncSetupDone();
