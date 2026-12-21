@@ -499,6 +499,39 @@ body.kbopen .toast{bottom:calc(var(--kb,0px) + 16px)}
   background:rgba(0,0,0,.55);filter:blur(1px);pointer-events:none;transition:transform .18s ease,opacity .18s ease}
 .pickshadow.lift{transform:scale(.6);opacity:.45}
 @media(prefers-reduced-motion:reduce){.pickpin,.pickshadow{transition:none}}
+/* ===== .20: keyboard-stable sheets + smooth centre-pin picker =====
+   Keyboard: the scrim is fixed to the visual viewport (offsetTop +
+   height, set in JS) and the sheet anchors to its TOP at full visible
+   height while the keyboard is up, so the footer sits directly above
+   the keyboard and the sheet top never chases the keyboard animation.
+   No sheet transform/transition/animation while a field is focused or
+   the keyboard is open — nothing fights the resize. Body is truly
+   locked (fixed + overscroll none) so the page behind can't bounce
+   and shove the visual viewport around. */
+html.sheetopen,body.sheetopen{overflow:hidden;overscroll-behavior:none}
+body.sheetopen{position:fixed;left:0;right:0;width:100%}
+.scrim{overscroll-behavior:contain}
+body.kbopen .scrim,body.fieldfocus .scrim{align-items:flex-start}
+body.kbopen .sheet,body.fieldfocus .sheet{height:100%;max-height:100%!important;border-radius:0}
+body.kbopen .sheet{animation:none!important;transition:none!important;transform:none!important}
+body.kbopen .grabzone,body.fieldfocus .grabzone{border-radius:0}
+body.fieldfocus .sheet{animation:none!important;transition:none!important}
+body.kbopen nav.tabs,body.kbopen .fab{visibility:hidden}
+.sheetfoot{position:sticky;bottom:0;z-index:6}
+.sheetbody input,.sheetbody textarea,.sheetbody select{scroll-margin-top:16px;scroll-margin-bottom:28px}
+input,select,textarea{font-size:16px} /* <16px makes iOS zoom on focus */
+input,textarea,select{scroll-margin-bottom:96px}
+/* Picker: pan is transform-only on a GPU layer; the map itself is
+   never remounted for ordinary nudges (see openPlacePicker). */
+.pickwrap{touch-action:none;overscroll-behavior:contain;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.pickwrap .realmap{left:-240px;top:-240px;right:-240px;bottom:-240px;
+  transform:translate3d(0,0,0);backface-visibility:hidden}
+.pickwrap.dragging .realmap{will-change:transform}
+.picklayer-back{visibility:hidden}
+.pickpin{filter:none;will-change:transform}
+.pickshadow{filter:none;will-change:transform;
+  background:radial-gradient(ellipse at center,rgba(0,0,0,.55),rgba(0,0,0,0) 70%)}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -516,7 +549,7 @@ body.kbopen .toast{bottom:calc(var(--kb,0px) + 16px)}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.19";
+var BUILD = "2026-12-21.20";
 /* App lock record lives apart from DB: never in exports, importing a
    backup never changes the lock. PIN stored only as PBKDF2 hash+salt. */
 var LOCK_KEY = "whatfor.lock.v1";
@@ -3625,48 +3658,87 @@ function openPinFlow(mode){
 }
 
 /* ---------- sheets ---------- */
-var SHEET={returnFocus:null,dirty:false,onClose:null,focusTimers:[]};
+var SHEET={returnFocus:null,dirty:false,onClose:null,focusTimer:0,blurTimer:0,scrollY:0,locked:false};
+/* Body scroll lock that iOS actually honours: overflow:hidden alone
+   still lets Safari rubber-band the page behind the sheet, which
+   shifts visualViewport.offsetTop and makes the sheet jump while the
+   keyboard animates. Fixed body + saved scrollY, restored on close.
+   Sheet-to-sheet hops (pop -> picker -> pop) keep the same lock. */
+function lockBodyScroll(){
+  if(SHEET.locked)return;
+  SHEET.locked=true;
+  SHEET.scrollY=window.scrollY||document.documentElement.scrollTop||0;
+  document.documentElement.classList.add("sheetopen");
+  document.body.classList.add("sheetopen");
+  document.body.style.top=(-SHEET.scrollY)+"px";
+}
+function unlockBodyScroll(){
+  if(!SHEET.locked)return;
+  SHEET.locked=false;
+  document.documentElement.classList.remove("sheetopen");
+  document.body.classList.remove("sheetopen");
+  document.body.style.top="";
+  window.scrollTo(0,SHEET.scrollY);
+}
 function sheetBodyEl(){return document.getElementById("sheetBody")}
 function sheetScrollTop(){var b=sheetBodyEl();return b?b.scrollTop:0}
-/* Keyboard-aware sizing: the scrim is pinned to the *visual* viewport
-   (offsetTop + height), so when the phone keyboard opens the sheet
-   shrinks to the visible strip above it and its action footer stays
-   on screen. The old code only capped max-height, leaving the sheet
-   bottom — Save included — buried under the keyboard. */
-function syncViewport(){
+/* Keyboard-stable sizing (.20). The scrim is fixed to the *visual*
+   viewport (offsetTop + height); with the keyboard up the sheet is
+   top-anchored at that full visible height (CSS body.kbopen), footer
+   directly above the keyboard, and transform/transition/animation
+   are off — so the only thing that moves during the keyboard
+   animation is the scrim height, once per frame. Resize/scroll
+   events are coalesced through rAF (iOS fires them in bursts) and a
+   trailing debounce runs the one field-scroll after things settle,
+   instead of the old 4-timer scroll fight. */
+var VP={raf:0,settleTimer:0,lastTop:-1,lastH:-1,kbOpen:false};
+function applyViewport(){
+  VP.raf=0;
   var vv=window.visualViewport,scrim=document.getElementById("scrim"),sheet=document.getElementById("sheet");
   if(!vv||!scrim||!sheet)return;
+  var top=Math.round(vv.offsetTop),h=Math.round(vv.height);
   var kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
   var kbOpen=kb>80;
+  if(top===VP.lastTop&&h===VP.lastH&&kbOpen===VP.kbOpen)return;
+  VP.lastTop=top;VP.lastH=h;
+  var wasKb=VP.kbOpen;VP.kbOpen=kbOpen;
   document.body.classList.toggle("kbopen",kbOpen);
   document.documentElement.style.setProperty("--kb",kb+"px");
-  scrim.style.top=Math.round(vv.offsetTop)+"px";
-  scrim.style.height=Math.round(vv.height)+"px";
+  scrim.style.top=top+"px";
+  scrim.style.height=h+"px";
   scrim.style.bottom="auto";
-  var cap=kbOpen?vv.height:Math.min(vv.height,window.innerHeight*0.92);
-  sheet.style.maxHeight=Math.round(cap)+"px";
-  var ae=document.activeElement;
-  if(kbOpen&&ae&&sheet.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))scheduleFieldScroll(ae);
+  sheet.style.maxHeight=(kbOpen?h:Math.min(h,Math.round(window.innerHeight*0.92)))+"px";
+  if(kbOpen&&!wasKb)sheet.style.transform=""; /* kill any drag offset */
+}
+function syncViewport(){
+  if(!VP.raf)VP.raf=requestAnimationFrame(applyViewport);
+  clearTimeout(VP.settleTimer);
+  VP.settleTimer=setTimeout(function(){
+    applyViewport();
+    var ae=document.activeElement,sheet=document.getElementById("sheet");
+    if(VP.kbOpen&&ae&&sheet&&sheet.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
+      scrollFieldIntoView(ae);
+  },90);
 }
 /* Scroll the focused field into the visible part of the sheet body —
-   above the pinned footer, below the grab handle. Runs repeatedly
-   while the keyboard animates so it converges instead of guessing. */
+   above the sticky footer, below the grab handle (matches the
+   scroll-margin in CSS). Idempotent: no-op when already visible. */
 function scrollFieldIntoView(el){
   var body=sheetBodyEl();
   if(!body||!el||!body.contains(el))return;
   var br=body.getBoundingClientRect(),er=el.getBoundingClientRect();
-  var topPad=14,bottomPad=18;
+  var topPad=16,bottomPad=28;
   if(er.height>br.height-topPad-bottomPad)body.scrollTop+=er.top-(br.top+topPad);
   else if(er.bottom>br.bottom-bottomPad)body.scrollTop+=er.bottom-(br.bottom-bottomPad);
   else if(er.top<br.top+topPad)body.scrollTop-=(br.top+topPad)-er.top;
 }
 function scheduleFieldScroll(el){
-  SHEET.focusTimers.forEach(clearTimeout);SHEET.focusTimers=[];
-  [0,90,260,480].forEach(function(ms){
-    SHEET.focusTimers.push(setTimeout(function(){
-      if(document.activeElement===el)scrollFieldIntoView(el);
-    },ms));
-  });
+  clearTimeout(SHEET.focusTimer);
+  /* Keyboard already up: scroll now. Keyboard still animating: the
+     viewport settle debounce scrolls once it lands — don't fight it. */
+  SHEET.focusTimer=setTimeout(function(){
+    if(document.activeElement===el)scrollFieldIntoView(el);
+  },VP.kbOpen?40:220);
 }
 /* Move the sheet's primary action (plus the buttons right after it)
    into the pinned footer, so Save is always visible above the
@@ -3691,7 +3763,10 @@ function openSheet(html,opts){
   opts=opts||{};
   destroyMap("detail");destroyMap("picker");
   var sheet=document.getElementById("sheet");
-  if(!document.getElementById("scrim").classList.contains("open"))SHEET.returnFocus=document.activeElement;
+  if(!document.getElementById("scrim").classList.contains("open")){
+    SHEET.returnFocus=document.activeElement;
+    lockBodyScroll();
+  }
   SHEET.dirty=false;SHEET.onClose=opts.onClose||null;
   sheet.innerHTML='<div class="grabzone" id="grabZone"><div class="grab" aria-hidden="true"></div>'+
     '<div class="sheethead"><button type="button" class="sheetclose" id="sheetClose" aria-label="Close panel">✕</button></div></div>'+
@@ -3699,7 +3774,6 @@ function openSheet(html,opts){
     '<div class="sheetfoot" id="sheetFoot"></div>';
   sheet.style.transform="";
   document.getElementById("scrim").classList.add("open");
-  document.body.classList.add("sheetopen");
   sheetBodyEl().scrollTop=0;
   document.getElementById("sheetClose").onclick=function(){requestCloseSheet()};
   /* Delegated once on the persistent sheet element: covers fields
@@ -3711,13 +3785,31 @@ function openSheet(html,opts){
       if(e.target.matches&&e.target.matches("input,textarea,select"))SHEET.dirty=true;
     });
     sheet.addEventListener("focusin",function(e){
-      if(e.target.matches&&e.target.matches("input,textarea,select"))scheduleFieldScroll(e.target);
+      if(e.target.matches&&e.target.matches("input,textarea,select")){
+        clearTimeout(SHEET.blurTimer);
+        document.body.classList.add("fieldfocus"); /* kills sheet animation/transition pre-keyboard */
+        scheduleFieldScroll(e.target);
+      }
+    });
+    sheet.addEventListener("focusout",function(){
+      /* Keep fieldfocus through the keyboard-close animation so the
+         sheet doesn't snap back mid-flight; drop it once settled. */
+      clearTimeout(SHEET.blurTimer);
+      SHEET.blurTimer=setTimeout(function(){
+        var ae=document.activeElement;
+        if(!ae||!/INPUT|TEXTAREA|SELECT/.test(ae.tagName))
+          document.body.classList.remove("fieldfocus");
+      },300);
     });
   }
   pinSheetActions();
   initSheetDrag(sheet);
   syncViewport();
-  setTimeout(function(){try{document.getElementById("sheetClose").focus({preventScroll:true})}catch(e){}},60);
+  /* Don't steal focus to ✕ while the keyboard is up: that dismisses
+     it, then the next sheet's field reopens it — a visible bounce on
+     every sheet-to-sheet hop (Capture -> pop, pop -> picker). */
+  if(!document.body.classList.contains("kbopen"))
+    setTimeout(function(){try{document.getElementById("sheetClose").focus({preventScroll:true})}catch(e){}},60);
 }
 function dragShouldDismiss(dy){return dy>90}
 function initSheetDrag(sheet){
@@ -3753,6 +3845,7 @@ function initSheetDrag(sheet){
     st.dy=0;
   }
   function pDown(e){
+    if(document.body.classList.contains("kbopen"))return; /* no drag transform while keyboard up */
     if(isControl(e.target))return;
     if(e.currentTarget===sheet&&(sheetScrollTop()>0||inZone(e.target)))return;
     begin(e.clientY);
@@ -3761,6 +3854,7 @@ function initSheetDrag(sheet){
   function pMove(e){moveTo(e.clientY,e)}
   function tStart(e){
     var t=e.touches&&e.touches[0];if(!t)return;
+    if(document.body.classList.contains("kbopen"))return;
     if(isControl(e.target))return;
     if(e.currentTarget===sheet&&inZone(e.target))return;
     st.startY=t.clientY;st.dy=0;
@@ -3804,9 +3898,10 @@ function closeSheet(force){
   if(typeof POP!=="undefined")POP=null;
   destroyMap("detail");destroyMap("picker");
   scrim.classList.remove("open");
-  document.body.classList.remove("sheetopen");
+  document.body.classList.remove("fieldfocus");
   document.getElementById("sheet").style.transform="";
   SHEET.dirty=false;
+  unlockBodyScroll();
   if(SHEET.onClose){var cb=SHEET.onClose;SHEET.onClose=null;cb()}
   if(SHEET.returnFocus&&SHEET.returnFocus.focus){try{SHEET.returnFocus.focus({preventScroll:true})}catch(e){}SHEET.returnFocus=null}
 }
@@ -3821,7 +3916,7 @@ function requestCloseSheet(fromDrag){
       if(sbody)sbody.insertBefore(bar,sbody.firstChild);else sheet.insertBefore(bar,sheet.children[1]||null);
       document.getElementById("keepEditing").onclick=function(){bar.remove()};
       document.getElementById("discardYes").onclick=function(){SHEET.dirty=false;closeSheet(true)};
-      bar.scrollIntoView({block:"nearest"});
+      if(sbody)sbody.scrollTop=0; /* in-sheet scroll only; page is locked */
     }
     return;
   }
@@ -3847,7 +3942,7 @@ if(window.visualViewport){
   window.visualViewport.addEventListener("scroll",syncViewport);
 }
 window.addEventListener("resize",syncViewport);
-window.addEventListener("orientationchange",function(){setTimeout(syncViewport,120)});
+window.addEventListener("orientationchange",function(){VP.lastTop=-1;VP.lastH=-1;setTimeout(syncViewport,120)});
 syncViewport();
 function smartChips(t){
   var seen={},out=[],freq={},label={};
@@ -4054,7 +4149,7 @@ function openPop(txnId){
     document.getElementById("popRemovePlace").onclick=function(){
       POP.place=null;POP.saveLoc=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
     };
-    if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus()}
+    if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus({preventScroll:true})}
   }
   function capturePlace(){
     if(!navigator.geolocation){
@@ -4084,7 +4179,7 @@ function openPop(txnId){
   paintCardHint();
   var nameInput=document.getElementById("popName");
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
-  setTimeout(function(){if(!POP.split)nameInput.focus()},350);
+  setTimeout(function(){if(!POP.split)nameInput.focus({preventScroll:true})},350);
   POP.saveDraft=function(){
     UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
       place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
@@ -4112,7 +4207,7 @@ function openPop(txnId){
       if(items.reduce(function(s,i){return s+i.amountPaise},0)!==t.amountPaise){toast("Items must add up to "+fmt(t.amountPaise));return}
     }else{
       var n=nameInput.value.trim();
-      if(!n){toast("Give it a name — even “groceries” beats “Amazon”");nameInput.focus();return}
+      if(!n){toast("Give it a name — even “groceries” beats “Amazon”");nameInput.focus({preventScroll:true});return}
       var prev=t.items.length===1?t.items[0]:null;
       items=[{name:n,amountPaise:t.amountPaise,qty:prev?prev.qty||1:1,category:POP.cat,tags:prev?(prev.tags||[]).slice():[],returnBy:document.getElementById("popReturn").value||"",warrantyTill:document.getElementById("popWarranty").value||""}];
     }
@@ -4170,18 +4265,35 @@ function openPop(txnId){
   };
 }
 /* ---------- pin picker: fixed centre pin, map slides under it ----------
-   Uber-style: the pin never moves — you pan/zoom the map beneath it
-   and the centre of the map is the pin. It lifts while the map is
-   moving and drops when it settles. Starts centred on your current
-   location (or the existing pin). No tap-to-move.
-   The map control exposes no pan callbacks, so the picker owns an
-   overlay: drag translates the (oversized) map, release recentres
-   and remounts. Pixel<->geo uses Web Mercator metres-per-pixel. */
+   The pin ALWAYS marks the centre. There is no tap-to-drop: only
+   drag / pan / pinch / zoom move the map under the pin, and Confirm
+   uses the centre coordinates.
+   Smoothness (.20) — diagnosed jank in the .19 picker:
+   1. Every pan/zoom settle destroyed + remounted the whole map
+      ("Loading map…" flash, tile reload). Now ordinary nudges never
+      remount: the mounted map is translated and the offset
+      accumulates. Only when the offset grows past a threshold (or
+      zoom/GPS/label jump) does a second, hidden map layer mount at
+      the new centre and swap in once its canvas is ready — the old
+      map stays on screen until then, so no flash, no blank tiles.
+   2. Coords text was rewritten on every pointermove (layout/paint
+      per event). Now pointermove does transform-only via rAF; coords,
+      label and status update once, on settle.
+   3. Pixel->geo used 256px-tile metres-per-pixel, but MapLibre's
+      tileSize is 512 — coords moved 2x the drag distance and the map
+      jumped on remount. pxToGeo is now exact Web Mercator at 512.
+   4. Pin lift used a drop-shadow filter (repaint per frame); now
+      transform-only, shadow is a gradient. Map layer is GPU
+      composited (translate3d + will-change while dragging),
+      touch-action:none + overscroll contain stop scroll chaining. */
 function pxToGeo(center,zoom,dx,dy){
-  var cosLat=Math.max(.2,Math.cos(center.lat*Math.PI/180));
-  var mpp=156543.03392*cosLat/Math.pow(2,zoom);
-  return {lat:center.lat-(dy*mpp)/111320,
-          lng:center.lng+(dx*mpp)/(111320*cosLat)};
+  var ws=512*Math.pow(2,zoom); /* MapLibre world size in px */
+  var x=(center.lng+180)/360*ws+dx;
+  var sinLat=Math.sin(center.lat*Math.PI/180);
+  var y=(0.5-Math.log((1+sinLat)/(1-sinLat))/(4*Math.PI))*ws+dy;
+  var lng=((x/ws*360-180)+540)%360-180;
+  var lat=Math.atan(Math.sinh(Math.PI*(1-2*y/ws)))*180/Math.PI;
+  return {lat:Math.max(-85,Math.min(85,lat)),lng:lng};
 }
 function openPlacePicker(txnId){
   var draft=UI.popDrafts[txnId]||{};
@@ -4189,23 +4301,25 @@ function openPlacePicker(txnId){
   var known=placeEntriesFromDB().filter(function(p){return p.place&&p.place.lat!=null});
   var lastKnown=known.length?known[0].place:null;
   var hasPin=!!(startPlace&&startPlace.lat!=null);
-  var center=hasPin?{lat:startPlace.lat,lng:startPlace.lng}
+  var baseCenter=hasPin?{lat:startPlace.lat,lng:startPlace.lng}
     :lastKnown?{lat:lastKnown.lat,lng:lastKnown.lng}
     :{lat:20.5937,lng:78.9629};
-  var zoom=hasPin?16:lastKnown?14:5;
+  var baseZoom=hasPin?16:lastKnown?14:5;
+  var offset={x:0,y:0},scale=1;      /* visual transform of front layer */
+  var intended=null;                 /* {geo,zoom} a swap is heading to */
+  var gen=0,userMoved=false;
   var label=(startPlace&&startPlace.label)||"";
-  var autoLabel="";            /* label we filled from a nearby saved place */
-  var labelManual=!!label;     /* never overwrite what the user typed */
-  var userMoved=false;         /* a late GPS fix must not yank the map */
+  var autoLabel="",labelManual=!!label;
   openSheet('<h2 class="plain" style="margin:2px 0 4px">Where exactly?</h2>'+
-    '<p class="sub" style="margin:0">Move the map under the pin — the pin stays in the centre and marks the exact spot, the shop, not just the street.</p>'+
+    '<p class="sub" style="margin:0">Drag or pinch the map under the pin — the pin always stays in the centre and marks the exact spot, the shop, not just the street.</p>'+
     '<label class="f" for="pickLabel">Place name</label>'+
     '<input type="text" id="pickLabel" list="pickKnown" placeholder="e.g. Pantaloons Koramangala" value="'+esc(label)+'" autocomplete="off">'+
     (known.length?'<datalist id="pickKnown">'+known.map(function(p){return '<option value="'+esc(p.label)+'">'}).join("")+'</datalist>':"")+
-    '<div class="pickwrap"><div class="realmap" id="pickMap"><div class="mapload">Loading map…</div></div>'+
-    '<div class="pickoverlay" id="pickOverlay" aria-label="Map. Move the map so the centre pin sits on the spot."></div>'+
+    '<div class="pickwrap" id="pickWrap"><div class="realmap" id="pickMapA"><div class="mapload">Loading map…</div></div>'+
+    '<div class="realmap picklayer-back" id="pickMapB"></div>'+
+    '<div class="pickoverlay" id="pickOverlay" aria-label="Map. Drag or pinch so the centre pin sits on the spot."></div>'+
     '<div class="pickshadow" id="pickShadow" aria-hidden="true"></div>'+
-    '<div class="pickpin" id="pickPin" role="img" aria-label="Location pin — move the map under it"><svg viewBox="0 0 24 24" fill="currentColor" stroke="#241a05" stroke-width="1.2" aria-hidden="true"><path d="M12 21.5s-7-5.8-7-11A7 7 0 0 1 12 3.5a7 7 0 0 1 7 7c0 5.2-7 11-7 11z"/><circle cx="12" cy="10.5" r="2.6" fill="#241a05" stroke="none"/></svg></div>'+
+    '<div class="pickpin" id="pickPin" role="img" aria-label="Location pin — always in the centre; move the map under it"><svg viewBox="0 0 24 24" fill="currentColor" stroke="#241a05" stroke-width="1.2" aria-hidden="true"><path d="M12 21.5s-7-5.8-7-11A7 7 0 0 1 12 3.5a7 7 0 0 1 7 7c0 5.2-7 11-7 11z"/><circle cx="12" cy="10.5" r="2.6" fill="#241a05" stroke="none"/></svg></div>'+
     '<div class="pickzoom"><button type="button" id="pickZoomIn" aria-label="Zoom in">+</button><button type="button" id="pickZoomOut" aria-label="Zoom out">−</button></div></div>'+
     '<p class="mapstatus" id="pickCoords" role="status" aria-live="polite"></p>'+
     '<p class="small" id="pickStatus" role="status" aria-live="polite" style="margin:0 0 8px"></p>'+
@@ -4214,13 +4328,36 @@ function openPlacePicker(txnId){
     '<div class="grid2" style="margin-top:8px"><button type="button" class="btn ghost" id="pickCancel">← Back</button>'+
     '<button type="button" class="btn ghost danger" id="pickRemove">Remove pin</button></div>'+
     '<p class="small" style="margin-top:10px">The pin is saved on this phone with the spend. Showing the map loads map tiles for the area you are looking at.</p>');
-  var mapEl=document.getElementById("pickMap");
+  var wrap=document.getElementById("pickWrap");
   var overlay=document.getElementById("pickOverlay");
   var pinEl=document.getElementById("pickPin");
   var shadowEl=document.getElementById("pickShadow");
   var statusEl=document.getElementById("pickStatus");
   var coordsEl=document.getElementById("pickCoords");
   var labelEl=document.getElementById("pickLabel");
+  var layers=[{el:document.getElementById("pickMapA"),handle:null},
+              {el:document.getElementById("pickMapB"),handle:null}];
+  var front=layers[0],back=layers[1];
+  front.el.style.zIndex=2;back.el.style.zIndex=1;
+  function destroyLayer(l){
+    if(l.handle&&l.handle.destroy){try{l.handle.destroy()}catch(e){}}
+    l.handle=null;
+  }
+  MAP_HANDLES.picker={destroy:function(){gen++;layers.forEach(destroyLayer)}};
+  function centreGeo(){
+    if(intended)return intended.geo;
+    return pxToGeo(baseCenter,baseZoom,-offset.x/scale,-offset.y/scale);
+  }
+  /* Transform-only pan, coalesced to one write per frame. */
+  var rafId=0;
+  function applyTransform(){
+    rafId=0;
+    front.el.style.transform="translate3d("+offset.x+"px,"+offset.y+"px,0)"+
+      (scale!==1?" scale("+scale+")":"");
+  }
+  function requestTransform(){
+    if(!rafId)rafId=requestAnimationFrame(applyTransform);
+  }
   function paintCoords(geo){
     coordsEl.textContent="Pin: "+geo.lat.toFixed(4)+", "+geo.lng.toFixed(4)+" — confirm when the pin sits on the right spot.";
   }
@@ -4234,12 +4371,11 @@ function openPlacePicker(txnId){
     });
     return best;
   }
-  /* On settle the label follows the pin: landing on a saved place
-     fills its name (unless the user typed their own); leaving it
-     clears the auto-filled name again. */
+  /* Settle-only updates: coords, auto-label, status. Never per-move. */
   function settle(sourceMsg){
-    paintCoords(center);
-    var near=nearestKnown(center);
+    var geo=centreGeo();
+    paintCoords(geo);
+    var near=nearestKnown(geo);
     if(near&&near.dist<=200){
       if(!labelManual||labelEl.value.trim()===autoLabel){
         labelEl.value=near.place.label;autoLabel=near.place.label;labelManual=false;
@@ -4255,26 +4391,73 @@ function openPlacePicker(txnId){
   }
   function liftPin(){pinEl.classList.add("lift");shadowEl.classList.add("lift")}
   function dropPin(){pinEl.classList.remove("lift");shadowEl.classList.remove("lift")}
-  function mountPickerMap(){
-    destroyMap("picker");
-    mapEl.style.transform="";
-    mapEl.innerHTML='<div class="mapload">Loading map…</div>';
-    paintCoords(center);
+  var FALLBACK='<div class="mapload">Map couldn’t load (offline or blocked). You can still name the place, use GPS, or confirm the pin coordinates below.</div>';
+  function mountLayer(layer,center,zoom,onReady,onFail){
+    destroyLayer(layer);
+    layer.el.innerHTML='<div class="mapload">Loading map…</div>';
+    var done=false;
+    function fail(){if(!done){done=true;onFail()}}
     waitForMaps(function(ok){
-      if(!document.body.contains(mapEl))return;
-      if(!ok){mapEl.innerHTML='<div class="mapload">Map couldn’t load (offline or blocked). You can still name the place, use GPS, or confirm the pin coordinates below.</div>';return}
+      if(done||!document.body.contains(wrap))return;
+      if(!ok){fail();return}
       try{
-        MAP_HANDLES.picker=MapHelpers.mountMap(mapEl,{
+        layer.handle=MapHelpers.mountMap(layer.el,{
           places:[],baseStyle:"dark",center:center,zoom:zoom
-        },function(){
-          if(document.body.contains(mapEl))mapEl.innerHTML='<div class="mapload">Map couldn’t load here. You can still name the place, use GPS, or confirm the pin coordinates below.</div>';
-        });
-      }catch(e){
-        mapEl.innerHTML='<div class="mapload">Map couldn’t load here. You can still name the place, use GPS, or confirm the pin coordinates below.</div>';
+        },fail);
+      }catch(e){fail();return}
+      if(!layer.handle){fail();return}
+      /* Ready = canvas mounted; give tiles a beat to paint while the
+         old layer (or loading text) is still what the user sees. */
+      var tries=0;
+      (function poll(){
+        if(done||!document.body.contains(wrap))return;
+        if(layer.el.querySelector("canvas")){
+          setTimeout(function(){if(!done){done=true;onReady()}},300);
+          return;
+        }
+        if(++tries>85){fail();return}
+        setTimeout(poll,70);
+      })();
+    });
+  }
+  /* Mount the new centre/zoom in the hidden layer, swap when ready.
+     The visible map never blanks or reloads in front of the user. */
+  function swapTo(geo,zoom,revertOnFail){
+    var myGen=++gen;
+    intended={geo:geo,zoom:zoom};
+    mountLayer(back,geo,zoom,function(){
+      if(myGen!==gen||!document.body.contains(wrap))return;
+      back.el.classList.remove("picklayer-back");
+      back.el.style.zIndex=2;
+      back.el.style.transform="translate3d(0,0,0)";
+      front.el.classList.add("picklayer-back");
+      front.el.style.zIndex=1;
+      front.el.style.transform="translate3d(0,0,0)";
+      var old=front;front=back;back=old;
+      baseCenter=geo;baseZoom=zoom;offset={x:0,y:0};scale=1;intended=null;
+      destroyLayer(old);old.el.innerHTML="";
+      settle();
+    },function(){
+      if(myGen!==gen||!document.body.contains(wrap))return;
+      if(!front.el.querySelector("canvas")){
+        front.el.innerHTML=FALLBACK;intended=null;
+      }else if(revertOnFail){
+        intended=null; /* confirm must match the geography on screen */
+        settle("Map tiles couldn’t load for that spot — the pin is still where the map shows it. Move the map or confirm as-is.");
+      }else{
+        settle("Map tiles couldn’t load just now — pin coordinates below are still exact. Confirm, or move the map to retry.");
       }
     });
   }
-  mountPickerMap();
+  function maybeRecenter(){
+    if(Math.max(Math.abs(offset.x),Math.abs(offset.y))>160)
+      swapTo(centreGeo(),baseZoom,false);
+  }
+  mountLayer(front,baseCenter,baseZoom,function(){},function(){
+    if(document.body.contains(wrap)&&!front.el.querySelector("canvas"))
+      front.el.innerHTML=FALLBACK;
+  });
+  paintCoords(centreGeo());
   function centreOnGps(auto){
     if(!navigator.geolocation){
       if(!auto)statusEl.textContent="This browser can’t share location — move the map under the pin instead.";
@@ -4284,14 +4467,12 @@ function openPlacePicker(txnId){
     if(!auto){statusEl.textContent="Asking iOS for your location…";userMoved=true}
     DB.flags.locationPrimerDone=true; /* explicit picker: prompt is in context */
     navigator.geolocation.getCurrentPosition(function(pos){
-      if(!document.body.contains(mapEl))return;
+      if(!document.body.contains(wrap))return;
       if(auto&&userMoved)return; /* user already placed it — don't yank */
-      center={lat:pos.coords.latitude,lng:pos.coords.longitude};
-      zoom=16;
-      mountPickerMap();
+      swapTo({lat:pos.coords.latitude,lng:pos.coords.longitude},16,true);
       settle("Centred on your current location — move the map if the spend happened elsewhere.");
     },function(err){
-      if(!document.body.contains(mapEl))return;
+      if(!document.body.contains(wrap))return;
       if(auto&&userMoved)return;
       settle(err&&err.code===1
         ?"Location permission is off for Safari — move the map under the pin to the spot instead."
@@ -4305,33 +4486,59 @@ function openPlacePicker(txnId){
     statusEl.textContent="Centring on your current location…";
     centreOnGps(true);
   }
+  function stepZoom(dir){
+    var effZoom=intended?intended.zoom:baseZoom+Math.log2(scale);
+    var target=Math.max(3,Math.min(18,Math.round(effZoom)+dir));
+    if(target===Math.round(effZoom))return;
+    var geo=centreGeo();
+    var factor=Math.pow(2,target-effZoom);
+    scale*=factor;offset.x*=factor;offset.y*=factor; /* zoom around the pin */
+    requestTransform();
+    swapTo(geo,target,false);
+    settle();
+  }
   var pointers={},drag=null,pinch=null;
   function pointerList(){return Object.keys(pointers).map(function(k){return pointers[k]})}
+  function clampOffset(){
+    offset.x=Math.max(-360,Math.min(360,offset.x));
+    offset.y=Math.max(-360,Math.min(360,offset.y));
+  }
   function onDown(e){
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
     try{overlay.setPointerCapture(e.pointerId)}catch(err){}
-    if(pointerList().length===2){
-      var pts=pointerList();
-      pinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1,scale:1,zoom:zoom};
-      drag=null;liftPin();
-    }else if(pointerList().length===1){
-      drag={startX:e.clientX,startY:e.clientY,dx:0,dy:0,moved:false};
+    var pts=pointerList();
+    if(pts.length===2){
+      pinch={dist:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1,
+        midX:(pts[0].x+pts[1].x)/2,midY:(pts[0].y+pts[1].y)/2,
+        scale0:scale,ox:offset.x,oy:offset.y};
+      drag=null;gen++;intended=null; /* grabbing the map cancels a pending swap */
+      liftPin();wrap.classList.add("dragging");
+    }else if(pts.length===1){
+      drag={startX:e.clientX,startY:e.clientY,ox:offset.x,oy:offset.y,moved:false};
     }
     if(e.cancelable)e.preventDefault();
   }
   function onMove(e){
     if(!pointers[e.pointerId])return;
     pointers[e.pointerId]={x:e.clientX,y:e.clientY};
-    if(pinch&&pointerList().length>=2){
-      var pts=pointerList();
-      pinch.scale=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)/pinch.dist;
-      mapEl.style.transform="scale("+pinch.scale+")";
+    var pts=pointerList();
+    if(pinch&&pts.length>=2){
+      var dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y)||1;
+      var midX=(pts[0].x+pts[1].x)/2,midY=(pts[0].y+pts[1].y)/2;
+      scale=Math.max(0.2,Math.min(5,pinch.scale0*dist/pinch.dist));
+      offset.x=pinch.ox*(scale/pinch.scale0)+(midX-pinch.midX);
+      offset.y=pinch.oy*(scale/pinch.scale0)+(midY-pinch.midY);
+      clampOffset();requestTransform(); /* transform only — no state churn */
     }else if(drag){
-      drag.dx=e.clientX-drag.startX;drag.dy=e.clientY-drag.startY;
-      if(Math.hypot(drag.dx,drag.dy)>5){drag.moved=true;liftPin()}
+      var dx=e.clientX-drag.startX,dy=e.clientY-drag.startY;
+      if(!drag.moved&&Math.hypot(dx,dy)>5){
+        drag.moved=true;userMoved=true;
+        gen++;intended=null; /* grabbing the map cancels a pending swap */
+        liftPin();wrap.classList.add("dragging");
+      }
       if(drag.moved){
-        mapEl.style.transform="translate("+drag.dx+"px,"+drag.dy+"px)";
-        paintCoords(pxToGeo(center,zoom,-drag.dx,-drag.dy));
+        offset.x=drag.ox+dx;offset.y=drag.oy+dy;
+        clampOffset();requestTransform();
       }
     }
     if(e.cancelable)e.preventDefault();
@@ -4339,52 +4546,47 @@ function openPlacePicker(txnId){
   function onUp(e){
     delete pointers[e.pointerId];
     if(pinch){
-      if(pointerList().length<2){
-        var z=Math.max(3,Math.min(18,Math.round(pinch.zoom+Math.log2(pinch.scale||1))));
-        pinch=null;drag=null;userMoved=true;
-        mapEl.style.transform="";
-        if(z!==zoom)zoom=z;
-        mountPickerMap();dropPin();settle();
+      if(pointerList().length>=2)return;
+      pinch=null;drag=null;userMoved=true;
+      wrap.classList.remove("dragging");dropPin();
+      var effZoom=baseZoom+Math.log2(scale);
+      var target=Math.max(3,Math.min(18,Math.round(effZoom)));
+      if(target!==baseZoom||Math.abs(scale-1)>0.02){
+        swapTo(centreGeo(),target,false); /* crisp tiles at the new zoom */
       }
+      settle();
       return;
     }
     if(!drag)return;
-    var was=drag;drag=null;
-    mapEl.style.transform="";
-    if(was.moved){
-      center=pxToGeo(center,zoom,-was.dx,-was.dy);
-      userMoved=true;
-      mountPickerMap();dropPin();settle();
-    }else{
-      dropPin();paintCoords(center);
-      statusEl.textContent="The pin stays in the centre — move the map under it to the exact spot.";
-    }
+    var wasMoved=drag.moved;drag=null;
+    wrap.classList.remove("dragging");
+    if(!wasMoved)return; /* a tap does nothing — pin is always centre */
+    dropPin();
+    settle();
+    maybeRecenter();
   }
   overlay.addEventListener("pointerdown",onDown);
   overlay.addEventListener("pointermove",onMove);
   overlay.addEventListener("pointerup",onUp);
   overlay.addEventListener("pointercancel",onUp);
-  var wheelAt=0;
+  overlay.addEventListener("contextmenu",function(e){e.preventDefault()});
+  var wheelAcc=0,wheelTimer=0;
   overlay.addEventListener("wheel",function(e){
     e.preventDefault();
-    var now=Date.now();if(now-wheelAt<200)return;wheelAt=now;
-    var z=Math.max(3,Math.min(18,zoom+(e.deltaY<0?1:-1)));
-    if(z===zoom)return;
-    zoom=z;userMoved=true;mountPickerMap();settle();
+    wheelAcc+=e.deltaY;
+    clearTimeout(wheelTimer);
+    wheelTimer=setTimeout(function(){
+      var dir=wheelAcc<0?1:-1;wheelAcc=0;userMoved=true;stepZoom(dir);
+    },140);
   },{passive:false});
-  document.getElementById("pickZoomIn").onclick=function(){
-    zoom=Math.min(18,zoom+1);userMoved=true;mountPickerMap();settle();
-  };
-  document.getElementById("pickZoomOut").onclick=function(){
-    zoom=Math.max(3,zoom-1);userMoved=true;mountPickerMap();settle();
-  };
+  document.getElementById("pickZoomIn").onclick=function(){userMoved=true;stepZoom(1)};
+  document.getElementById("pickZoomOut").onclick=function(){userMoved=true;stepZoom(-1)};
   labelEl.addEventListener("input",function(){
     var v=this.value.trim().toLowerCase();
     var hit=known.filter(function(p){return p.label.toLowerCase()===v})[0];
     if(hit){
-      center={lat:hit.place.lat,lng:hit.place.lng};zoom=16;
       userMoved=true;labelManual=true;autoLabel="";
-      mountPickerMap();
+      swapTo({lat:hit.place.lat,lng:hit.place.lng},16,true);
       settle("Jumped to your saved “"+hit.label+"” — move the map to adjust.");
     }else{
       labelManual=this.value.trim()!==autoLabel;
@@ -4397,9 +4599,10 @@ function openPlacePicker(txnId){
     SHEET.dirty=true; /* typed work + pin choice survive the round trip */
   }
   document.getElementById("pickConfirm").onclick=function(){
+    var geo=centreGeo(); /* centre coords, always */
     var d=UI.popDrafts[txnId]||{};
     d.place={label:labelEl.value.trim(),
-      lat:Math.round(center.lat*1e4)/1e4,lng:Math.round(center.lng*1e4)/1e4,
+      lat:Math.round(geo.lat*1e4)/1e4,lng:Math.round(geo.lng*1e4)/1e4,
       accuracy:null,at:new Date().toISOString()};
     d.saveLoc=true;
     UI.popDrafts[txnId]=d;
@@ -4582,7 +4785,7 @@ function openCapture(tab){
       stashCapDraft();
       var res=reconcile(document.getElementById("stmtText").value,card);
       document.getElementById("stmtResult").innerHTML='<div class="answer"><b>Reconciled.</b><div class="small" style="margin-top:4px">'+res.matched+' matched what you already named · '+res.created+' new unexplained → Inbox · '+res.duplicates+' duplicate lines ignored'+(res.ignored?' · '+res.ignored+' total/payment lines ignored':"")+(res.unparsed?' · '+res.unparsed+' lines unreadable':"")+'</div></div>';
-      document.getElementById("stmtResult").scrollIntoView({block:"nearest"});
+      scrollFieldIntoView(document.getElementById("stmtResult")); /* sheet-body scroll only */
       this.textContent="Reconcile again";
       render();
     };
