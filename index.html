@@ -739,7 +739,7 @@ body.kbopen .popamt{font-size:30px!important}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.34"; /* .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
+var BUILD = "2026-12-21.35"; /* .35: pin picker/edit — moving the pin re-names the place live (debounced reverse-geocode on settle) unless the user typed a custom name this session; Confirm never saves a stale name. .34: minimal Pop/Edit/Capture — one question, one input, max 3 chips, category as one inferred pill (picker sheet), everything else under More; Capture = Quick add + Other ways, samples behind a tiny link. .33: toast redesigned as a slim one-line pill above tab bar + FAB (ellipsis, gold text Undo, dark blur, slide-up, tap-to-expand long messages, queue so Undo is never clobbered). .32: sticky sheet footers removed, one-line order row, "Use my current location", empty place name reverse-geocoded. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -5003,6 +5003,10 @@ function openPop(txnId){
     saveLoc:(draft&&typeof draft.saveLoc==="boolean")?draft.saveLoc:
       ((t.place&&t.place.lat!=null)||(DB.flags.locationByDefault!==false&&Date.now()-new Date(t.date).getTime()<2*3600000)),
     placeStatus:"",
+    /* Typed-this-session place name: only typing in the name field
+       sets this. A saved/auto name is not "custom" — moving the pin
+       re-names it from the map (.35). */
+    placeDirty:!!(draft&&draft.placeDirty),
     cat:(draft&&draft.cat)||(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,"")};
   var c=cardById(t.cardId);
   /* Max 3 suggestions, one row, never a category name repeated as a
@@ -5184,6 +5188,10 @@ function openPop(txnId){
     document.getElementById("popPlaceLabel").addEventListener("input",function(){
       if(!POP.place)POP.place={label:"",lat:null,lng:null,accuracy:null,at:""};
       POP.place.label=this.value.trim();SHEET.dirty=true;
+      /* Typing = custom name, pin moves must not overwrite it.
+         Clearing it hands naming back to the map. */
+      POP.placeDirty=!!this.value.trim();
+      if(!POP.placeDirty)maybeAutoNamePop();
     });
     document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=false;SHEET.dirty=true;paintPlace(false)};
     document.getElementById("popCapturePlace").onclick=function(){
@@ -5209,7 +5217,7 @@ function openPop(txnId){
     };
     var rmBtn=document.getElementById("popRemovePlace");
     if(rmBtn)rmBtn.onclick=function(){
-      POP.place=null;POP.saveLoc=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
+      POP.place=null;POP.saveLoc=false;POP.placeDirty=false;POP.placeStatus="";SHEET.dirty=true;paintPlace(false);
     };
     if(focusLabel){var li=document.getElementById("popPlaceLabel");if(li)li.focus({preventScroll:true})}
   }
@@ -5222,7 +5230,10 @@ function openPop(txnId){
     DB.flags.locationPrimerDone=true; /* explicit tap: primer served its purpose */
     paintPlace(false);
     navigator.geolocation.getCurrentPosition(function(pos){
-      POP.place={label:currentPlaceLabel(),
+      /* New pin, new name: a saved/auto name belongs to the old spot,
+         so drop it and let the map name this one. A name typed this
+         session stays. */
+      POP.place={label:POP.placeDirty?currentPlaceLabel():"",
         lat:Math.round(pos.coords.latitude*1e5)/1e5,
         lng:Math.round(pos.coords.longitude*1e5)/1e5,
         accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
@@ -5242,11 +5253,11 @@ function openPop(txnId){
   /* Empty name + a pin = fetch the area name from the map and fill
      it in. A typed name is never overwritten. */
   function maybeAutoNamePop(){
-    if(!POP.place||POP.place.lat==null||currentPlaceLabel())return;
+    if(!POP.place||POP.place.lat==null||POP.placeDirty||currentPlaceLabel())return;
     var lat=POP.place.lat,lng=POP.place.lng;
     if(!POP.placeStatus)POP.placeStatus="Naming it…";
     reverseGeocode(lat,lng).then(function(name){
-      if(!POP||POP.txnId!==t.id||!POP.place||
+      if(!POP||POP.txnId!==t.id||!POP.place||POP.placeDirty||
          POP.place.lat!==lat||POP.place.lng!==lng||currentPlaceLabel())return;
       if(name){
         POP.place.label=name;
@@ -5271,7 +5282,7 @@ POP.placeStatus="Couldn’t name it — type a name if you like.";
   POP.saveDraft=function(){
     UI.popDrafts[t.id]={split:POP.split,cat:POP.cat,catManual:POP.catManual,
       place:POP.place?{label:currentPlaceLabel(),lat:POP.place.lat,lng:POP.place.lng,accuracy:POP.place.accuracy,at:POP.place.at}:null,
-      saveLoc:POP.saveLoc,
+      saveLoc:POP.saveLoc,placeDirty:!!POP.placeDirty,
       orderId:(document.getElementById("popOrderId")||{}).value||"",
       diffAccount:!!(document.getElementById("popDiffAcct")||{}).checked,
       name:document.getElementById("popName").value,
@@ -5437,7 +5448,17 @@ function openPlacePicker(txnId){
     if(b)b.disabled=!!(gpsPending||intended);
   }
   var label=(startPlace&&startPlace.label)||"";
-  var autoLabel="",labelManual=!!label;
+  /* .35: a name that arrived with the pin (saved or auto-geocoded)
+     is NOT custom — moving the pin re-names it live. Only typing in
+     the name field this session (here, or in Edit before opening the
+     picker) makes it custom. A label with no pin can only have been
+     typed, so that counts as custom too. autoLabelGeo is where the
+     shown auto name belongs; once the pin leaves it, the name is
+     stale and gets replaced. */
+  var autoLabel=label;
+  var autoLabelGeo=hasPin?{lat:baseCenter.lat,lng:baseCenter.lng}:null;
+  var labelDirty=!!(draft.placeDirty||(label&&!hasPin));
+  var gpsCentred=false;
   openSheet('<h2 class="plain" style="margin:2px 0 4px">Where exactly?</h2>'+
     '<p class="sub" style="margin:0">Drag or pinch the map under the pin — the pin always stays in the centre and marks that spot.</p>'+
     '<label class="f" for="pickLabel">Place name</label>'+
@@ -5500,45 +5521,70 @@ function openPlacePicker(txnId){
     });
     return best;
   }
-  var geoSeq=0,geoTimer=0,autoFromKnown=false;
-  /* Settle-only updates: coords, auto-label, status. Never per-move.
-     Empty name: the area name is fetched from the map (debounced,
-     cached) and filled in — never "Unnamed place". */
+  var geoSeq=0,geoTimer=0;
+  function metresBetween(a,b){
+    var dy=(a.lat-b.lat)*111320;
+    var dx=(a.lng-b.lng)*111320*Math.cos(b.lat*Math.PI/180);
+    return Math.hypot(dx,dy);
+  }
+  /* Settle-only updates: coords, place name, status. Never per-move.
+     The name follows the pin (.35): on settle, if the pin has left
+     the spot the shown name belongs to, the stale name clears and
+     the new area name is fetched from the map (debounced, cached)
+     and filled in live — unless the user typed a custom name this
+     session, which is never touched. */
   function settle(sourceMsg){
     var geo=centreGeo();
     paintCoords(geo);
-    var near=nearestKnown(geo);
-    if(near&&near.dist<=50){
-      if(!labelManual||labelEl.value.trim()===autoLabel){
-        labelEl.value=near.place.label;autoLabel=near.place.label;labelManual=false;autoFromKnown=true;
-      }
-      statusEl.textContent="Pin is at your saved “"+near.place.label+"” — confirm, or move the map to adjust.";
-    }else{
-      if(autoLabel&&labelEl.value.trim()===autoLabel){labelEl.value="";autoLabel="";autoFromKnown=false}
+    if(labelDirty){
+      geoSeq++;clearTimeout(geoTimer);
       if(sourceMsg)statusEl.textContent=sourceMsg;
-      else if(near&&near.dist<=1500)
-        statusEl.textContent="Pin set — about "+Math.max(10,Math.round(near.dist/10)*10)+" m from your saved “"+near.place.label+"”. Name this place above if it is somewhere new.";
-      else statusEl.textContent="Pin set — naming this spot from the map…";
+      return;
     }
-    if(!labelManual&&!autoFromKnown){
-      var mySeq=++geoSeq,gLat=geo.lat,gLng=geo.lng;
-      clearTimeout(geoTimer);
-      geoTimer=setTimeout(function(){
-        reverseGeocode(gLat,gLng).then(function(name){
-          if(mySeq!==geoSeq||labelManual||!document.body.contains(wrap))return;
-          var cur=centreGeo();
-          if(Math.abs(cur.lat-gLat)>0.002||Math.abs(cur.lng-gLng)>0.002)return;
-          if(name){
-            labelEl.value=name;autoLabel=name;
-            statusEl.textContent="Named from the map: "+name+" — confirm, or edit the name above.";
-          }else if(!labelEl.value.trim()){
-            var txn0=txnById(txnId);
-            statusEl.textContent="Couldn't fetch a place name — it'll show as "+
-              (txn0?displayMerchant(txn0):"the merchant")+" until you name it above.";
-          }
-        });
-      },600);
+    var nameFresh=!!(autoLabel&&autoLabelGeo&&
+      labelEl.value.trim()===autoLabel&&metresBetween(autoLabelGeo,geo)<=50);
+    var near=nearestKnown(geo);
+    if(near&&near.dist<=50&&!nameFresh){
+      /* Pin landed on a saved place: its name wins over the map's.
+         (Fresh name = pin hasn't really moved; keep what's shown.) */
+      geoSeq++;clearTimeout(geoTimer);
+      labelEl.value=near.place.label;autoLabel=near.place.label;
+      autoLabelGeo={lat:geo.lat,lng:geo.lng};
+      statusEl.textContent="Pin is at your saved “"+near.place.label+"” — confirm, or move the map to adjust.";
+      return;
     }
+    if(nameFresh){
+      if(sourceMsg)statusEl.textContent=sourceMsg;
+      return;
+    }
+    if(!hasPin&&!userMoved&&!gpsCentred){
+      /* Pin not placed yet (still centring / default view): don't
+         name a spot the user hasn't chosen. */
+      if(sourceMsg)statusEl.textContent=sourceMsg;
+      return;
+    }
+    /* Stale name: clear it now so the old area never sits under the
+       new pin, then fetch the new one. */
+    labelEl.value="";autoLabel="";autoLabelGeo=null;
+    statusEl.textContent="Naming this spot from the map…";
+    var mySeq=++geoSeq,gLat=geo.lat,gLng=geo.lng;
+    clearTimeout(geoTimer);
+    geoTimer=setTimeout(function(){
+      reverseGeocode(gLat,gLng).then(function(name){
+        if(mySeq!==geoSeq||labelDirty||!document.body.contains(wrap))return;
+        var cur=centreGeo();
+        if(metresBetween({lat:gLat,lng:gLng},cur)>50)return;
+        if(name){
+          labelEl.value=name;autoLabel=name;
+          autoLabelGeo={lat:gLat,lng:gLng};
+          statusEl.textContent="Named from the map: "+name+" — confirm, or edit the name above.";
+        }else if(!labelEl.value.trim()){
+          var txn0=txnById(txnId);
+          statusEl.textContent="Couldn't fetch a place name — it'll show as "+
+            (txn0?displayMerchant(txn0):"the merchant")+" until you name it above.";
+        }
+      });
+    },600);
   }
   function liftPin(){pinEl.classList.add("lift");shadowEl.classList.add("lift")}
   function dropPin(){pinEl.classList.remove("lift");shadowEl.classList.remove("lift")}
@@ -5624,7 +5670,7 @@ function openPlacePicker(txnId){
       if(!document.body.contains(wrap))return;
       if(auto&&userMoved)return; /* user already placed it — don't yank */
       gpsAccuracy=pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy);
-      userMoved=false;
+      userMoved=false;gpsCentred=true;
       swapTo({lat:pos.coords.latitude,lng:pos.coords.longitude},16,true,
         "Centred on your current location — move the map if the spend happened elsewhere.");
     },function(err){
@@ -5743,12 +5789,18 @@ function openPlacePicker(txnId){
     var v=this.value.trim().toLowerCase();
     var hit=known.filter(function(p){return p.label.toLowerCase()===v})[0];
     if(hit){
-      userMoved=true;labelManual=true;autoLabel="";
+      userMoved=true;labelDirty=true;autoLabel="";autoLabelGeo=null;
       swapTo({lat:hit.place.lat,lng:hit.place.lng},16,true);
       settle("Jumped to your saved “"+hit.label+"” — move the map to adjust.");
+    }else if(!this.value.trim()){
+      /* Cleared: hand naming back to the map for the current pin. */
+      labelDirty=false;autoLabel="";autoLabelGeo=null;
+      settle();
     }else{
-      labelManual=this.value.trim()!==autoLabel;
-      if(labelManual)autoLabel="";
+      /* Typed this session = custom. Pin moves won't overwrite it;
+         cancel any name fetch already in flight. */
+      labelDirty=true;autoLabel="";autoLabelGeo=null;
+      geoSeq++;clearTimeout(geoTimer);
     }
   });
   var gpsArmUntil=0;
@@ -5764,16 +5816,24 @@ function openPlacePicker(txnId){
     centreOnGps(false);
   };
   function backToPop(){
+    geoSeq++;clearTimeout(geoTimer); /* no name fetch lands after leaving */
     openPop(txnId);
     SHEET.dirty=true; /* typed work + pin choice survive the round trip */
   }
   document.getElementById("pickConfirm").onclick=function(){
     var geo=centreGeo(); /* centre coords, always */
     var d=UI.popDrafts[txnId]||{};
-    d.place={label:labelEl.value.trim(),
+    /* Save the typed name, or the geocoded name for THIS pin. If the
+       fetch for the current spot hasn't landed yet, save no name —
+       Edit names it from the map on return — never the stale name
+       of wherever the pin used to be. */
+    var typed=labelEl.value.trim();
+    var freshAuto=!!(autoLabel&&typed===autoLabel&&autoLabelGeo&&
+      metresBetween(autoLabelGeo,geo)<=50);
+    d.place={label:labelDirty?typed:(freshAuto?autoLabel:""),
       lat:Math.round(geo.lat*1e5)/1e5,lng:Math.round(geo.lng*1e5)/1e5,
       accuracy:(!userMoved&&gpsAccuracy!=null)?gpsAccuracy:null,at:new Date().toISOString()};
-    d.saveLoc=true;
+    d.saveLoc=true;d.placeDirty=labelDirty;
     UI.popDrafts[txnId]=d;
     backToPop();
     toast(d.place.label?"Pin set — Save the spend to keep it":"Pin set — naming it from the map. Save the spend to keep it");
@@ -5782,7 +5842,7 @@ function openPlacePicker(txnId){
     var d=UI.popDrafts[txnId]||{};
     var lab=labelEl.value.trim();
     d.place=lab?{label:lab,lat:null,lng:null,accuracy:null,at:""}:null;
-    d.saveLoc=false; /* removed means removed — Save must not re-capture */
+    d.saveLoc=false;d.placeDirty=labelDirty; /* removed means removed — Save must not re-capture */
     UI.popDrafts[txnId]=d;persistDrafts();
     backToPop();
   };
