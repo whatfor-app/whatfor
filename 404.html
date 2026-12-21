@@ -642,6 +642,20 @@ body.kbopen .sheetfoot{padding-bottom:8px}
    bottom pad on top of it (less scrolling to the last field). */
 .sheet:has(.sheetfoot:not(:empty)) .sheetbody{padding-bottom:16px}
 body.kbopen .sheetbody{padding-bottom:14px}
+
+/* ===== .32: no sticky footers, one-line order row =====
+   Save / Later / Delete live at the END of the sheet scroll — the
+   user scrolls to them; nothing pins over the form or fights the
+   keyboard. The old .sheetfoot is never populated and never shown.
+   Order access is one quiet line, not a card. */
+.sheetfoot{display:none!important}
+.sheet .sheetbody{padding-bottom:calc(max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)) + 26px)}
+body.kbopen .sheetbody{padding-bottom:18px}
+.orderline{display:flex;align-items:center;gap:10px;margin:14px 0 2px;min-height:44px}
+.orderline .btn{flex:0 0 auto}
+.orderline .osub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+details.ordermore{margin:4px 0 0}
+details.ordermore summary{min-height:44px;font-size:14.5px}
 </style>
 <link rel="manifest" href="/whatfor/manifest.webmanifest">
 <script>if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("/whatfor/sw.js").then(r=>r.update()).catch(()=>{}))}</script>
@@ -659,7 +673,7 @@ body.kbopen .sheetbody{padding-bottom:14px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.31"; /* .31: compact sheet footers — primary 48px, secondaries one 42px icon+label row (Pop/Edit/Quick add/detail/pin picker/cards/PIN/import). .30 magic labelling stays. */
+var BUILD = "2026-12-21.32"; /* .32: sticky sheet footers removed (actions at end of scroll), order card collapsed to one line + manual ID only in Edit bottom, "Use my current location" with replace-confirm, empty place name reverse-geocoded from the map. .30 magic labelling stays. */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -1883,13 +1897,124 @@ function pinnedTopMarkHtml(){
 function placeLabel(t){
   if(!t||!t.place)return "";
   if(t.place.label)return t.place.label;
-  if(t.place.lat!=null)return "Unnamed place";
+  /* Never "Unnamed place": until the map name lands, the merchant is
+     the honest fallback (display only — the label stays empty so the
+     geocode can still fill it in). */
+  if(t.place.lat!=null)return displayMerchant(t);
   return "";
+}
+/* ===== .32: empty place name -> name it from the map =====
+   Only coordinates the user already captured are sent, once, to
+   OpenStreetMap (Nominatim; BigDataCloud fallback) to fetch the
+   area/locality name. Result is cached on-device (rounded coords)
+   and written into the spend's place label. No name field typed =
+   no typing needed; a typed name always wins and is never touched. */
+var GEO_KEY="whatfor.geocache.v1",GEO_CACHE={},GEO_INFLIGHT={},GEO_FAIL={};
+try{var _gc=JSON.parse(localStorage.getItem(GEO_KEY)||"{}");
+  if(_gc&&typeof _gc==="object")GEO_CACHE=_gc}catch(e){}
+function geoCacheKey(lat,lng){return lat.toFixed(3)+","+lng.toFixed(3)}
+function geoCachePut(k,name){
+  GEO_CACHE[k]=name;
+  var keys=Object.keys(GEO_CACHE);
+  while(keys.length>200)delete GEO_CACHE[keys.shift()];
+  try{localStorage.setItem(GEO_KEY,JSON.stringify(GEO_CACHE))}catch(e){}
+}
+function geoFetchJson(url){
+  if(!window.fetch)return Promise.reject(new Error("no fetch"));
+  var ctrl=window.AbortController?new AbortController():null;
+  var timer=ctrl?setTimeout(function(){ctrl.abort()},7000):0;
+  return fetch(url,{headers:{Accept:"application/json"},
+    signal:ctrl?ctrl.signal:undefined}).then(function(r){
+      clearTimeout(timer);
+      if(!r.ok)throw new Error("geocode "+r.status);
+      return r.json();
+    },function(e){clearTimeout(timer);throw e});
+}
+function geoJoin(area,city){
+  area=(area||"").trim();city=(city||"").trim();
+  if(area&&city&&area.toLowerCase()!==city.toLowerCase())
+    return area+", "+city;
+  return area||city;
+}
+function reverseGeocode(lat,lng){
+  if(lat==null||lng==null||!window.Promise)return Promise.resolve("");
+  var k=geoCacheKey(lat,lng);
+  if(GEO_CACHE[k])return Promise.resolve(GEO_CACHE[k]);
+  if(GEO_INFLIGHT[k])return GEO_INFLIGHT[k];
+  if(GEO_FAIL[k]&&Date.now()-GEO_FAIL[k]<60000)return Promise.resolve("");
+  var p=geoFetchJson("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=16&addressdetails=1&lat="+
+      encodeURIComponent(lat)+"&lon="+encodeURIComponent(lng))
+    .then(function(d){
+      var a=(d&&d.address)||{};
+      return geoJoin(a.suburb||a.neighbourhood||a.quarter||a.city_district||
+        a.town||a.village||a.hamlet||"",
+        a.city||a.town||a.municipality||a.county||"")||a.state||"";
+    })
+    .catch(function(){return ""})
+    .then(function(name){
+      if(name)return name;
+      return geoFetchJson("https://api.bigdatacloud.net/data/reverse-geocode-client?localityLanguage=en&latitude="+
+          encodeURIComponent(lat)+"&longitude="+encodeURIComponent(lng))
+        .then(function(d){
+          return geoJoin((d&&d.locality)||"",(d&&d.city)||"")||
+            (d&&d.principalSubdivision)||"";
+        }).catch(function(){return ""});
+    })
+    .then(function(name){
+      delete GEO_INFLIGHT[k];
+      name=(name||"").trim().slice(0,80);
+      if(name)geoCachePut(k,name);else GEO_FAIL[k]=Date.now();
+      return name;
+    });
+  GEO_INFLIGHT[k]=p;
+  return p;
+}
+/* Fill one spend's empty place label from its pin. Async, never
+   blocks a save; a name the user typed meanwhile always wins. */
+function autoNameTxnPlace(txnId){
+  var txn=txnById(txnId);
+  if(!txn||!txn.place||txn.place.lat==null||txn.place.label)return;
+  var lat=txn.place.lat,lng=txn.place.lng;
+  reverseGeocode(lat,lng).then(function(name){
+    if(!name)return;
+    var t2=txnById(txnId);
+    if(!t2||!t2.place||t2.place.label||
+       t2.place.lat!==lat||t2.place.lng!==lng)return;
+    t2.place.label=name;
+    save();render();
+  });
+}
+/* Existing unnamed pins name themselves on open — sequential and
+   capped so the geocoder is never hammered. */
+var GEO_BACKFILL_DONE=false;
+function backfillPlaceNames(attempt){
+  if(GEO_BACKFILL_DONE)return;
+  if(typeof LOCK!=="undefined"&&LOCK&&LOCK.locked){
+    if((attempt||0)<12)setTimeout(function(){backfillPlaceNames((attempt||0)+1)},5000);
+    return;
+  }
+  GEO_BACKFILL_DONE=true;
+  var seen={},queue=[];
+  DB.txns.forEach(function(t){
+    if(t.place&&t.place.lat!=null&&!t.place.label){
+      var k=geoCacheKey(t.place.lat,t.place.lng);
+      if(!seen[k]){seen[k]=1;queue.push(t.id)}
+    }
+  });
+  queue=queue.slice(0,25);
+  (function next(i){
+    if(i>=queue.length)return;
+    var txn=txnById(queue[i]);
+    if(!txn||!txn.place||txn.place.lat==null||txn.place.label){next(i+1);return}
+    var cached=!!GEO_CACHE[geoCacheKey(txn.place.lat,txn.place.lng)];
+    autoNameTxnPlace(queue[i]);
+    setTimeout(function(){next(i+1)},cached?60:1150);
+  })(0);
 }
 /* Cards / transaction detail: an unnamed location pin is just the teardrop icon,
    never the word "Pinned" (screen readers still hear it). */
 function locationPinIconHtml(){
-  return '<span role="img" aria-label="Pinned location" style="color:var(--gold)">'+PIN_ICON+'</span>';
+  return '<span role="img" aria-label="Saved place" style="color:var(--gold)">'+PIN_ICON+'</span>';
 }
 function placeMetaHtml(t){
   if(!t||!t.place)return "";
@@ -1899,6 +2024,7 @@ function placeMetaHtml(t){
 }
 function placeValueHtml(t){
   if(t&&t.place&&t.place.label)return esc(t.place.label);
+  if(t&&t.place&&t.place.lat!=null)return esc(displayMerchant(t));
   return locationPinIconHtml();
 }
 /* Background pin after Save: entry persists first, coords attach
@@ -1921,6 +2047,7 @@ function backgroundCapturePlace(txnId,label){
       accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
       at:new Date(pos.timestamp||Date.now()).toISOString()};
     save();render();
+    if(!txn.place.label)autoNameTxnPlace(txnId);
   },function(err){
     if(settled)return;settled=true;clearTimeout(watchdog);
     if(err&&err.code===1){
@@ -3139,9 +3266,10 @@ function placeEntriesFromDB(){
   DB.txns.forEach(function(t){
     if(!t.place||(!t.place.label&&t.place.lat==null))return;
     if(t.type==="payment")return;
-    var label=t.place.label||"Unnamed place";
+    var label=t.place.label||displayMerchant(t);
     var key=t.place.label?label.toLowerCase():"pin:"+t.place.lat.toFixed(3)+","+t.place.lng.toFixed(3);
-    var slot=byPlace[key]||(byPlace[key]={key:key,label:label,total:0,count:0,place:t.place});
+    var slot=byPlace[key]||(byPlace[key]={key:key,label:label,total:0,count:0,place:t.place,named:!!t.place.label});
+    if(t.place.label){slot.named=true;slot.label=t.place.label}
     slot.total+=t.type==="refund"?-t.amountPaise:t.amountPaise;
     slot.count++;
     if(t.place.lat!=null)slot.place=t.place;
@@ -4527,38 +4655,11 @@ function scheduleFieldScroll(el){
     if(document.activeElement===el)scrollFieldIntoView(el);
   },VP.kbOpen?40:220);
 }
-/* Move the sheet's primary action (plus the buttons right after it)
-   into the pinned footer, so Save is always visible above the
-   keyboard. Only for sheets with fields — read-only sheets keep
-   their layout untouched (detail forces it). Safe to call again
-   after dynamic fills (Capture tabs render into the body after
-   openSheet). .31: secondaries share ONE compact .footrow (icon +
-   short label) under the 48px primary — never a stack of three
-   full-width buttons blocking the sheet. */
-function pinSheetActions(force){
-  var body=sheetBodyEl(),foot=document.getElementById("sheetFoot");
-  if(!body||!foot||foot.children.length)return;
-  if(!force&&!body.querySelector("input,textarea,select"))return;
-  var primaries=body.querySelectorAll(".btn.primary.block");
-  if(!primaries.length)return;
-  var primary=primaries[primaries.length-1],secs=[],sib=primary.nextElementSibling;
-  while(sib&&secs.length<3&&sib.matches&&
-        (sib.matches(".btn.block")||sib.matches(".footrow")||
-         (sib.matches(".grid2")&&sib.querySelector("button")&&!sib.querySelector("input,select,textarea")))){
-    secs.push(sib);sib=sib.nextElementSibling;
-  }
-  foot.appendChild(primary);
-  if(!secs.length)return;
-  if(secs.length===1&&secs[0].matches(".footrow")){foot.appendChild(secs[0]);return}
-  var row=document.createElement("div");row.className="footrow";
-  secs.forEach(function(el){
-    if(el.matches(".grid2")||el.matches(".footrow")){
-      while(el.firstElementChild)row.appendChild(el.firstElementChild);
-      el.remove();
-    }else row.appendChild(el);
-  });
-  foot.appendChild(row);
-}
+/* .32: no sticky footer. Save / Later / Delete sit at the end of
+   the sheet scroll and the user scrolls to them — nothing pins
+   over the form or fights the keyboard. Kept as a no-op so older
+   call sites stay harmless. */
+function pinSheetActions(force){return}
 function openSheet(html,opts){
   if(LOCK&&LOCK.locked)return; /* no panel may open behind / over the lock */
   opts=opts||{};
@@ -4571,8 +4672,7 @@ function openSheet(html,opts){
   SHEET.dirty=false;SHEET.onClose=opts.onClose||null;
   sheet.innerHTML='<div class="grabzone" id="grabZone"><div class="grab" aria-hidden="true"></div>'+
     '<div class="sheethead"><button type="button" class="sheetclose" id="sheetClose" aria-label="Close panel">✕</button></div></div>'+
-    '<div class="sheetbody" id="sheetBody">'+html+'</div>'+
-    '<div class="sheetfoot" id="sheetFoot"></div>';
+    '<div class="sheetbody" id="sheetBody">'+html+'</div>';
   sheet.style.transform="";
   document.getElementById("scrim").classList.add("open");
   sheetBodyEl().scrollTop=0;
@@ -4603,7 +4703,6 @@ function openSheet(html,opts){
       },300);
     });
   }
-  pinSheetActions();
   initSheetDrag(sheet);
   syncViewport();
   /* Don't steal focus to ✕ while the keyboard is up: that dismisses
@@ -4812,7 +4911,6 @@ function openPop(txnId){
      '<p class="small" id="splitRemain" style="margin-top:8px"></p></div>';
   h+='<button class="btn sm ghost" id="toggleSplit" style="margin-top:10px">'+(POP.split?"← One thing instead":"It was a few things — split it")+'</button>';
   h+='<label class="f">Category</label><div class="chips" id="catChips">'+CATEGORIES.map(function(cat){return '<button class="chip'+(cat===POP.cat?" on":"")+'" data-cat="'+esc(cat)+'">'+esc(cat)+'</button>'}).join("")+'</div>';
-  h+=popOrderHtml(t,draft);
   h+='<div id="popPlace"></div>';
   var personField='<label class="f">Who was it for?</label><input type="text" id="popPerson" list="personList" placeholder="e.g. Maa, myself, office" value="'+esc(draft?draft.person:(t.person||""))+'">'+
      '<datalist id="personList">'+personSuggestions().map(function(n){return '<option value="'+esc(n)+'">'}).join("")+'</datalist>';
@@ -4822,6 +4920,7 @@ function openPop(txnId){
      '<label class="f">Return by / warranty till</label><div class="grid2"><input type="date" id="popReturn" value="'+esc(draft&&draft.returnBy!=null?draft.returnBy:(t.items[0]?t.items[0].returnBy||"":""))+'"><input type="date" id="popWarranty" value="'+esc(draft&&draft.warrantyTill!=null?draft.warrantyTill:(t.items[0]?t.items[0].warrantyTill||"":""))+'"></div>'+
      '<label class="f">Tags (comma separated)</label><input type="text" id="popTags" placeholder="birthday, work, trip" value="'+esc(draft?draft.tags:(t.tags||[]).join(", "))+'">'+
      (tagSuggestions().length?'<div class="chips">'+tagSuggestions().map(function(tag){return '<button type="button" class="chip" data-tagpick="'+esc(tag)+'">+ '+esc(tag)+'</button>'}).join("")+'</div>':"")+'</details>';
+  h+=popOrderHtml(t,draft);
   h+='<button class="btn primary block" id="popSave" style="margin-top:16px">Save — that’s what it was for</button>'+
      '<div class="footrow"><button class="btn ghost" id="popLater" aria-label="Later — send to Inbox">'+ICONS.inbox+'Later</button>'+
      '<button class="btn ghost danger" id="popDelete" aria-label="Delete this transaction" data-confirm-label="Tap again">'+ICONS.trash+'Delete</button></div>';
@@ -4921,6 +5020,7 @@ function openPop(txnId){
      background — it never blocks or fails the save. First Save is
      when iOS asks permission. Coords + label live only on this
      phone, on this transaction. */
+  var locArmUntil=0;
   function currentPlaceLabel(){
     var el=document.getElementById("popPlaceLabel");
     return el?el.value.trim():(POP.place?POP.place.label||"":"");
@@ -4930,13 +5030,13 @@ function openPop(txnId){
     var toggleRow='<div class="lockrow" style="padding:10px 2px 2px"><div class="grow">'+
       '<div class="t" style="font-size:15px">'+PIN_ICON+' Save with location</div>'+
       '<div class="s">'+(POP.saveLoc
-        ?"Captured when you tap Save — iOS may ask permission the first time. Location saved on this device only."
+        ?"Captured when you tap Save — iOS may ask permission the first time. Saved on this device; an empty place name is fetched from the map using the pin's coordinates only."
         :"Off for this spend — nothing will be captured.")+'</div></div>'+
       '<button type="button" class="switchbtn" id="popLocToggle" role="switch" aria-checked="'+POP.saveLoc+'" aria-label="Save with location"><i></i></button></div>';
     if(!POP.saveLoc){
       box.innerHTML=toggleRow+
         '<button type="button" class="btn sm block" id="popPickPlace" style="margin-top:8px">'+PIN_ICON+' Adjust pin on map</button>';
-      document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;SHEET.dirty=true;paintPlace(true)};
+      document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=true;SHEET.dirty=true;paintPlace(false)};
       document.getElementById("popPickPlace").onclick=function(){
         POP.saveLoc=true;
         if(POP.saveDraft)POP.saveDraft();
@@ -4947,20 +5047,38 @@ function openPop(txnId){
     var p=POP.place||{label:"",lat:null,lng:null,accuracy:null,at:""};
     box.innerHTML=toggleRow+'<div class="placepanel" style="margin-top:6px">'+
       '<label class="f" for="popPlaceLabel">Place name</label>'+
-      '<input type="text" id="popPlaceLabel" placeholder="e.g. Pantaloons Koramangala" value="'+esc(p.label||"")+'" autocomplete="off">'+
+      '<input type="text" id="popPlaceLabel" placeholder="Leave empty — named from the map" value="'+esc(p.label||"")+'" autocomplete="off">'+
       (p.lat!=null?'<p class="coords" style="margin:8px 0 0">'+p.lat.toFixed(4)+", "+p.lng.toFixed(4)+
         (p.accuracy!=null?" · ±"+Math.round(p.accuracy)+" m":"")+'</p>':"")+
       '<p class="small" id="placeStatus" role="status" aria-live="polite" style="margin:8px 0 0">'+esc(POP.placeStatus||"")+'</p>'+
       '<button type="button" class="btn sm block" id="popPickPlace" style="margin-top:10px">'+PIN_ICON+' Adjust pin on map</button>'+
-      '<div class="grid2" style="margin-top:8px">'+
-      '<button type="button" class="btn sm" id="popCapturePlace">'+(p.lat!=null?"Update location now":"Pin location now")+'</button>'+
-      '<button type="button" class="btn sm ghost danger" id="popRemovePlace">Remove place</button></div></div>';
+      '<button type="button" class="btn sm block" id="popCapturePlace" style="margin-top:8px">'+
+        (Date.now()<locArmUntil?"Replace pin with current location?":ICONS.crosshair+" Use my current location")+'</button>'+
+      '<button type="button" class="btn sm ghost danger block" id="popRemovePlace" style="margin-top:8px">Remove place</button></div>';
     document.getElementById("popPlaceLabel").addEventListener("input",function(){
       if(!POP.place)POP.place={label:"",lat:null,lng:null,accuracy:null,at:""};
       POP.place.label=this.value.trim();SHEET.dirty=true;
     });
     document.getElementById("popLocToggle").onclick=function(){POP.saveLoc=false;SHEET.dirty=true;paintPlace(false)};
-    document.getElementById("popCapturePlace").onclick=capturePlace;
+    document.getElementById("popCapturePlace").onclick=function(){
+      /* Replacing a pin the user already set takes a confirming
+         second tap — it must never silently reset to "here". */
+      if(POP.place&&POP.place.lat!=null&&Date.now()>=locArmUntil){
+        locArmUntil=Date.now()+5000;
+        POP.placeStatus="That replaces the pin you've set ("+
+          (currentPlaceLabel()||POP.place.lat.toFixed(4)+", "+POP.place.lng.toFixed(4))+
+          ") with where you are now. Tap again to replace it.";
+        paintPlace(false);
+        setTimeout(function(){
+          if(POP&&POP.txnId===t.id&&locArmUntil&&Date.now()>=locArmUntil){
+            locArmUntil=0;POP.placeStatus="";paintPlace(false);
+          }
+        },5200);
+        return;
+      }
+      locArmUntil=0;
+      capturePlace();
+    };
     document.getElementById("popPickPlace").onclick=function(){
       if(POP.saveDraft)POP.saveDraft();
       openPlacePicker(t.id);
@@ -4973,7 +5091,7 @@ function openPop(txnId){
   function capturePlace(){
     if(!navigator.geolocation){
       POP.placeStatus="This browser can't share location — a place name alone still works.";
-      paintPlace(true);return;
+      paintPlace(false);return;
     }
     POP.placeStatus="Asking iOS for your location…";
     DB.flags.locationPrimerDone=true; /* explicit tap: primer served its purpose */
@@ -4984,17 +5102,39 @@ function openPop(txnId){
         lng:Math.round(pos.coords.longitude*1e5)/1e5,
         accuracy:pos.coords.accuracy==null?null:Math.round(pos.coords.accuracy),
         at:new Date(pos.timestamp||Date.now()).toISOString()};
-      POP.placeStatus="Pinned ✓"+(POP.place.accuracy!=null?" (±"+POP.place.accuracy+" m)":"")+" — name the place if you like, then Save.";
+      POP.placeStatus="Location set"+(POP.place.accuracy!=null?" (±"+POP.place.accuracy+" m)":"")+
+        (POP.place.label?" — Save when ready.":" — naming it from the map…");
       SHEET.dirty=true;
-      paintPlace(true);
+      paintPlace(false);
+      maybeAutoNamePop();
     },function(err){
       POP.placeStatus=err&&err.code===1
         ?"Location permission is off for Safari — no pin captured. A place name alone still works, or allow location in iOS Settings → Privacy → Location Services → Safari."
         :"Couldn't get a location fix just now — try again, or just name the place.";
-      paintPlace(true);
+      paintPlace(false);
     },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
   }
+  /* Empty name + a pin = fetch the area name from the map and fill
+     it in. A typed name is never overwritten. */
+  function maybeAutoNamePop(){
+    if(!POP.place||POP.place.lat==null||currentPlaceLabel())return;
+    var lat=POP.place.lat,lng=POP.place.lng;
+    if(!POP.placeStatus)POP.placeStatus="Naming this spot from the map…";
+    reverseGeocode(lat,lng).then(function(name){
+      if(!POP||POP.txnId!==t.id||!POP.place||
+         POP.place.lat!==lat||POP.place.lng!==lng||currentPlaceLabel())return;
+      if(name){
+        POP.place.label=name;
+        POP.placeStatus="Named from the map: "+name+" — edit it if that's not right.";
+      }else{
+        POP.placeStatus="Couldn't fetch a place name just now — it'll show as "+
+          displayMerchant(t)+" until you name it.";
+      }
+      paintPlace(false);
+    });
+  }
   paintPlace(false);
+  maybeAutoNamePop();
   paintCardHint();
   var nameInput=document.getElementById("popName");
   nameInput.addEventListener("input",function(){if(!POP.catManual){POP.cat=guessCategory(t.merchantClean,nameInput.value);paintCats()}});
@@ -5081,6 +5221,7 @@ function openPop(txnId){
       /* Entry persists first; coords attach async in the background.
          Never blocks or fails the save. */
       if(wantLoc&&!hasCoords)backgroundCapturePlace(t.id,placeLabelText);
+      else if(wantLoc&&hasCoords&&!placeLabelText)autoNameTxnPlace(t.id);
     }
     /* First Save with location on: primer before the native prompt,
        because an iOS denial is near-permanent. Soft-no saves without
@@ -5105,7 +5246,6 @@ function openPop(txnId){
         POP.saveLoc=false;
         finishSave(false);
       };
-      pinSheetActions(true);
       document.getElementById("primerBack").onclick=function(){openPop(t.id)};
       return;
     }
@@ -5146,7 +5286,7 @@ function pxToGeo(center,zoom,dx,dy){
 function openPlacePicker(txnId){
   var draft=UI.popDrafts[txnId]||{};
   var startPlace=draft.place||null;
-  var known=placeEntriesFromDB().filter(function(p){return p.place&&p.place.lat!=null});
+  var known=placeEntriesFromDB().filter(function(p){return p.place&&p.place.lat!=null&&p.named});
   var lastKnown=known.length?known[0].place:null;
   var hasPin=!!(startPlace&&startPlace.lat!=null);
   var baseCenter=hasPin?{lat:startPlace.lat,lng:startPlace.lng}
@@ -5165,7 +5305,7 @@ function openPlacePicker(txnId){
   openSheet('<h2 class="plain" style="margin:2px 0 4px">Where exactly?</h2>'+
     '<p class="sub" style="margin:0">Drag or pinch the map under the pin — the pin always stays in the centre and marks that spot.</p>'+
     '<label class="f" for="pickLabel">Place name</label>'+
-    '<input type="text" id="pickLabel" list="pickKnown" placeholder="e.g. Pantaloons Koramangala" value="'+esc(label)+'" autocomplete="off">'+
+    '<input type="text" id="pickLabel" list="pickKnown" placeholder="Leave empty — named from the map" value="'+esc(label)+'" autocomplete="off">'+
     (known.length?'<datalist id="pickKnown">'+known.map(function(p){return '<option value="'+esc(p.label)+'">'}).join("")+'</datalist>':"")+
     '<div class="pickwrap" id="pickWrap"><div class="realmap" id="pickMapA"><div class="mapload">Loading map…</div></div>'+
     '<div class="realmap picklayer-back" id="pickMapB"></div>'+
@@ -5175,11 +5315,11 @@ function openPlacePicker(txnId){
     '<div class="pickzoom"><button type="button" id="pickZoomIn" aria-label="Zoom in">+</button><button type="button" id="pickZoomOut" aria-label="Zoom out">−</button></div></div>'+
     '<p class="mapstatus" id="pickCoords" role="status" aria-live="polite"></p>'+
     '<p class="small" id="pickStatus" role="status" aria-live="polite" style="margin:0 0 8px"></p>'+
+    '<p class="small" style="margin:10px 0 0">The pin is saved on this phone with the spend. Showing the map loads tiles for the area you are looking at; an empty place name is fetched from the map using the pin\'s coordinates only.</p>'+
     '<button type="button" class="btn primary block" id="pickConfirm" style="margin-top:10px">Confirm pin here</button>'+
     '<div class="footrow"><button type="button" class="btn ghost" id="pickCancel" aria-label="Back to the spend">'+ICONS.chevronLeft+'Back</button>'+
     '<button type="button" class="btn ghost" id="pickGps" aria-label="Use my current location">'+ICONS.crosshair+'My location</button>'+
-    '<button type="button" class="btn ghost danger" id="pickRemove" aria-label="Remove pin">'+ICONS.trash+'Remove pin</button></div>'+
-    '<p class="small" style="margin-top:10px">The pin is saved on this phone with the spend. Showing the map loads map tiles for the area you are looking at.</p>');
+    '<button type="button" class="btn ghost danger" id="pickRemove" aria-label="Remove pin">'+ICONS.trash+'Remove pin</button></div>');
   var wrap=document.getElementById("pickWrap");
   var overlay=document.getElementById("pickOverlay");
   var pinEl=document.getElementById("pickPin");
@@ -5224,22 +5364,44 @@ function openPlacePicker(txnId){
     });
     return best;
   }
-  /* Settle-only updates: coords, auto-label, status. Never per-move. */
+  var geoSeq=0,geoTimer=0,autoFromKnown=false;
+  /* Settle-only updates: coords, auto-label, status. Never per-move.
+     Empty name: the area name is fetched from the map (debounced,
+     cached) and filled in — never "Unnamed place". */
   function settle(sourceMsg){
     var geo=centreGeo();
     paintCoords(geo);
     var near=nearestKnown(geo);
     if(near&&near.dist<=50){
       if(!labelManual||labelEl.value.trim()===autoLabel){
-        labelEl.value=near.place.label;autoLabel=near.place.label;labelManual=false;
+        labelEl.value=near.place.label;autoLabel=near.place.label;labelManual=false;autoFromKnown=true;
       }
       statusEl.textContent="Pin is at your saved “"+near.place.label+"” — confirm, or move the map to adjust.";
     }else{
-      if(autoLabel&&labelEl.value.trim()===autoLabel){labelEl.value="";autoLabel=""}
+      if(autoLabel&&labelEl.value.trim()===autoLabel){labelEl.value="";autoLabel="";autoFromKnown=false}
       if(sourceMsg)statusEl.textContent=sourceMsg;
       else if(near&&near.dist<=1500)
         statusEl.textContent="Pin set — about "+Math.max(10,Math.round(near.dist/10)*10)+" m from your saved “"+near.place.label+"”. Name this place above if it is somewhere new.";
-      else statusEl.textContent="Pin set — name the place above if you like, then confirm.";
+      else statusEl.textContent="Pin set — naming this spot from the map…";
+    }
+    if(!labelManual&&!autoFromKnown){
+      var mySeq=++geoSeq,gLat=geo.lat,gLng=geo.lng;
+      clearTimeout(geoTimer);
+      geoTimer=setTimeout(function(){
+        reverseGeocode(gLat,gLng).then(function(name){
+          if(mySeq!==geoSeq||labelManual||!document.body.contains(wrap))return;
+          var cur=centreGeo();
+          if(Math.abs(cur.lat-gLat)>0.002||Math.abs(cur.lng-gLng)>0.002)return;
+          if(name){
+            labelEl.value=name;autoLabel=name;
+            statusEl.textContent="Named from the map: "+name+" — confirm, or edit the name above.";
+          }else if(!labelEl.value.trim()){
+            var txn0=txnById(txnId);
+            statusEl.textContent="Couldn't fetch a place name — it'll show as "+
+              (txn0?displayMerchant(txn0):"the merchant")+" until you name it above.";
+          }
+        });
+      },600);
     }
   }
   function liftPin(){pinEl.classList.add("lift");shadowEl.classList.add("lift")}
@@ -5453,7 +5615,18 @@ function openPlacePicker(txnId){
       if(labelManual)autoLabel="";
     }
   });
-  document.getElementById("pickGps").onclick=function(){centreOnGps(false)};
+  var gpsArmUntil=0;
+  document.getElementById("pickGps").onclick=function(){
+    /* Moving a pin the user placed to "here" takes a confirming
+       second tap — same rule as Use my current location in Edit. */
+    if((hasPin||userMoved)&&Date.now()>=gpsArmUntil){
+      gpsArmUntil=Date.now()+5000;
+      statusEl.textContent="That moves the pin from where you've set it to your current location. Tap My location again to move it.";
+      return;
+    }
+    gpsArmUntil=0;
+    centreOnGps(false);
+  };
   function backToPop(){
     openPop(txnId);
     SHEET.dirty=true; /* typed work + pin choice survive the round trip */
@@ -5467,7 +5640,7 @@ function openPlacePicker(txnId){
     d.saveLoc=true;
     UI.popDrafts[txnId]=d;
     backToPop();
-    toast("Pin set — Save the spend to keep it");
+    toast(d.place.label?"Pin set — Save the spend to keep it":"Pin set — naming it from the map. Save the spend to keep it");
   };
   document.getElementById("pickRemove").onclick=function(){
     var d=UI.popDrafts[txnId]||{};
@@ -5492,7 +5665,7 @@ function mountDetailMap(place,label){
         marker:function(){
           /* Pin icon only — the place name is already in the Place
              row above the map; repeating it in a bubble is noise. */
-          return '<div class="wfpin pinonly" role="img" aria-label="Pinned location">'+
+          return '<div class="wfpin pinonly" role="img" aria-label="Saved place">'+
             '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.3"/></svg></div>';
         }
       },function(){if(document.body.contains(el))el.hidden=true});
@@ -5513,7 +5686,7 @@ function openTxnDetail(id){
     h+='<div class="kv" style="align-items:center"><span>'+PIN_ICON+' Place</span><span style="display:flex;align-items:center;gap:10px"><b>'+placeValueHtml(t)+'</b>'+
        '<a class="mapiconbtn" href="'+esc(placeMapsUrl(t.place))+'" target="_blank" rel="noopener" aria-label="Open this place in Maps" title="Open in Maps">'+ICONS.map+'</a></span></div>';
     if(t.place.lat!=null)
-      h+='<div class="realmap sm" id="detailMap" role="img" aria-label="Map showing '+(t.place.label?esc(t.place.label):"pinned location")+'"><div class="mapload">Loading map…</div></div>';
+      h+='<div class="realmap sm" id="detailMap" role="img" aria-label="Map showing '+esc(placeLabel(t))+'"><div class="mapload">Loading map…</div></div>';
   }
   if(t.person)h+='<div class="kv"><span>For</span><b>'+esc(t.person)+'</b></div>';
   if(t.tags&&t.tags.length)h+='<div class="kv"><span>Tags</span><b>'+esc(t.tags.join(", "))+'</b></div>';
@@ -5530,7 +5703,6 @@ function openTxnDetail(id){
     h+='<div class="footrow" style="margin-top:14px">'+pinBtn+delBtn+'</div>';
   }
   openSheet(h);
-  pinSheetActions(true); /* .31: actions stay pinned + compact even with no order-ID field */
   bindDetailOrder(t);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
 }
@@ -5704,7 +5876,6 @@ function openCapture(tab){
       save();SHEET.dirty=false;closeSheet(true);render();toast("Watching for “"+n+"” — it will name itself");
     };
   }
-  pinSheetActions();
 }
 function parseOrder(text){
   var items=[],total=null;
@@ -5837,8 +6008,10 @@ function detectPlatform(text){
 }
 function orderDeepLink(platformKey,orderId){
   var p=platformByKey(platformKey);if(!p)return "";
-  if(orderId&&p.orderUrl.indexOf("{id}")>-1)
-    return p.orderUrl.replace("{id}",encodeURIComponent(orderId));
+  if(orderId)
+    return p.orderUrl.indexOf("{id}")>-1
+      ?p.orderUrl.replace("{id}",encodeURIComponent(orderId))
+      :p.orderUrl;
   return p.ordersUrl;
 }
 function hasExactOrderLink(platformKey,orderId){
@@ -6341,55 +6514,38 @@ function popOrderHtml(t,draft){
   if(!p)return "";
   var oid=draft&&draft.orderId!=null?draft.orderId:(t.orderId||"");
   var diff=draft&&typeof draft.diffAccount==="boolean"?draft.diffAccount:!!t.diffAccount;
-  return '<div class="card flat magiccard" style="margin-top:14px">'+
-   '<div class="row between"><b>'+esc(p.name)+' order</b>'+
-   '<a class="btn sm" href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">Open '+
-     (oid&&hasExactOrderLink(p.key,oid)?"this order":esc(p.name)+" orders")+' '+ICONS.external+'</a></div>'+
-   '<label class="f">'+esc(p.idLabel)+' <span class="small">(optional — saved once, exact jump forever)</span></label>'+
+  /* Bottom of Edit, collapsed: the receipt usually fills the ID in
+     by itself — manual entry is the quiet fallback, never a card
+     shouting mid-form. */
+  var inner='<label class="f">'+esc(p.idLabel)+' <span class="small">(optional — saved once, exact jump forever)</span></label>'+
    '<input type="text" id="popOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(oid)+'" autocomplete="off" autocapitalize="characters">'+
    '<label class="checkrow"><input type="checkbox" id="popDiffAcct"'+(diff?" checked":"")+'> Ordered on a different '+esc(p.name)+' account</label>'+
-   '<p class="small">Skip it and Save still works — add the ID anytime from the spend. '+
-   'No ID yet? Open '+esc(p.name)+' orders and spot '+fmt(t.amountPaise)+' · '+dstr(t.date)+'.</p></div>';
+   '<p class="small">Usually filled in automatically from the receipt. Skip it and Save still works — '+
+   'or <a href="'+esc(orderDeepLink(p.key,oid))+'" target="_blank" rel="noopener">open '+esc(p.name)+
+   ' orders</a> and spot '+fmt(t.amountPaise)+' · '+dstr(t.date)+'.</p>';
+  if(oid)
+    return '<div class="orderline"><a class="btn sm" href="'+esc(orderDeepLink(p.key,oid))+
+     '" target="_blank" rel="noopener">Open in '+esc(p.name)+' '+ICONS.external+'</a>'+
+     '<span class="small osub">'+esc(p.idLabel)+' '+esc(oid)+'</span></div>'+
+     '<details class="ordermore"><summary>Edit order ID</summary>'+inner+'</details>';
+  return '<details class="ordermore"><summary>'+esc(p.name)+' order — add ID (optional)</summary>'+inner+'</details>';
 }
 function detailOrderHtml(t){
   var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
   if(!p)return "";
+  /* Always one line: Open in <Platform> jumps to the exact order
+     when the ID is known, else to the platform's order history.
+     No card, no manual ID field here — that's Edit, collapsed. */
   var exact=hasExactOrderLink(p.key,t.orderId);
-  return '<div class="card flat magiccard" style="margin-top:14px">'+
-   '<div class="row between"><b>'+esc(p.name)+' order</b>'+
-   '<a class="btn sm primary" href="'+esc(orderDeepLink(p.key,t.orderId))+'" target="_blank" rel="noopener">'+
-     (exact?"Open this order ↗":"Open "+esc(p.name)+" orders ↗")+'</a></div>'+
-   (t.orderId
-     ?'<div class="kv"><span>'+esc(p.idLabel)+'</span><b>'+esc(t.orderId)+'</b></div>'+
-      (exact?"":'<p class="small">'+esc(p.name)+' doesn’t take an exact-order link from outside — your ID is saved here; open Orders and find it, or search the ID in the app.</p>')
-     :'<p class="small">No '+esc(p.idLabel.toLowerCase())+' saved yet — open '+esc(p.name)+
-      ' orders and spot <b>'+fmt(t.amountPaise)+' · '+dstr(t.date)+'</b>, then paste the ID here for an exact jump next time.</p>')+
-   '<label class="f">'+esc(p.idLabel)+'</label>'+
-   '<div class="grid2"><input type="text" id="detOrderId" placeholder="'+esc(p.idHint)+'" value="'+esc(t.orderId||"")+'" autocomplete="off" autocapitalize="characters">'+
-   '<button class="btn" id="detOrderSave">Save ID</button></div>'+
-   '<button class="btn ghost block" id="detDiffAcct" aria-pressed="'+(!!t.diffAccount)+'">'+
-     (t.diffAccount?"✓ Different "+esc(p.name)+" account — tap to clear":
-       "This was ordered on a different "+esc(p.name)+" account")+'</button>'+
-   (t.diffAccount?'<p class="small amber">Different account noted — if '+esc(p.name)+
-     ' opens signed into another account, the order won’t show there. The label here stays correct either way.</p>':"")+
-   '</div>';
+  return '<div class="orderline"><a class="btn sm" href="'+esc(orderDeepLink(p.key,t.orderId))+
+   '" target="_blank" rel="noopener">Open in '+esc(p.name)+' '+ICONS.external+'</a>'+
+   '<span class="small osub">'+(t.orderId
+     ?esc(p.idLabel)+" "+esc(t.orderId)+(exact?"":" · opens order history")
+     :"spot "+fmt(t.amountPaise)+" · "+dstr(t.date))+'</span></div>'+
+   (t.diffAccount?'<p class="small amber" style="margin:2px 0 0">Ordered on a different '+esc(p.name)+
+     ' account — if '+esc(p.name)+' opens signed into another account, the order won\'t show there.</p>':"");
 }
-function bindDetailOrder(t){
-  var p=platformForMerchant(t.merchantClean)||platformByKey(t.platform||"");
-  if(!p)return;
-  var saveBtn=document.getElementById("detOrderSave");
-  if(saveBtn)saveBtn.onclick=function(){
-    var v=document.getElementById("detOrderId").value.trim().slice(0,60);
-    t.platform=p.key;t.orderId=v;
-    save();render();openTxnDetail(t.id);
-    toast(v?"Order ID saved — Open order now jumps "+(hasExactOrderLink(p.key,v)?"straight to it":"to "+p.name+" orders"):"Order ID cleared");
-  };
-  var diffBtn=document.getElementById("detDiffAcct");
-  if(diffBtn)diffBtn.onclick=function(){
-    t.platform=p.key;t.diffAccount=!t.diffAccount;
-    save();render();openTxnDetail(t.id);
-  };
-}
+function bindDetailOrder(t){return}
 var RECEIPT_BASE="https://whatfor-app.github.io/whatfor/#receipt=";
 var HINT_BASE="https://whatfor-app.github.io/whatfor/#hint=";
 function magicSetupHtml(){
@@ -7267,6 +7423,7 @@ runMagicFixtures();
    cold-starts WhatFor captures behind the lock, pop after unlock. */
 if(lockEnabled()&&document.documentElement.dataset.hatchView!=="widget")engageLock("cold");
 render();
+setTimeout(function(){backfillPlaceNames(0)},1200);
 handleIngress("load");
 setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},700);
 setTimeout(function(){if(peekSMSParam()||peekMagicParam())handleIngress("load-delayed")},2500);
