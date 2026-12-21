@@ -567,7 +567,7 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 @media(prefers-reduced-motion:reduce){.wfpin,.placeitem{transition:none}}
 
 /* ===== .26: right-swipe transaction actions (left-to-right only) =====
-   Swipe a row right to reveal Pin / Later / Delete on its left.
+   Swipe a row right to reveal Pin (to top) / Later / Delete.
    touch-action:pan-y keeps vertical scrolling native; the face only
    ever translates right (clampSwipe floors at 0), so there is no
    left-swipe reveal. One row open at a time. */
@@ -582,6 +582,18 @@ body{padding-bottom:calc(var(--tabh) + max(env(safe-area-inset-bottom,0px),var(-
 .swipeact.delete{background:#a8322b;color:#fff}
 .swipeact:active{filter:brightness(1.18)}
 @media(prefers-reduced-motion:reduce){.swipeface{transition:none}}
+
+/* ===== .28: Pin means pin to top, never the map =====
+   The swipe Pin is a pushpin (pinnedTop): the spend moves into a
+   Pinned section at the top of its list and carries a gold pushpin
+   mark on its row. The map location pin is a different thing — a
+   teardrop, only in transaction detail / Edit (Adjust pin on map).
+   A spend with a saved location but no pinnedTop shows "Pin" on
+   swipe, never "Unpin". */
+.swipeact.pin.on{background:#241a05;color:var(--gold)}
+.swipewrap.is-pinned .txn{border-color:rgba(232,196,118,.55)}
+.pinnedhead{display:flex;align-items:center;gap:7px;color:var(--gold)}
+.pinnedmark{color:var(--gold);display:inline-flex;vertical-align:-2px;margin-right:5px}
 
 /* ===== .27: no double-tap zoom anywhere =====
    A PIN with a repeated digit (or rapid taps on chips/buttons) was
@@ -619,7 +631,7 @@ input,select,textarea{font-size:16px}
 "use strict";
 /* ============ WhatFor — on-device only. Data lives in localStorage on this phone. ============ */
 var LS_KEY = "whatfor.v1";
-var BUILD = "2026-12-21.27";
+var BUILD = "2026-12-21.28"; /* .28: swipe Pin = pin to top (pinnedTop), not the map pin */
 /* .27: belt-and-braces against double-tap / pinch page zoom (the CSS
    touch-action:manipulation + viewport maximum-scale do the main
    work). Preventing dblclick/gesturestart never suppresses the tap
@@ -805,6 +817,8 @@ function validateDB(d){
     if(!strOk(t.merchantRaw,200)||!strOk(t.person,80)||!strOk(t.note,1000)||!strOk(t.source,30)||!strOk(t.refNo,80)||!strOk(t.rawText,4000)||!strOk(t.autoLabelled,500))return "transaction fields malformed";
     if(t.linkedTxnId!=null&&t.linkedTxnId!==""&&!idOk(t.linkedTxnId))return "transaction link malformed";
     if(t.duplicateFlag!=null&&typeof t.duplicateFlag!=="boolean")return "transaction flag malformed";
+    if(t.pinnedTop!=null&&typeof t.pinnedTop!=="boolean")return "transaction pinned flag malformed";
+    if(!strOk(t.pinnedAt,40))return "transaction pinned date malformed";
     if(t.items!=null&&!Array.isArray(t.items))return "transaction items malformed";
     var items=t.items||[];
     for(var k=0;k<items.length;k++){if(!itemOk(items[k]))return "item malformed"}
@@ -870,6 +884,8 @@ function normalizeDB(d){
       else t.merchantClean=displayMerchantName(t.merchantClean);
     }
     t.linkedTxnId=idOk(t.linkedTxnId)?t.linkedTxnId:"";t.autoLabelled=cap(t.autoLabelled,300);t.duplicateFlag=!!t.duplicateFlag;
+    t.pinnedTop=!!t.pinnedTop;
+    t.pinnedAt=t.pinnedTop&&isStr(t.pinnedAt)&&!isNaN(new Date(t.pinnedAt).getTime())?t.pinnedAt:"";
     if(placeOk(t.place)&&t.place){
       t.place={label:cap(t.place.label,120).trim(),
         lat:t.place.lat==null?null:Math.round(t.place.lat*1e5)/1e5,
@@ -1423,48 +1439,74 @@ function armDeleteTxn(btn,id){
   deleteTxnWithUndo(id);
   return true;
 }
-/* Seed an edit draft from the transaction itself, so opening the pin
-   picker from a swipe (or anywhere outside Edit) and then Saving can
-   never blank the name/person/tags the spend already had. */
-function seedPopDraft(t){
-  var d=UI.popDrafts[t.id]||null;
-  if(!d){
-    var itemSum=(t.items||[]).reduce(function(a,i){return a+i.amountPaise},0);
-    d={split:!!((t.items&&t.items.length>1)||(t.items&&t.items.length===1&&itemSum!==t.amountPaise)),
-      cat:(t.items[0]&&t.items[0].category)||guessCategory(t.merchantClean,""),catManual:false,
-      place:t.place?JSON.parse(JSON.stringify(t.place)):null,saveLoc:true,
-      name:t.items.length===1?t.items[0].name:"",person:t.person||"",tags:(t.tags||[]).join(", "),
-      returnBy:t.items[0]?t.items[0].returnBy||"":"",warrantyTill:t.items[0]?t.items[0].warrantyTill||"":"",
-      rows:(t.items||[]).map(function(i){return {name:i.name,amtPaise:i.amountPaise,category:i.category||"",
-        returnBy:i.returnBy||"",warrantyTill:i.warrantyTill||"",qty:i.qty||1,tags:(i.tags||[]).slice()}})};
-    UI.popDrafts[t.id]=d;
-  }else{
-    if(d.name==null)d.name=t.items.length===1?t.items[0].name:"";
-    if(d.person==null)d.person=t.person||"";
-    if(d.tags==null)d.tags=(t.tags||[]).join(", ");
-    if(!d.rows)d.rows=[];
-    if(d.place===undefined)d.place=t.place?JSON.parse(JSON.stringify(t.place)):null;
-    d.saveLoc=true;
-  }
-  persistDrafts();
-  return d;
+/* ===== .28: Pin = pin to top, NOT the map =====
+   Swipe Pin used to pin/unpin the spend's map location, so a spend
+   that already had coordinates showed "Unpin" before the user had
+   pinned anything. Wrong meaning entirely: Pin now flags the
+   transaction pinnedTop, it rises into a Pinned section at the top
+   of Today / Inbox / Timeline / Card lists, and swipe shows Unpin
+   only for a spend that is actually pinned to top. The location
+   pin is untouched — it lives in transaction detail / Edit only
+   (Adjust pin on map, Remove pin in the picker). */
+function isPinnedTop(t){return !!(t&&t.pinnedTop)}
+/* Split a list into its Pinned section (most recently pinned first)
+   and the rest in their original order. Every list view renders
+   pinnedSectionHtml(split.pinned) above its normal rows, so a pinned
+   spend appears once, at the top, never duplicated below. */
+function splitPinned(list){
+  var pinned=[],rest=[];
+  (list||[]).forEach(function(t){(isPinnedTop(t)?pinned:rest).push(t)});
+  pinned.sort(function(a,b){
+    return (new Date(b.pinnedAt||b.date)-new Date(a.pinnedAt||a.date))||
+           (new Date(b.date)-new Date(a.date));
+  });
+  return {pinned:pinned,rest:rest};
 }
-/* Pin = pin/unpin the place. No coords yet -> centre-pin picker
-   (Confirm there, then Save the spend to keep it). Has coords ->
-   unpin: coords go, the place name stays, Undo restores both. */
-function togglePinPlace(id){
+function pinnedSectionHtml(pinned){
+  if(!pinned.length)return "";
+  return '<h2 class="pinnedhead">'+PUSH_PIN_ICON+'Pinned</h2>'+pinned.map(txnRow).join("");
+}
+/* Rows inside sheets (Places, calendar, subscriptions, detail) are
+   not re-rendered by render(), so flip their Pin label / pushpin
+   mark in place. Main-view rows were just re-rendered and already
+   agree; this is idempotent for them. */
+function syncPinUi(id){
   var t=txnById(id);if(!t)return;
-  if(t.place&&t.place.lat!=null){
-    var prev=JSON.parse(JSON.stringify(t.place));
-    t.place=t.place.label?{label:t.place.label,lat:null,lng:null,accuracy:null,at:""}:null;
-    save();render();
-    toast("Pin removed"+(prev.label?" \u2014 place name kept":""),"Undo",function(){
-      var x=txnById(id);if(!x)return;x.place=prev;save();render();toast("Pin back \u2713");
-    });
-  }else{
-    seedPopDraft(t);
-    openPlacePicker(id);
-  }
+  var pinned=isPinnedTop(t);
+  document.querySelectorAll('[data-swipe-act="pin"][data-id="'+id+'"]').forEach(function(b){
+    b.classList.toggle("on",pinned);
+    b.setAttribute("aria-label",pinned?"Unpin from top":"Pin to top");
+    b.setAttribute("aria-pressed",pinned?"true":"false");
+    var lab=b.querySelector(".swlab");if(lab)lab.textContent=pinned?"Unpin":"Pin";
+    var wrap=b.closest(".swipewrap");
+    if(wrap){
+      wrap.classList.toggle("is-pinned",pinned);
+      var title=wrap.querySelector(".txn .title");
+      if(title){
+        var mark=title.querySelector(".pinnedmark");
+        if(pinned&&!mark)title.insertAdjacentHTML("afterbegin",pinnedTopMarkHtml());
+        else if(!pinned&&mark)mark.remove();
+      }
+    }
+  });
+  document.querySelectorAll('[data-pintop="'+id+'"]').forEach(function(b){
+    b.setAttribute("aria-pressed",pinned?"true":"false");
+    b.innerHTML=PUSH_PIN_ICON+(pinned?" Unpin from top":" Pin to top");
+  });
+}
+function togglePinTop(id){
+  var t=txnById(id);if(!t)return false;
+  var was=isPinnedTop(t),prevAt=t.pinnedAt||"";
+  t.pinnedTop=!was;
+  t.pinnedAt=was?"":new Date().toISOString();
+  save();render();syncPinUi(id);
+  toast(was?"Unpinned":"Pinned to top \u2713","Undo",function(){
+    var x=txnById(id);if(!x)return;
+    x.pinnedTop=was;x.pinnedAt=prevAt;
+    save();render();syncPinUi(id);
+    toast(was?"Pinned to top \u2713":"Unpinned");
+  });
+  return t.pinnedTop;
 }
 /* Swipe maths, pure for the harness: right only, never negative. */
 function clampSwipe(base,dx,width){return Math.max(0,Math.min(width,base+dx))}
@@ -1542,14 +1584,9 @@ document.addEventListener("click",function(e){
     e.preventDefault();e.stopPropagation();
     var id=act.dataset.id,kind=act.dataset.swipeAct,wrap=act.closest(".swipewrap");
     if(kind==="pin"){
-      var t=txnById(id),hadPin=!!(t&&t.place&&t.place.lat!=null);
-      togglePinPlace(id);
-      /* Sheet rows survive render(); flip their label in place. */
-      if(hadPin&&wrap&&document.body.contains(wrap)){
-        paintSwipe(wrap,false);
-        var lab=act.querySelector(".swlab");if(lab)lab.textContent="Pin";
-        act.setAttribute("aria-label","Pin place");
-      }
+      /* Pin to top only — never touches the map location. */
+      togglePinTop(id);
+      if(wrap&&document.body.contains(wrap))paintSwipe(wrap,false);
     }
     else if(kind==="later")sendToInbox(id);
     else if(kind==="delete")armDeleteTxn(act,id);
@@ -1768,26 +1805,32 @@ function headline(t){
   return displayMerchant(t)+(isUpiMerchant(t.merchantClean)?" — who was it for?":" — what was it for?");
 }
 var PIN_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 21s-6.5-5.4-6.5-10.2A6.5 6.5 0 0 1 12 4a6.5 6.5 0 0 1 6.5 6.8C18.5 15.6 12 21 12 21z"/><circle cx="12" cy="10.6" r="2.3"/></svg>';
+/* Pushpin = pinned to top. Deliberately a different shape from the
+   teardrop map pin above, so the two pins can never be confused. */
+var PUSH_PIN_ICON='<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-2px"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>';
+function pinnedTopMarkHtml(){
+  return '<span class="pinnedmark" role="img" aria-label="Pinned to top">'+PUSH_PIN_ICON+'</span>';
+}
 function placeLabel(t){
   if(!t||!t.place)return "";
   if(t.place.label)return t.place.label;
   if(t.place.lat!=null)return "Unnamed place";
   return "";
 }
-/* Cards / transaction detail: an unnamed pin is just the pin icon,
+/* Cards / transaction detail: an unnamed location pin is just the teardrop icon,
    never the word "Pinned" (screen readers still hear it). */
-function pinnedIconHtml(){
+function locationPinIconHtml(){
   return '<span role="img" aria-label="Pinned location" style="color:var(--gold)">'+PIN_ICON+'</span>';
 }
 function placeMetaHtml(t){
   if(!t||!t.place)return "";
   if(t.place.label)return ' \u00b7 '+PIN_ICON+' '+esc(t.place.label);
-  if(t.place.lat!=null)return ' \u00b7 '+pinnedIconHtml();
+  if(t.place.lat!=null)return ' \u00b7 '+locationPinIconHtml();
   return "";
 }
 function placeValueHtml(t){
   if(t&&t.place&&t.place.label)return esc(t.place.label);
-  return pinnedIconHtml();
+  return locationPinIconHtml();
 }
 /* Background pin after Save: entry persists first, coords attach
    async within a 5s budget (watchdog-guarded, one-shot, coarse fix).
@@ -1845,17 +1888,17 @@ function txnRow(t){
   var c=cardById(t.cardId);var st=txnStatus(t);
   var sign=t.type==="refund"||t.type==="payment"?"\u2212":"";
   var canLater=t.type==="spend"||t.type==="emi"||t.type==="fee";
-  var hasPin=!!(t.place&&t.place.lat!=null);
-  var pinIcon=PIN_ICON.replace('width="15" height="15"','width="20" height="20"');
+  var pinned=isPinnedTop(t);
+  var pinIcon=PUSH_PIN_ICON.replace('width="15" height="15"','width="20" height="20"');
   var trashIcon='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></svg>';
-  var acts='<button type="button" class="swipeact pin" data-swipe-act="pin" data-id="'+esc(t.id)+'" tabindex="-1" aria-label="'+(hasPin?"Unpin place":"Pin place")+'">'+pinIcon+'<span class="swlab">'+(hasPin?"Unpin":"Pin")+'</span></button>'+
+  var acts='<button type="button" class="swipeact pin'+(pinned?" on":"")+'" data-swipe-act="pin" data-id="'+esc(t.id)+'" tabindex="-1" aria-pressed="'+(pinned?"true":"false")+'" aria-label="'+(pinned?"Unpin from top":"Pin to top")+'">'+pinIcon+'<span class="swlab">'+(pinned?"Unpin":"Pin")+'</span></button>'+
    (canLater?'<button type="button" class="swipeact later" data-swipe-act="later" data-id="'+esc(t.id)+'" tabindex="-1" aria-label="Later \u2014 send to Inbox">'+ICONS.inbox+'<span class="swlab">Later</span></button>':"")+
    '<button type="button" class="swipeact delete" data-swipe-act="delete" data-id="'+esc(t.id)+'" data-confirm-label="Sure?" tabindex="-1" aria-label="Delete transaction">'+trashIcon+'<span class="swlab">Delete</span></button>';
   var width=(canLater?3:2)*SWIPE_ACT_W;
-  return '<div class="swipewrap" data-w="'+width+'" data-open="0">'+
+  return '<div class="swipewrap'+(pinned?" is-pinned":"")+'" data-w="'+width+'" data-open="0">'+
    '<div class="swipeactions" aria-hidden="true">'+acts+'</div>'+
    '<button class="txn swipeface" data-txn="'+esc(t.id)+'"><span class="dot" style="background:'+esc(c?c.colour:"#555")+'"></span>'+
-   '<span class="grow"><span class="title">'+esc(headline(t))+'</span>'+
+   '<span class="grow"><span class="title">'+(pinned?pinnedTopMarkHtml():"")+esc(headline(t))+'</span>'+
    '<div class="meta">'+esc(displayMerchant(t))+' \u00b7 '+esc(cardLabel(c))+' \u00b7 '+dstrShort(t.date)+
    placeMetaHtml(t)+
    (t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+
@@ -2163,7 +2206,9 @@ function viewToday(){
   }else{
     h+='<button class="sectlink" id="planQuickAdd">Plan a purchase <span aria-hidden="true">›</span></button>';
   }
-  h+='<h2>Recent</h2>'+DB.txns.slice(0,4).map(txnRow).join("")+
+  var todaySplit=splitPinned(DB.txns);
+  h+=pinnedSectionHtml(todaySplit.pinned);
+  h+='<h2>Recent</h2>'+todaySplit.rest.slice(0,4).map(txnRow).join("")+
      '<button class="sectlink" data-goto="timeline">All spends <span aria-hidden="true">›</span></button>';
   return h;
 }
@@ -2183,18 +2228,28 @@ function viewInbox(){
   var un=unlabelled();
   var h='<h1>Inbox</h1>';
   if(!un.length)return h+'<div class="card empty"><div class="big">Zero inbox.</div></div>'+duplicatesHtml()+attentionHtml();
-  var total=un.length;var idx=Math.min(UI.inboxSkip,total-1);var t=un[idx];var c=cardById(t.cardId);
+  var split=splitPinned(un);
+  var queue=split.rest;
+  var total=un.length;
   var doneCount=DB.txns.filter(function(x){return (x.type==="spend"||x.type==="emi"||x.type==="fee")&&txnStatus(x)==="labelled"}).length;
-  h+='<div class="row between" style="margin:14px 0 6px"><span class="small">'+(idx+1)+' of '+total+' waiting · '+doneCount+' already named</span><span class="small">'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'% named</span></div>'+
+  h+='<div class="row between" style="margin:14px 0 6px"><span class="small">'+total+' waiting · '+doneCount+' already named</span><span class="small">'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'% named</span></div>'+
      '<div class="progress"><i style="width:'+Math.round(doneCount/Math.max(1,doneCount+total)*100)+'%"></i></div>';
-  h+='<section class="mission" style="margin-top:16px"><div class="k">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+'</div>'+
-     '<div class="popamt" style="margin:10px 0 4px">'+fmt(t.amountPaise)+'</div><p class="sub" style="color:#d8d3c4">What was it for?</p>'+
-     (t.duplicateFlag?'<p class="amber" style="font-size:13.5px">Same amount + merchant on this card within 48 hours — possible duplicate charge.</p>':"")+
-     '<button class="btn primary block" data-pop="'+esc(t.id)+'">Name it</button>'+
-     '<div class="grid2" style="margin-top:8px"><button class="btn" id="inboxSkip">Skip</button><button class="btn ghost danger" data-deltxn="'+esc(t.id)+'"aria-label="Not mine — delete">Delete</button></div></section>';
-  if(total>1){var rest=un.filter(function(x){return x.id!==t.id});
-    h+='<h2>Also waiting</h2>'+rest.slice(0,10).map(txnRow).join("")+
-    (rest.length>10?'<p class="small">Showing 10 of '+rest.length+' also waiting — Skip cycles through all of them.</p>':"")}
+  /* Pinned waiting spends sit at the top; the name-it card below
+     cycles through the rest so nothing is shown twice. */
+  h+=pinnedSectionHtml(split.pinned);
+  if(queue.length){
+    var idx=Math.min(UI.inboxSkip,queue.length-1);var t=queue[idx];var c=cardById(t.cardId);
+    h+='<section class="mission" style="margin-top:16px"><div class="k">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+'</div>'+
+       '<div class="popamt" style="margin:10px 0 4px">'+fmt(t.amountPaise)+'</div><p class="sub" style="color:#d8d3c4">What was it for?</p>'+
+       (t.duplicateFlag?'<p class="amber" style="font-size:13.5px">Same amount + merchant on this card within 48 hours — possible duplicate charge.</p>':"")+
+       '<button class="btn primary block" data-pop="'+esc(t.id)+'">Name it</button>'+
+       '<div class="grid2" style="margin-top:8px"><button class="btn" id="inboxSkip">Skip</button><button class="btn ghost danger" data-deltxn="'+esc(t.id)+'"aria-label="Not mine — delete">Delete</button></div></section>';
+    if(queue.length>1){var rest=queue.filter(function(x){return x.id!==t.id});
+      h+='<h2>Also waiting</h2>'+rest.slice(0,10).map(txnRow).join("")+
+      (rest.length>10?'<p class="small">Showing 10 of '+rest.length+' also waiting — Skip cycles through all of them.</p>':"")}
+  }else{
+    h+='<p class="small" style="margin-top:14px">Everything waiting is pinned above — tap one to name it.</p>';
+  }
   h+=duplicatesHtml()+attentionHtml();
   return h;
 }
@@ -2235,7 +2290,7 @@ function searchIndex(){
       t.type==="refund"?"refund refunded":t.type==="payment"?"payment bill paid":"",
       st!=="labelled"?"unlabelled unnamed":"labelled named",
       t.source==="demo"?"sample":"",t.source==="test"?"test":"",
-      t.duplicateFlag?"duplicate":"",t.autoLabelled?"auto":"",
+      t.duplicateFlag?"duplicate":"",t.autoLabelled?"auto":"",t.pinnedTop?"pinned":"",
       itemEntries.map(function(i){return i.words.join(" ")}).join(" "),
       (t.tags||[]).join(" ")];
     var seen={},words=[];
@@ -2430,15 +2485,19 @@ function timelineResultsHtml(){
     h+='<div class="card empty"><div class="big">Nothing matches.</div><p class="small">'+(DB.txns.length?"Try fewer words — “amazon” alone works, typos are forgiven.":"Your named spends will live here.")+'</p></div>';
     return h;
   }
-  /* Cap rendered rows: 60 at a time, whatever the match count. */
-  var shown=ranked.slice(0,UI.tlLimit);
+  /* Pinned matches rise to the top, above the month groups; the
+     rest keep their ranking and the 60-at-a-time cap. */
+  var pinnedRanked=[],restRanked=[];
+  ranked.forEach(function(r){(isPinnedTop(r.e.t)?pinnedRanked:restRanked).push(r)});
+  h+=pinnedSectionHtml(splitPinned(pinnedRanked.map(function(r){return r.e.t})).pinned);
+  var shown=restRanked.slice(0,UI.tlLimit);
   var lastMonth="";
   shown.forEach(function(r){
     if(r.e.monthLabel!==lastMonth){lastMonth=r.e.monthLabel;h+='<h2>'+esc(lastMonth)+'</h2>'}
     h+=txnRow(r.e.t);
   });
-  if(ranked.length>shown.length){
-    h+='<button class="btn block" id="tlMore" style="margin-top:12px">Show more — '+(ranked.length-shown.length)+' more match'+(ranked.length-shown.length===1?"":"es")+'</button>';
+  if(restRanked.length>shown.length){
+    h+='<button class="btn block" id="tlMore" style="margin-top:12px">Show more — '+(restRanked.length-shown.length)+' more match'+(restRanked.length-shown.length===1?"":"es")+'</button>';
   }
   return h;
 }
@@ -2539,8 +2598,10 @@ function viewCardDetail(c){
        (c.limitPaise?'<div class="kv"><span>Credit limit</span><b>'+fmt(c.limitPaise)+'</b></div>':"")+
        '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
     if(expl.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(expl.unexplained)+'</button>';
+    var cardSplit=splitPinned(cardTxns);
+    h+=pinnedSectionHtml(cardSplit.pinned);
     h+='<h2>Transactions</h2>';
-    h+=cardTxns.length?cardTxns.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
+    h+=cardTxns.length?cardSplit.rest.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured on this card yet.</p></div>';
     h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
     
     return h;
@@ -2567,8 +2628,10 @@ function viewCardDetail(c){
      (c.limitPaise?'<div class="kv"><span>Limit utilisation (all outstanding)</span><b>'+util+'% of '+fmt(c.limitPaise)+'</b></div><div class="bar"><i style="width:'+Math.min(100,util)+'%"></i></div>':"")+
      '<div class="kv" style="border:none"><span>Minimum due</span><b class="small">On your bank statement — WhatFor doesn’t guess it</b></div></div>';
   if(tot.unexplained>0)h+='<button class="btn primary block" data-goto="inbox">Name the unexplained '+fmt(tot.unexplained)+'</button>';
+  var cycleSplit=splitPinned(tot.list);
+  h+=pinnedSectionHtml(cycleSplit.pinned);
   h+='<h2>This cycle</h2>';
-  h+=tot.list.length?tot.list.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured this cycle yet.</p></div>';
+  h+=tot.list.length?cycleSplit.rest.map(txnRow).join(""):'<div class="card empty"><p class="small">No spends captured this cycle yet.</p></div>';
   h+='<div class="grid2" style="margin-top:14px"><button class="btn" id="exportHuman" data-card="'+esc(c.id)+'">'+ICONS.share+'Export CSV</button><button class="btn" id="editCard" data-card="'+esc(c.id)+'">'+ICONS.pencil+'Edit card</button></div>';
   
   return h;
@@ -5340,7 +5403,7 @@ function openTxnDetail(id){
   var t=txnById(id);if(!t)return;var c=cardById(t.cardId);
   var linked=t.linkedTxnId?txnById(t.linkedTxnId):null;
   var h='<div class="small">'+esc(displayMerchant(t))+' · '+esc(cardLabel(c))+' · '+dstr(t.date)+(t.source==="demo"?' <span class="pill sample">Sample</span>':"")+(t.source==="test"?' <span class="pill unlab">Test</span>':"")+'</div>'+
-   '<div class="popamt" style="margin:6px 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 style="margin-top:2px">'+esc(headline(t))+'</h2>';
+   '<div class="popamt" style="margin:6px 0">'+(t.type==="refund"?"−":"")+fmt(t.amountPaise)+'</div><h2 style="margin-top:2px">'+(isPinnedTop(t)?pinnedTopMarkHtml():"")+esc(headline(t))+'</h2>';
   if(t.items.length)h+=t.items.map(function(i){return '<div class="kv"><span>'+esc(i.name)+' <span class="small">('+esc(i.category)+')</span>'+(i.returnBy?'<br><span class="small amber">Return by '+dstr(i.returnBy)+'</span>':"")+(i.warrantyTill?'<br><span class="small">Warranty till '+dstr(i.warrantyTill)+'</span>':"")+'</span><b>'+fmt(i.amountPaise)+'</b></div>'}).join("");
   if(t.place&&(t.place.label||t.place.lat!=null)){
     h+='<div class="kv" style="align-items:center"><span>'+PIN_ICON+' Place</span><span style="display:flex;align-items:center;gap:10px"><b>'+placeValueHtml(t)+'</b>'+
@@ -5357,7 +5420,8 @@ function openTxnDetail(id){
     h+='<button class="btn primary block" data-pop="'+esc(t.id)+'" style="margin-top:14px">'+(t.items.length?"Edit what it was for":"Name what it was for")+'</button>'+
        '<button class="btn ghost block" data-later="'+esc(t.id)+'">Later — send to Inbox</button>';
   }
-  h+='<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'">Delete this transaction</button>';
+  h+='<button class="btn ghost block" data-pintop="'+esc(t.id)+'" aria-pressed="'+(isPinnedTop(t)?"true":"false")+'" style="margin-top:8px">'+PUSH_PIN_ICON+(isPinnedTop(t)?" Unpin from top":" Pin to top")+'</button>'+
+     '<button class="btn ghost block danger" data-deltxn="'+esc(t.id)+'" style="margin-top:8px">Delete this transaction</button>';
   openSheet(h);
   if(t.place&&t.place.lat!=null)mountDetailMap(t.place,t.place.label||"");
 }
@@ -5878,11 +5942,11 @@ function loadSample(){
     DB.txns.push({id:uid(),cardId:card.id,amountPaise:amt,type:type||"spend",merchantRaw:mer.toUpperCase(),merchantClean:mer,date:daysAgo(days),source:"demo",refNo:"",rawText:"",items:items||[],tags:[],person:person||"",note:"",linkedTxnId:"",duplicateFlag:false,autoLabelled:""});
   }
   function item(name,amt,cat,extra){var i={name:name,amountPaise:amt,qty:1,category:cat,tags:[],returnBy:"",warrantyTill:""};if(extra)for(var k in extra)i[k]=extra[k];return i}
-  add(hdfc,799900,"Amazon",9,[item("Sony headphones",799900,"Electronics",{warrantyTill:daysAgo(-320)})]);
+  add(hdfc,799900,"Amazon",9,[item("Sony headphones",799900,"Electronics",{warrantyTill:daysAgo(-320).slice(0,10)})]);
   add(hdfc,421000,"Amazon",7,[item("Monthly groceries",421000,"Groceries")]);
   add(hdfc,349900,"Amazon",5,[item("Birthday gift for Maa",349900,"Gifts")],"Maa");
   add(axis,150000,"Amazon",4,[item("Books — Atomic Habits + 2 more",150000,"Shopping")]);
-  add(axis,122200,"Amazon",2,[item("Desk lamp",122200,"Home",{returnBy:daysAgo(-5)})]);
+  add(axis,122200,"Amazon",2,[item("Desk lamp",122200,"Home",{returnBy:daysAgo(-5).slice(0,10)})]);
   add(hdfc,249900,"Amazon",1,[]); // unlabelled: the pain point, waiting in Inbox
   add(axis,122200,"Amazon",1,[item("Desk lamp refund",122200,"Home")],"","refund");
   var lamp=DB.txns.find(function(t){return t.source==="demo"&&t.type==="spend"&&t.amountPaise===122200});
@@ -6038,7 +6102,7 @@ function bind(){
   el=document.getElementById("clearDay");if(el)el.onclick=function(){
     UI.fDay="";UI.tlLimit=60;this.remove();updateTimelineResults();
   };
-  el=document.getElementById("inboxSkip");if(el)el.onclick=function(){UI.inboxSkip=(UI.inboxSkip+1)%Math.max(1,unlabelled().length);render()};
+  el=document.getElementById("inboxSkip");if(el)el.onclick=function(){UI.inboxSkip=(UI.inboxSkip+1)%Math.max(1,splitPinned(unlabelled()).rest.length);render()};
   /* Debounced ~120ms, results-container only: the input element is never
      destroyed, so focus/caret/composition survive typing. Enter or the
      search-clear button flushes immediately. */
@@ -6069,6 +6133,8 @@ document.getElementById("scrim").addEventListener("click",function(e){if(e.targe
 document.addEventListener("click",function(e){
   var pop=e.target.closest?e.target.closest("[data-pop]"):null;
   if(pop&&document.getElementById("sheet").contains(pop)){e.preventDefault();openPop(pop.dataset.pop);return}
+  var pintop=e.target.closest?e.target.closest("[data-pintop]"):null;
+  if(pintop&&document.getElementById("sheet").contains(pintop)){e.preventDefault();togglePinTop(pintop.dataset.pintop);return}
   var later=e.target.closest?e.target.closest("[data-later]"):null;
   if(later&&document.getElementById("sheet").contains(later)){e.preventDefault();sendToInbox(later.dataset.later);return}
   var del=e.target.closest?e.target.closest("[data-deltxn]"):null;
